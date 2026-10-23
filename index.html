@@ -1,0 +1,3318 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>برنامج التطعيمات</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="apple-touch-icon" href="/favicon.svg">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <!-- SheetJS (XLSX) for Excel Export -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel -->
+    
+
+    <style>
+        body { font-family: 'Cairo', sans-serif; background-color: #f8fafc; overflow-x: hidden; }
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom, 1rem); }
+        .animate-fadeIn { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        @media print {
+            @page { size: landscape; margin: 8mm; }
+            .no-print, aside, nav, header, footer { display: none !important; }
+            body { background-color: white !important; font-size: 9pt !important; line-height: 1.1 !important; color: black !important; }
+            .print-only { display: block !important; }
+            #root, main, .bg-white, .rounded-3xl, .overflow-hidden { background: transparent !important; box-shadow: none !important; border: none !important; margin: 0 auto !important; padding: 0 !important; width: 100% !important; max-width: 100% !important; overflow: visible !important; }
+            .overflow-x-auto { overflow: visible !important; width: 100% !important; }
+            .space-y-8 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem !important; }
+            .pb-8 { padding-bottom: 0 !important; }
+            table { width: 96% !important; max-width: 96% !important; border-collapse: collapse !important; margin: 0 auto !important; table-layout: fixed !important; page-break-inside: auto; }
+            tr { page-break-inside: avoid; page-break-after: auto; }
+            thead { display: table-header-group; }
+            tfoot { display: table-footer-group; }
+            th, td { border: 1pt solid #000 !important; padding: 4px 2px !important; text-align: center !important; white-space: normal !important; word-wrap: break-word !important; font-size: 8pt !important; line-height: 1.2 !important; }
+            th { background-color: #f8fafc !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 9pt !important; }
+            th:nth-child(1), td:nth-child(1) { width: 18% !important; font-size: 8.5pt !important; }
+            th:nth-child(2), td:nth-child(2) { width: 12% !important; }
+            th:nth-child(3), td:nth-child(3) { width: 10% !important; }
+            th:nth-child(4), td:nth-child(4), th:nth-child(5), td:nth-child(5), th:nth-child(6), td:nth-child(6) { width: 10% !important; font-size: 7.5pt !important; white-space: nowrap !important; }
+            th:nth-child(7), td:nth-child(7) { width: 30% !important; white-space: pre-wrap !important; word-break: break-word !important; text-align: right !important; }
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <div id="root"></div>
+
+    <script>
+"use strict";
+
+function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (o) { return typeof o; } : function (o) { return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o; }, _typeof(o); }
+function _classCallCheck(a, n) { if (!(a instanceof n)) throw new TypeError("Cannot call a class as a function"); }
+function _defineProperties(e, r) { for (var t = 0; t < r.length; t++) { var o = r[t]; o.enumerable = o.enumerable || !1, o.configurable = !0, "value" in o && (o.writable = !0), Object.defineProperty(e, _toPropertyKey(o.key), o); } }
+function _createClass(e, r, t) { return r && _defineProperties(e.prototype, r), t && _defineProperties(e, t), Object.defineProperty(e, "prototype", { writable: !1 }), e; }
+function _callSuper(t, o, e) { return o = _getPrototypeOf(o), _possibleConstructorReturn(t, _isNativeReflectConstruct() ? Reflect.construct(o, e || [], _getPrototypeOf(t).constructor) : o.apply(t, e)); }
+function _possibleConstructorReturn(t, e) { if (e && ("object" == _typeof(e) || "function" == typeof e)) return e; if (void 0 !== e) throw new TypeError("Derived constructors may only return object or undefined"); return _assertThisInitialized(t); }
+function _assertThisInitialized(e) { if (void 0 === e) throw new ReferenceError("this hasn't been initialised - super() hasn't been called"); return e; }
+function _isNativeReflectConstruct() { try { var t = !Boolean.prototype.valueOf.call(Reflect.construct(Boolean, [], function () {})); } catch (t) {} return (_isNativeReflectConstruct = function _isNativeReflectConstruct() { return !!t; })(); }
+function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? Object.getPrototypeOf.bind() : function (t) { return t.__proto__ || Object.getPrototypeOf(t); }, _getPrototypeOf(t); }
+function _inherits(t, e) { if ("function" != typeof e && null !== e) throw new TypeError("Super expression must either be null or a function"); t.prototype = Object.create(e && e.prototype, { constructor: { value: t, writable: !0, configurable: !0 } }), Object.defineProperty(t, "prototype", { writable: !1 }), e && _setPrototypeOf(t, e); }
+function _setPrototypeOf(t, e) { return _setPrototypeOf = Object.setPrototypeOf ? Object.setPrototypeOf.bind() : function (t, e) { return t.__proto__ = e, t; }, _setPrototypeOf(t, e); }
+function ownKeys(e, r) { var t = Object.keys(e); if (Object.getOwnPropertySymbols) { var o = Object.getOwnPropertySymbols(e); r && (o = o.filter(function (r) { return Object.getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
+function _objectSpread(e) { for (var r = 1; r < arguments.length; r++) { var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? ownKeys(Object(t), !0).forEach(function (r) { _defineProperty(e, r, t[r]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t)) : ownKeys(Object(t)).forEach(function (r) { Object.defineProperty(e, r, Object.getOwnPropertyDescriptor(t, r)); }); } return e; }
+function _defineProperty(e, r, t) { return (r = _toPropertyKey(r)) in e ? Object.defineProperty(e, r, { value: t, enumerable: !0, configurable: !0, writable: !0 }) : e[r] = t, e; }
+function _toPropertyKey(t) { var i = _toPrimitive(t, "string"); return "symbol" == _typeof(i) ? i : i + ""; }
+function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e = t[Symbol.toPrimitive]; if (void 0 !== e) { var i = e.call(t, r || "default"); if ("object" != _typeof(i)) return i; throw new TypeError("@@toPrimitive must return a primitive value."); } return ("string" === r ? String : Number)(t); }
+function _regenerator() { /*! regenerator-runtime -- Copyright (c) 2014-present, Facebook, Inc. -- license (MIT): https://github.com/babel/babel/blob/main/packages/babel-helpers/LICENSE */ var e, t, r = "function" == typeof Symbol ? Symbol : {}, n = r.iterator || "@@iterator", o = r.toStringTag || "@@toStringTag"; function i(r, n, o, i) { var c = n && n.prototype instanceof Generator ? n : Generator, u = Object.create(c.prototype); return _regeneratorDefine2(u, "_invoke", function (r, n, o) { var i, c, u, f = 0, p = o || [], y = !1, G = { p: 0, n: 0, v: e, a: d, f: d.bind(e, 4), d: function d(t, r) { return i = t, c = 0, u = e, G.n = r, a; } }; function d(r, n) { for (c = r, u = n, t = 0; !y && f && !o && t < p.length; t++) { var o, i = p[t], d = G.p, l = i[2]; r > 3 ? (o = l === n) && (u = i[(c = i[4]) ? 5 : (c = 3, 3)], i[4] = i[5] = e) : i[0] <= d && ((o = r < 2 && d < i[1]) ? (c = 0, G.v = n, G.n = i[1]) : d < l && (o = r < 3 || i[0] > n || n > l) && (i[4] = r, i[5] = n, G.n = l, c = 0)); } if (o || r > 1) return a; throw y = !0, n; } return function (o, p, l) { if (f > 1) throw TypeError("Generator is already running"); for (y && 1 === p && d(p, l), c = p, u = l; (t = c < 2 ? e : u) || !y;) { i || (c ? c < 3 ? (c > 1 && (G.n = -1), d(c, u)) : G.n = u : G.v = u); try { if (f = 2, i) { if (c || (o = "next"), t = i[o]) { if (!(t = t.call(i, u))) throw TypeError("iterator result is not an object"); if (!t.done) return t; u = t.value, c < 2 && (c = 0); } else 1 === c && (t = i["return"]) && t.call(i), c < 2 && (u = TypeError("The iterator does not provide a '" + o + "' method"), c = 1); i = e; } else if ((t = (y = G.n < 0) ? u : r.call(n, G)) !== a) break; } catch (t) { i = e, c = 1, u = t; } finally { f = 1; } } return { value: t, done: y }; }; }(r, o, i), !0), u; } var a = {}; function Generator() {} function GeneratorFunction() {} function GeneratorFunctionPrototype() {} t = Object.getPrototypeOf; var c = [][n] ? t(t([][n]())) : (_regeneratorDefine2(t = {}, n, function () { return this; }), t), u = GeneratorFunctionPrototype.prototype = Generator.prototype = Object.create(c); function f(e) { return Object.setPrototypeOf ? Object.setPrototypeOf(e, GeneratorFunctionPrototype) : (e.__proto__ = GeneratorFunctionPrototype, _regeneratorDefine2(e, o, "GeneratorFunction")), e.prototype = Object.create(u), e; } return GeneratorFunction.prototype = GeneratorFunctionPrototype, _regeneratorDefine2(u, "constructor", GeneratorFunctionPrototype), _regeneratorDefine2(GeneratorFunctionPrototype, "constructor", GeneratorFunction), GeneratorFunction.displayName = "GeneratorFunction", _regeneratorDefine2(GeneratorFunctionPrototype, o, "GeneratorFunction"), _regeneratorDefine2(u), _regeneratorDefine2(u, o, "Generator"), _regeneratorDefine2(u, n, function () { return this; }), _regeneratorDefine2(u, "toString", function () { return "[object Generator]"; }), (_regenerator = function _regenerator() { return { w: i, m: f }; })(); }
+function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { i({}, "", {}); } catch (e) { i = 0; } _regeneratorDefine2 = function _regeneratorDefine(e, r, n, t) { function o(r, n) { _regeneratorDefine2(e, r, function (e) { return this._invoke(r, n, e); }); } r ? i ? i(e, r, { value: n, enumerable: !t, configurable: !t, writable: !t }) : e[r] = n : (o("next", 0), o("throw", 1), o("return", 2)); }, _regeneratorDefine2(e, r, n, t); }
+function _toConsumableArray(r) { return _arrayWithoutHoles(r) || _iterableToArray(r) || _unsupportedIterableToArray(r) || _nonIterableSpread(); }
+function _nonIterableSpread() { throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
+function _iterableToArray(r) { if ("undefined" != typeof Symbol && null != r[Symbol.iterator] || null != r["@@iterator"]) return Array.from(r); }
+function _arrayWithoutHoles(r) { if (Array.isArray(r)) return _arrayLikeToArray(r); }
+function asyncGeneratorStep(n, t, e, r, o, a, c) { try { var i = n[a](c), u = i.value; } catch (n) { return void e(n); } i.done ? t(u) : Promise.resolve(u).then(r, o); }
+function _asyncToGenerator(n) { return function () { var t = this, e = arguments; return new Promise(function (r, o) { var a = n.apply(t, e); function _next(n) { asyncGeneratorStep(a, r, o, _next, _throw, "next", n); } function _throw(n) { asyncGeneratorStep(a, r, o, _next, _throw, "throw", n); } _next(void 0); }); }; }
+function _slicedToArray(r, e) { return _arrayWithHoles(r) || _iterableToArrayLimit(r, e) || _unsupportedIterableToArray(r, e) || _nonIterableRest(); }
+function _nonIterableRest() { throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
+function _unsupportedIterableToArray(r, a) { if (r) { if ("string" == typeof r) return _arrayLikeToArray(r, a); var t = {}.toString.call(r).slice(8, -1); return "Object" === t && r.constructor && (t = r.constructor.name), "Map" === t || "Set" === t ? Array.from(r) : "Arguments" === t || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(t) ? _arrayLikeToArray(r, a) : void 0; } }
+function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length); for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e]; return n; }
+function _iterableToArrayLimit(r, l) { var t = null == r ? null : "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"]; if (null != t) { var e, n, i, u, a = [], f = !0, o = !1; try { if (i = (t = t.call(r)).next, 0 === l) { if (Object(t) !== t) return; f = !1; } else for (; !(f = (e = i.call(t)).done) && (a.push(e.value), a.length !== l); f = !0); } catch (r) { o = !0, n = r; } finally { try { if (!f && null != t["return"] && (u = t["return"](), Object(u) !== u)) return; } finally { if (o) throw n; } } return a; } }
+function _arrayWithHoles(r) { if (Array.isArray(r)) return r; }
+var _React = React,
+  useState = _React.useState,
+  useEffect = _React.useEffect,
+  useMemo = _React.useMemo;
+
+// رابط Google Apps Script الخاص بك
+var GOOGLE_SCRIPT_URL = '/api';
+
+// ==========================================
+// مكون تخطيط الصفحة (Layout Component)
+// ==========================================
+var Layout = function Layout(_ref) {
+  var currentTab = _ref.currentTab,
+    setCurrentTab = _ref.setCurrentTab,
+    children = _ref.children;
+  var navItems = [{
+    id: 'vaccinations',
+    icon: 'fa-syringe',
+    label: 'التطعيمات'
+  }, {
+    id: 'stats',
+    icon: 'fa-chart-pie',
+    label: 'احصائية التطعيمات'
+  }, {
+    id: 'schedule',
+    icon: 'fa-calendar-alt',
+    label: 'مواعيد التطعيمات'
+  }, {
+    id: 'sync_settings',
+    icon: 'fa-rotate',
+    label: 'المزامنة والإعدادات'
+  }];
+  return React.createElement("div", {
+    className: "min-h-screen bg-slate-50 flex flex-col md:flex-row print:bg-white print:min-h-0"
+  }, React.createElement("aside", {
+    className: "hidden md:flex flex-col w-64 bg-white border-l border-slate-200 shadow-sm h-screen sticky top-0 flex-shrink-0 print:hidden"
+  }, React.createElement("div", {
+    className: "p-5 flex items-center gap-3 border-b border-slate-100"
+  }, React.createElement("img", {
+    src: "/favicon.svg",
+    alt: "شعار البرنامج",
+    className: "w-10 h-10 rounded-xl shadow-sm object-cover flex-shrink-0"
+  }), React.createElement("div", {
+    className: "flex flex-col"
+  }, React.createElement("h1", {
+    className: "font-bold text-base text-slate-800 leading-tight"
+  }, "برنامج التطعيمات"), React.createElement("span", {
+    className: "text-[11px] font-semibold text-emerald-600"
+  }, "مكافحة العدوى"))), React.createElement("nav", {
+    className: "p-4 space-y-2 flex-1"
+  }, navItems.map(function (item) {
+    return React.createElement("button", {
+      key: item.id,
+      onClick: function onClick() {
+        return setCurrentTab(item.id);
+      },
+      className: "w-full flex items-center gap-3 p-3.5 rounded-xl transition-all text-right font-bold ".concat(currentTab === item.id ? 'bg-emerald-50 text-emerald-700 shadow-sm border border-emerald-100' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900 border border-transparent')
+    }, React.createElement("i", {
+      className: "fas ".concat(item.icon, " w-5 text-center text-lg")
+    }), item.label);
+  }))), React.createElement("header", {
+    className: "md:hidden bg-white border-b border-slate-200 p-4 sticky top-0 z-10 flex items-center gap-3 shadow-sm print:hidden"
+  }, React.createElement("img", {
+    src: "/favicon.svg",
+    alt: "شعار البرنامج",
+    className: "w-8 h-8 rounded-lg shadow-sm object-cover flex-shrink-0"
+  }), React.createElement("h1", {
+    className: "font-bold text-lg text-slate-800"
+  }, "برنامج التطعيمات")), React.createElement("main", {
+    className: "flex-1 p-4 pb-24 md:p-8 overflow-y-auto w-full flex flex-col min-h-screen print:p-0 print:overflow-visible print:block"
+  }, React.createElement("div", {
+    className: "max-w-5xl mx-auto w-full flex-1"
+  }, children), React.createElement("footer", {
+    className: "mt-12 text-center text-sm font-semibold text-slate-400 pb-4 print:hidden",
+    dir: "ltr"
+  }, "\xA9 2026 Dr. Fady Ezzat. All Rights Reserved")), React.createElement("nav", {
+    className: "md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-around items-center p-2 pb-safe z-50 shadow-[0_-4px_10px_-1px_rgba(0,0,0,0.05)] print:hidden"
+  }, navItems.map(function (item) {
+    return /*#__PURE__*/React.createElement("button", {
+      key: item.id,
+      onClick: function onClick() {
+        return setCurrentTab(item.id);
+      },
+      className: "flex flex-col items-center justify-center gap-1 p-2 w-full transition-colors rounded-xl ".concat(currentTab === item.id ? 'text-emerald-600 bg-emerald-50' : 'text-slate-400 hover:text-slate-700')
+    }, /*#__PURE__*/React.createElement("i", {
+      className: "fas ".concat(item.icon, " text-xl mb-0.5")
+    }), /*#__PURE__*/React.createElement("span", {
+      className: "text-[11px] font-bold"
+    }, item.label));
+  })));
+};
+
+// ==========================================
+// مكون التطعيمات (Vaccinations Component) - التصميم الجديد
+// ==========================================
+var Vaccinations = function Vaccinations(_ref2) {
+  var api = _ref2.api;
+  var _useState = useState([]),
+    _useState2 = _slicedToArray(_useState, 2),
+    employees = _useState2[0],
+    setEmployees = _useState2[1];
+  var _useState3 = useState([]),
+    _useState4 = _slicedToArray(_useState3, 2),
+    filteredEmployees = _useState4[0],
+    setFilteredEmployees = _useState4[1];
+  var _useState5 = useState([]),
+    _useState6 = _slicedToArray(_useState5, 2),
+    categories = _useState6[0],
+    setCategories = _useState6[1];
+  var _useState7 = useState(''),
+    _useState8 = _slicedToArray(_useState7, 2),
+    selectedCategory = _useState8[0],
+    setSelectedCategory = _useState8[1];
+  var _useState9 = useState(''),
+    _useState0 = _slicedToArray(_useState9, 2),
+    selectedDoseStatus = _useState0[0],
+    setSelectedDoseStatus = _useState0[1];
+  var _useState1 = useState(''),
+    _useState10 = _slicedToArray(_useState1, 2),
+    searchName = _useState10[0],
+    setSearchName = _useState10[1];
+  var _useState11 = useState([]),
+    _useState12 = _slicedToArray(_useState11, 2),
+    selectedIds = _useState12[0],
+    setSelectedIds = _useState12[1];
+  var _useState13 = useState(false),
+    _useState14 = _slicedToArray(_useState13, 2),
+    printOnlySelected = _useState14[0],
+    setPrintOnlySelected = _useState14[1];
+  var _useStateExpanded = useState({}),
+    _useStateExpanded2 = _slicedToArray(_useStateExpanded, 2),
+    expandedCards = _useStateExpanded2[0],
+    setExpandedCards = _useStateExpanded2[1];
+
+  var toggleCard = function toggleCard(id) {
+    setExpandedCards(function (prev) {
+      var next = Object.assign({}, prev);
+      next[id] = !next[id];
+      return next;
+    });
+  };
+
+  var handleEditEmployee = function (emp) {
+    return _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _calleeEdit() {
+      var _yield$Swal$fire2, formValues, success;
+      return _regenerator().w(function (_context3) {
+        while (1) switch (_context3.n) {
+          case 0:
+            _context3.n = 1;
+            return Swal.fire({
+              title: "إضافة بيانات التطعيم",
+              html: "<div class=\"text-right px-2\" dir=\"rtl\">\n                                                                <div class=\"mb-4 bg-slate-50 p-3 rounded-lg border border-slate-200\">\n                                                                    <span class=\"text-xs text-slate-500 font-bold block mb-1\">\u0627\u0644\u0627\u0633\u0645</span>\n                                                                    <span class=\"font-bold text-slate-800\">" + emp.name + "</span>\n                                                                </div>\n                                                                <label class=\"block text-sm font-bold text-slate-700 mb-1\">\u0631\u0642\u0645 \u0627\u0644\u0628\u0637\u0627\u0642\u0629 (14 \u0631\u0642\u0645)</label>\n                                                                <input id=\"swal-id-edit\" type=\"text\" class=\"swal2-input w-full max-w-full m-0 mb-4 text-sm font-bold\" value=\"" + (emp.nationalId || '') + "\" maxlength=\"14\" minlength=\"14\">\n                                                                \n                                                                <label class=\"block text-sm font-bold text-slate-700 mb-1\">\u0631\u0642\u0645 \u0627\u0644\u062A\u0644\u064A\u0641\u0648\u0646</label>\n                                                                <input id=\"swal-phone-edit\" type=\"text\" class=\"swal2-input w-full max-w-full m-0 mb-4 text-sm font-bold\" value=\"" + (emp.phone || '') + "\">\n                                                                \n                                                                <label class=\"block text-sm font-bold text-emerald-700 mb-1\">\u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u0623\u0648\u0644\u0649</label>\n                                                                <input id=\"swal-d1\" type=\"date\" class=\"swal2-input w-full max-w-full m-0 mb-4 text-sm font-bold\" value=\"" + (emp.dose1 ? emp.dose1.includes('T') ? emp.dose1.split('T')[0] : emp.dose1.includes('/') ? emp.dose1.split('/').reverse().join('-') : emp.dose1 : '') + "\">\n                                                                \n                                                                <label class=\"block text-sm font-bold text-emerald-700 mb-1\">\u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u062B\u0627\u0646\u064A\u0629</label>\n                                                                <input id=\"swal-d2\" type=\"date\" class=\"swal2-input w-full max-w-full m-0 mb-4 text-sm font-bold\" value=\"" + (emp.dose2 ? emp.dose2.includes('T') ? emp.dose2.split('T')[0] : emp.dose2.includes('/') ? emp.dose2.split('/').reverse().join('-') : emp.dose2 : '') + "\">\n                                                                \n                                                                <label class=\"block text-sm font-bold text-emerald-700 mb-1\">\u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u062B\u0627\u0644\u062B\u0629</label>\n                                                                <input id=\"swal-d3\" type=\"date\" class=\"swal2-input w-full max-w-full m-0 mb-4 text-sm font-bold\" value=\"" + (emp.dose3 ? emp.dose3.includes('T') ? emp.dose3.split('T')[0] : emp.dose3.includes('/') ? emp.dose3.split('/').reverse().join('-') : emp.dose3 : '') + "\">\n                                                                \n                                                                <label class=\"block text-sm font-bold text-slate-700 mb-1\">\u0645\u0644\u0627\u062D\u0638\u0627\u062A</label>\n                                                                <input id=\"swal-notes\" list=\"notes-list-edit\" class=\"swal2-input w-full max-w-full m-0 text-sm font-bold\" value=\"" + (emp.notes || '') + "\" placeholder=\"\u0625\u0636\u0627\u0641\u0629 \u0645\u0644\u0627\u062D\u0638\u0629...\">\n                                                                <datalist id=\"notes-list-edit\">\n                                                                    <option value=\"\u062A\u0644\u0642\u0649 \u062C\u0645\u064A\u0639 \u0627\u0644\u062C\u0631\u0639\u0627\u062A \u062E\u0627\u0631\u062C \u0627\u0644\u0645\u0633\u062A\u0634\u0641\u0649\">\n                                                                    <option value=\"\u0631\u0627\u0641\u0636 \u0644\u0644\u062A\u0637\u0639\u064A\u0645 \u0648\u062A\u0645 \u0639\u0645\u0644 \u0627\u0642\u0631\u0627\u0631 \u0628\u0627\u0644\u0631\u0641\u0636\">\n                                                                </datalist>\n                                                                <div class=\"flex flex-col gap-2 mt-3 select-none\">\n                                                                    <button type=\"button\" onclick=\"document.getElementById('swal-notes').value='\u062A\u0644\u0642\u0649 \u062C\u0645\u064A\u0639 \u0627\u0644\u062C\u0631\u0639\u0627\u062A \u062E\u0627\u0631\u062C \u0627\u0644\u0645\u0633\u062A\u0634\u0641\u0649'\" class=\"text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 p-2 rounded-lg text-right font-bold transition-colors border border-slate-200\">\n                                                                        + \u062A\u0644\u0642\u0649 \u062C\u0645\u064A\u0639 \u0627\u0644\u062C\u0631\u0639\u0627\u062A \u062E\u0627\u0631\u062C \u0627\u0644\u0645\u0633\u062A\u0634\u0641\u0649\n                                                                    </button>\n                                                                    <button type=\"button\" onclick=\"document.getElementById('swal-notes').value='\u0631\u0627\u0641\u0636 \u0644\u0644\u062A\u0637\u0639\u064A\u0645 \u0648\u062A\u0645 \u0639\u0645\u0644 \u0627\u0642\u0631\u0627\u0631 \u0628\u0627\u0644\u0631\u0641\u0636'\" class=\"text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 p-2 rounded-lg text-right font-bold transition-colors border border-slate-200\">\n                                                                        + \u0631\u0627\u0641\u0636 \u0644\u0644\u062A\u0637\u0639\u064A\u0645 \u0648\u062A\u0645 \u0639\u0645\u0644 \u0627\u0642\u0631\u0627\u0631 \u0628\u0627\u0644\u0631\u0641\u0636\n                                                                    </button>\n                                                                </div>\n                                                            </div>",
+              focusConfirm: false,
+              showCancelButton: true,
+              confirmButtonText: 'حفظ الإضافة',
+              cancelButtonText: 'إلغاء',
+              confirmButtonColor: '#10b981',
+              preConfirm: function preConfirm() {
+                var getIsoDose = function getIsoDose(id) {
+                  var val = document.getElementById(id).value.trim();
+                  if (!val) return '';
+                  if (val === 'تم') return val;
+                  try {
+                    var d = new Date(val);
+                    if (!isNaN(d.getTime())) {
+                      var y = d.getFullYear();
+                      var m = String(d.getMonth() + 1).padStart(2, '0');
+                      var day = String(d.getDate()).padStart(2, '0');
+                      return "".concat(day, "/").concat(m, "/").concat(y);
+                    }
+                  } catch (e) {}
+                  return val;
+                };
+                var idEdit = document.getElementById('swal-id-edit').value.trim();
+                if (idEdit && idEdit.length < 3) {
+                  Swal.showValidationMessage('الرقم التعريفي يجب أن يكون 3 خانات على الأقل');
+                  return false;
+                }
+                return {
+                  nationalIdEdit: idEdit,
+                  phoneEdit: document.getElementById('swal-phone-edit').value.trim(),
+                  dose1: getIsoDose('swal-d1'),
+                  dose2: getIsoDose('swal-d2'),
+                  dose3: getIsoDose('swal-d3'),
+                  notes: document.getElementById('swal-notes').value
+                };
+              }
+            });
+          case 1:
+            _yield$Swal$fire2 = _context3.v;
+            formValues = _yield$Swal$fire2.value;
+            if (!formValues) {
+              _context3.n = 3;
+              break;
+            }
+            _context3.n = 2;
+            return api.saveEmployee({
+              category: emp.category,
+              name: emp.name,
+              nationalId: formValues.nationalIdEdit || emp.nationalId,
+              oldNationalId: emp.nationalId,
+              phone: formValues.phoneEdit,
+              dose1: formValues.dose1,
+              dose2: formValues.dose2,
+              dose3: formValues.dose3,
+              notes: formValues.notes
+            });
+          case 2:
+            success = _context3.v;
+            if (success) {
+              var updatedFields = {
+                category: emp.category,
+                name: emp.name,
+                nationalId: formValues.nationalIdEdit || emp.nationalId,
+                phone: formValues.phoneEdit,
+                dose1: formValues.dose1,
+                dose2: formValues.dose2,
+                dose3: formValues.dose3,
+                notes: formValues.notes
+              };
+              setEmployees(function (prev) {
+                return prev.map(function (e) {
+                  return e.nationalId === emp.nationalId ? Object.assign({}, e, updatedFields) : e;
+                });
+              });
+            }
+          case 3:
+            return _context3.a(2);
+        }
+      }, _calleeEdit);
+    }))();
+  };
+
+  var handleDeleteEmployee = function (emp) {
+    return _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _calleeDelete() {
+      var confirm, success;
+      return _regenerator().w(function (_context4) {
+        while (1) switch (_context4.n) {
+          case 0:
+            _context4.n = 1;
+            return Swal.fire({
+              title: 'هل أنت متأكد؟',
+              text: "هل تريد بالفعل حذف بيانات الموظف " + emp.name + "؟",
+              icon: 'warning',
+              showCancelButton: true,
+              confirmButtonColor: '#ef4444',
+              cancelButtonColor: '#cbd5e1',
+              confirmButtonText: 'نعم، احذف',
+              cancelButtonText: 'إلغاء'
+            });
+          case 1:
+            confirm = _context4.v;
+            if (!confirm.isConfirmed) {
+              _context4.n = 3;
+              break;
+            }
+            _context4.n = 2;
+            return api.deleteEmployee(emp.nationalId);
+          case 2:
+            success = _context4.v;
+            if (success) {
+              setEmployees(function (prev) {
+                return prev.filter(function (e) {
+                  return e.nationalId !== emp.nationalId;
+                });
+              });
+            }
+          case 3:
+            return _context4.a(2);
+        }
+      }, _calleeDelete);
+    }))();
+  };
+  useEffect(function () {
+    loadEmployeesData();
+  }, []);
+  useEffect(function () {
+    var restore = function restore() {
+      setPrintOnlySelected(false);
+    };
+    window.addEventListener('afterprint', restore);
+    return function () {
+      window.removeEventListener('afterprint', restore);
+    };
+  }, []);
+  var loadEmployeesData = /*#__PURE__*/function () {
+    var _ref3 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee() {
+      var data, uniqueCategories;
+      return _regenerator().w(function (_context) {
+        while (1) switch (_context.n) {
+          case 0:
+            _context.n = 1;
+            return api.loadEmployees();
+          case 1:
+            data = _context.v;
+            if (data) {
+              setEmployees(data);
+              setFilteredEmployees(data);
+              uniqueCategories = _toConsumableArray(new Set(data.map(function (emp) {
+                return emp.category;
+              }).filter(Boolean)));
+              setCategories(uniqueCategories);
+            }
+          case 2:
+            return _context.a(2);
+        }
+      }, _callee);
+    }));
+    return function loadEmployeesData() {
+      return _ref3.apply(this, arguments);
+    };
+  }();
+  useEffect(function () {
+    var result = employees;
+    if (selectedCategory) {
+      result = result.filter(function (emp) {
+        return emp.category === selectedCategory;
+      });
+    }
+    if (searchName) {
+      result = result.filter(function (emp) {
+        return emp.name && emp.name.includes(searchName) || emp.nationalId && emp.nationalId.includes(searchName);
+      });
+    }
+    if (selectedDoseStatus) {
+      if (selectedDoseStatus === 'completed') {
+        result = result.filter(function (emp) {
+          return emp.dose1 && emp.dose2 && emp.dose3;
+        });
+      } else if (selectedDoseStatus === 'incomplete') {
+        result = result.filter(function (emp) {
+          return (emp.dose1 || emp.dose2 || emp.dose3) && !(emp.dose1 && emp.dose2 && emp.dose3);
+        });
+      } else if (selectedDoseStatus === 'none') {
+        result = result.filter(function (emp) {
+          return !emp.dose1 && !emp.dose2 && !emp.dose3 && !(emp.notes && (emp.notes.includes('تلقى جميع الجرعات خارج المستشفى') || emp.notes.includes('رافض للتطعيم وتم عمل اقرار بالرفض')));
+        });
+      } else if (selectedDoseStatus === 'outside') {
+        result = result.filter(function (emp) {
+          return emp.notes && emp.notes.includes('تلقى جميع الجرعات خارج المستشفى');
+        });
+      } else if (selectedDoseStatus === 'refused') {
+        result = result.filter(function (emp) {
+          return emp.notes && emp.notes.includes('رافض للتطعيم وتم عمل اقرار بالرفض');
+        });
+      } else if (selectedDoseStatus === 'dose1') {
+        result = result.filter(function (emp) {
+          return emp.dose1 && !emp.dose2 && !emp.dose3;
+        });
+      } else if (selectedDoseStatus === 'dose2') {
+        result = result.filter(function (emp) {
+          return emp.dose2 && !emp.dose3;
+        });
+      } else if (selectedDoseStatus === 'dose3') {
+        result = result.filter(function (emp) {
+          return emp.dose3;
+        });
+      }
+    }
+    if (printOnlySelected) {
+      result = result.filter(function (emp) {
+        return selectedIds.includes(emp.nationalId);
+      });
+    }
+    setFilteredEmployees(result);
+  }, [selectedCategory, searchName, selectedDoseStatus, employees, printOnlySelected, selectedIds]);
+  var groupedEmployees = useMemo(function () {
+    var groups = {};
+    filteredEmployees.forEach(function (emp) {
+      var cat = emp.category || 'غير محدد';
+      if (!groups[cat]) groups[cat] = [];
+      groups[cat].push(emp);
+    });
+    return groups;
+  }, [filteredEmployees]);
+
+  // دالة مساعدة لتنسيق شكل الجرعة كشارة (Badge)
+  var renderDoseBadge = function renderDoseBadge(dose) {
+    if (!dose || dose.toString().trim() === '') return /*#__PURE__*/React.createElement("span", {
+      className: "text-slate-300 font-bold"
+    }, "-");
+    var displayDose = dose.toString();
+    if (displayDose.includes('T')) {
+      displayDose = displayDose.split('T')[0];
+    }
+    var parts = displayDose.split('-');
+    if (parts.length === 3) {
+      displayDose = "".concat(parts[2], "/").concat(parts[1], "/").concat(parts[0]);
+    }
+    return /*#__PURE__*/React.createElement("span", {
+      className: "inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-lg font-bold text-xs border border-emerald-100 print:bg-transparent print:border-none print:px-0 print:py-0 print:text-black"
+    }, /*#__PURE__*/React.createElement("i", {
+      className: "fas fa-check-circle print:hidden"
+    }), " ", displayDose);
+  };
+
+  var formatDoseDate = function formatDoseDate(dose) {
+    if (!dose || dose.toString().trim() === '') return '-';
+    var displayDose = dose.toString();
+    if (displayDose.includes('T')) {
+      displayDose = displayDose.split('T')[0];
+    }
+    var parts = displayDose.split('-');
+    if (parts.length === 3) {
+      displayDose = "".concat(parts[2], "/").concat(parts[1], "/").concat(parts[0]);
+    }
+    return displayDose;
+  };
+
+  // دالة تصدير البيانات إلى شيت إكسيل
+  var handleExportToExcel = function handleExportToExcel() {
+    if (!window.XLSX) {
+      Swal.fire('خطأ', 'مكتبة إكسيل غير متوفرة حالياً، يرجى إعادة تحميل الصفحة', 'error');
+      return;
+    }
+    if (!filteredEmployees || filteredEmployees.length === 0) {
+      Swal.fire('تنبيه', 'لا توجد بيانات موظفين للتصدير حالياً', 'warning');
+      return;
+    }
+
+    var excelData = filteredEmployees.map(function(emp, index) {
+      return {
+        'م': index + 1,
+        'الاسم': emp.name || '',
+        'الرقم القومي / التعريفي': emp.nationalId || '',
+        'الفئة': emp.category || '',
+        'رقم التليفون': emp.phone || '',
+        'الجرعة الأولى': formatDoseDate(emp.dose1),
+        'الجرعة الثانية': formatDoseDate(emp.dose2),
+        'الجرعة الثالثة': formatDoseDate(emp.dose3),
+        'الملاحظات': emp.notes || ''
+      };
+    });
+
+    var worksheet = XLSX.utils.json_to_sheet(excelData);
+    worksheet['!cols'] = [
+      { wch: 6 },  // م
+      { wch: 28 }, // الاسم
+      { wch: 20 }, // الرقم القومي
+      { wch: 22 }, // الفئة
+      { wch: 16 }, // رقم التليفون
+      { wch: 15 }, // الجرعة الأولى
+      { wch: 15 }, // الجرعة الثانية
+      { wch: 15 }, // الجرعة الثالثة
+      { wch: 32 }  // الملاحظات
+    ];
+
+    var workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "قائمة التطعيمات");
+
+    if (!workbook.Workbook) workbook.Workbook = {};
+    if (!workbook.Workbook.Views) workbook.Workbook.Views = [{}];
+    workbook.Workbook.Views[0].RTL = true;
+
+    var catName = selectedCategory === 'all' ? 'جميع_الفئات' : selectedCategory;
+    var fileName = "كشف_تطعيمات_" + catName + "_" + new Date().toISOString().split('T')[0] + ".xlsx";
+    XLSX.writeFile(workbook, fileName);
+
+    Swal.fire({
+      title: 'تم التصدير بنجاح!',
+      text: 'تم تصدير ' + filteredEmployees.length + ' موظف إلى شيت إكسيل: ' + fileName,
+      icon: 'success',
+      timer: 2500,
+      showConfirmButton: false
+    });
+  };
+
+  // دالة إضافة موظف جديد
+  var handleAddNewWorker = /*#__PURE__*/function () {
+    var _ref4 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee2() {
+      var datalistOptions, _yield$Swal$fire, formValues, success;
+      return _regenerator().w(function (_context2) {
+        while (1) switch (_context2.n) {
+          case 0:
+            datalistOptions = categories.map(function (c) {
+              return "<option value=\"".concat(c, "\">");
+            }).join('');
+            _context2.n = 1;
+            return Swal.fire({
+              title: 'إضافة موظف جديد',
+              html: "\n                        <div class=\"text-right px-2\" dir=\"rtl\">\n                            <label class=\"block text-sm font-bold text-slate-700 mb-1\">\u0627\u0644\u0641\u0626\u0629 *</label>\n                            <input id=\"swal-cat\" list=\"category-list\" class=\"swal2-input w-full max-w-full m-0 mb-4 text-sm font-semibold\" placeholder=\"\u0627\u062E\u062A\u0631 \u0645\u0646 \u0627\u0644\u0642\u0627\u0626\u0645\u0629 \u0623\u0648 \u0627\u0643\u062A\u0628 \u0641\u0626\u0629 \u062C\u062F\u064A\u062F\u0629...\" required>\n                            <datalist id=\"category-list\">\n                                ".concat(datalistOptions, "\n                            </datalist>\n                            \n                            <label class=\"block text-sm font-bold text-slate-700 mb-1\">\u0627\u0644\u0627\u0633\u0645 \u0631\u0628\u0627\u0639\u064A *</label>\n                            <input id=\"swal-name\" class=\"swal2-input w-full max-w-full m-0 mb-4 text-sm font-semibold\" required>\n\n                            <label class=\"block text-sm font-bold text-slate-700 mb-1\">\u0631\u0642\u0645 \u0627\u0644\u0628\u0637\u0627\u0642\u0629 (14 \u0631\u0642\u0645) *</label>\n                            <input id=\"swal-id\" type=\"text\" class=\"swal2-input w-full max-w-full m-0 mb-4 text-sm font-semibold\" required minlength=\"14\" maxlength=\"14\">\n\n                            <label class=\"block text-sm font-bold text-slate-700 mb-1\">\u0631\u0642\u0645 \u0627\u0644\u062A\u0644\u064A\u0641\u0648\u0646</label>\n                            <input id=\"swal-phone\" type=\"text\" class=\"swal2-input w-full max-w-full m-0 mb-4 text-sm font-semibold\">\n\n                            <label class=\"block text-sm font-bold text-slate-700 mb-1\">\u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u0623\u0648\u0644\u0649</label>\n                            <input id=\"swal-d1\" type=\"date\" class=\"swal2-input w-full max-w-full m-0 mb-4 text-sm font-semibold\">\n\n                            <label class=\"block text-sm font-bold text-slate-700 mb-1\">\u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u062B\u0627\u0646\u064A\u0629</label>\n                            <input id=\"swal-d2\" type=\"date\" class=\"swal2-input w-full max-w-full m-0 mb-4 text-sm font-semibold\">\n\n                            <label class=\"block text-sm font-bold text-slate-700 mb-1\">\u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u062B\u0627\u0644\u062B\u0629</label>\n                            <input id=\"swal-d3\" type=\"date\" class=\"swal2-input w-full max-w-full m-0 mb-4 text-sm font-semibold\">\n\n                            <label class=\"block text-sm font-bold text-slate-700 mb-1\">\u0645\u0644\u0627\u062D\u0638\u0627\u062A</label>\n                            <input id=\"swal-notes\" list=\"notes-list\" class=\"swal2-input w-full max-w-full m-0 mb-2 text-sm font-semibold\" placeholder=\"\u0625\u0636\u0627\u0641\u0629 \u0645\u0644\u0627\u062D\u0638\u0629...\">\n                            <datalist id=\"notes-list\">\n                                <option value=\"\u062A\u0644\u0642\u0649 \u062C\u0645\u064A\u0639 \u0627\u0644\u062C\u0631\u0639\u0627\u062A \u062E\u0627\u0631\u062C \u0627\u0644\u0645\u0633\u062A\u0634\u0641\u0649\">\n                                <option value=\"\u0631\u0627\u0641\u0636 \u0644\u0644\u062A\u0637\u0639\u064A\u0645 \u0648\u062A\u0645 \u0639\u0645\u0644 \u0627\u0642\u0631\u0627\u0631 \u0628\u0627\u0644\u0631\u0641\u0636\">\n                            </datalist>\n                            <div class=\"flex flex-col gap-2 mt-2 select-none\">\n                                <button type=\"button\" onclick=\"document.getElementById('swal-notes').value='\u062A\u0644\u0642\u0649 \u062C\u0645\u064A\u0639 \u0627\u0644\u062C\u0631\u0639\u0627\u062A \u062E\u0627\u0631\u062C \u0627\u0644\u0645\u0633\u062A\u0634\u0641\u0649'\" class=\"text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 p-2 rounded-lg text-right font-bold transition-colors border border-slate-200\">\n                                    + \u062A\u0644\u0642\u0649 \u062C\u0645\u064A\u0639 \u0627\u0644\u062C\u0631\u0639\u0627\u062A \u062E\u0627\u0631\u062C \u0627\u0644\u0645\u0633\u062A\u0634\u0641\u0649\n                                </button>\n                                <button type=\"button\" onclick=\"document.getElementById('swal-notes').value='\u0631\u0627\u0641\u0636 \u0644\u0644\u062A\u0637\u0639\u064A\u0645 \u0648\u062A\u0645 \u0639\u0645\u0644 \u0627\u0642\u0631\u0627\u0631 \u0628\u0627\u0644\u0631\u0641\u0636'\" class=\"text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 p-2 rounded-lg text-right font-bold transition-colors border border-slate-200\">\n                                    + \u0631\u0627\u0641\u0636 \u0644\u0644\u062A\u0637\u0639\u064A\u0645 \u0648\u062A\u0645 \u0639\u0645\u0644 \u0627\u0642\u0631\u0627\u0631 \u0628\u0627\u0644\u0631\u0641\u0636\n                                </button>\n                            </div>\n                        </div>\n                    "),
+              focusConfirm: false,
+              showCancelButton: true,
+              confirmButtonText: 'حفظ الموظف',
+              cancelButtonText: 'إلغاء',
+              confirmButtonColor: '#1e293b',
+              // slate-800
+              preConfirm: function preConfirm() {
+                var getIsoDose = function getIsoDose(id) {
+                  var val = document.getElementById(id).value.trim();
+                  if (!val) return '';
+                  if (val === 'تم') return val;
+                  try {
+                    var d = new Date(val);
+                    if (!isNaN(d.getTime())) {
+                      var y = d.getFullYear();
+                      var m = String(d.getMonth() + 1).padStart(2, '0');
+                      var day = String(d.getDate()).padStart(2, '0');
+                      return "".concat(day, "/").concat(m, "/").concat(y);
+                    }
+                  } catch (e) {}
+                  return val;
+                };
+                var category = document.getElementById('swal-cat').value.trim();
+                var name = document.getElementById('swal-name').value.trim();
+                var id = document.getElementById('swal-id').value.trim();
+                var phone = document.getElementById('swal-phone').value.trim();
+                var dose1 = getIsoDose('swal-d1');
+                var dose2 = getIsoDose('swal-d2');
+                var dose3 = getIsoDose('swal-d3');
+                var notes = document.getElementById('swal-notes').value.trim();
+                if (!category || !name || !id) {
+                  Swal.showValidationMessage('يرجى إدخال جميع الحقول الإجبارية (الفئة، الاسم، رقم البطاقة/التعريف)');
+                  return false;
+                }
+                if (id.length < 3) {
+                  Swal.showValidationMessage('رقم البطاقة أو الرقم التعريفي يجب أن يكون 3 خانات على الأقل');
+                  return false;
+                }
+                return {
+                  category: category,
+                  name: name,
+                  nationalId: id,
+                  phone: phone,
+                  dose1: dose1,
+                  dose2: dose2,
+                  dose3: dose3,
+                  notes: notes
+                };
+              }
+            });
+          case 1:
+            _yield$Swal$fire = _context2.v;
+            formValues = _yield$Swal$fire.value;
+            if (!formValues) {
+              _context2.n = 3;
+              break;
+            }
+            _context2.n = 2;
+            return api.saveEmployee(formValues);
+          case 2:
+            success = _context2.v;
+            if (success) {
+              setEmployees(function (prev) {
+                var exists = prev.some(function (e) { return e.nationalId === formValues.nationalId; });
+                if (exists) {
+                  return prev.map(function (e) {
+                    return e.nationalId === formValues.nationalId ? Object.assign({}, e, formValues) : e;
+                  });
+                }
+                return [formValues].concat(prev);
+              });
+              setCategories(function (prev) {
+                return prev.includes(formValues.category) ? prev : [formValues.category].concat(prev);
+              });
+            }
+          case 3:
+            return _context2.a(2);
+        }
+      }, _callee2);
+    }));
+    return function handleAddNewWorker() {
+      return _ref4.apply(this, arguments);
+    };
+  }();
+  return /*#__PURE__*/React.createElement("div", {
+    className: "space-y-6 animate-fadeIn"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "p-6 border-b border-slate-100 bg-slate-50/50"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "hidden print:flex flex-col items-center justify-center w-full text-center mb-2 font-bold text-[11px] leading-tight pb-2 border-b border-black"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "mb-0.5"
+  }, "\u0645\u0633\u062A\u0634\u0641\u0649 \u0627\u0644\u0645\u0646\u064A\u0627 \u0627\u0644\u062C\u0627\u0645\u0639\u0649 \u0644\u0644\u0639\u064A\u0648\u0646"), /*#__PURE__*/React.createElement("span", {
+    className: "mb-0.5"
+  }, "\u0648\u062D\u062F\u0629 \u0645\u0643\u0627\u0641\u062D\u0629 \u0627\u0644\u0639\u062F\u0648\u0649"), /*#__PURE__*/React.createElement("span", null, "\u0643\u0634\u0641 \u062A\u0637\u0639\u064A\u0645\u0627\u062A \u0641\u064A\u0631\u0648\u0633 \u0628\u0649")), /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 no-print"
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "text-xl font-bold text-slate-800 flex items-center gap-2"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "bg-emerald-100 p-2 rounded-lg text-emerald-600"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fas fa-syringe"
+  })), "\u0643\u0634\u0641 \u0627\u0644\u062A\u0637\u0639\u064A\u0645\u0627\u062A"), /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-wrap gap-2 w-full md:w-auto no-print"
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: handleAddNewWorker,
+    className: "flex-1 md:flex-none text-white bg-slate-800 hover:bg-slate-900 px-5 py-2.5 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2 shadow-sm"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fas fa-user-plus"
+  }), " \u0625\u0636\u0627\u0641\u0629 \u0645\u0648\u0638\u0641"), /*#__PURE__*/React.createElement("button", {
+    onClick: handleExportToExcel,
+    className: "flex-1 md:flex-none text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 px-5 py-2.5 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fas fa-file-excel text-emerald-600 text-base"
+  }), " \u062A\u0635\u062F\u064A\u0631 Excel"), /*#__PURE__*/React.createElement("button", {
+    onClick: function onClick() {
+      return window.print();
+    },
+    className: "flex-1 md:flex-none text-rose-600 bg-rose-50 border border-rose-100 hover:bg-rose-100 hover:text-rose-700 px-5 py-2.5 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2 shadow-sm"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fas fa-file-pdf"
+  }), " \u062D\u0641\u0638 PDF"))), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 md:grid-cols-3 gap-4 no-print"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "relative"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fas fa-search absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
+  }), /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    value: searchName,
+    onChange: function onChange(e) {
+      return setSearchName(e.target.value);
+    },
+    placeholder: "\u0628\u062D\u062B \u0628\u0627\u0644\u0627\u0633\u0645 \u0623\u0648 \u0627\u0644\u0631\u0642\u0645 \u0627\u0644\u0642\u0648\u0645\u064A...",
+    className: "w-full py-3.5 pr-11 pl-4 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none font-semibold transition-all bg-white shadow-sm"
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "relative"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fas fa-filter absolute right-4 top-1/2 -translate-y-1/2 text-emerald-500"
+  }), /*#__PURE__*/React.createElement("select", {
+    value: selectedCategory,
+    onChange: function onChange(e) {
+      return setSelectedCategory(e.target.value);
+    },
+    className: "w-full py-3.5 pr-11 pl-4 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none font-bold text-slate-700 appearance-none bg-white shadow-sm cursor-pointer"
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "\u062C\u0645\u064A\u0639 \u0627\u0644\u0641\u0626\u0627\u062A"), categories.map(function (cat) {
+    return /*#__PURE__*/React.createElement("option", {
+      key: cat,
+      value: cat
+    }, cat);
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "relative"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fas fa-shield-virus absolute right-4 top-1/2 -translate-y-1/2 text-emerald-500"
+  }), /*#__PURE__*/React.createElement("select", {
+    value: selectedDoseStatus,
+    onChange: function onChange(e) {
+      return setSelectedDoseStatus(e.target.value);
+    },
+    className: "w-full py-3.5 pr-11 pl-4 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none font-bold text-slate-700 appearance-none bg-white shadow-sm cursor-pointer"
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "\u062D\u0627\u0644\u0629 \u0627\u0644\u062A\u0637\u0639\u064A\u0645 (\u0627\u0644\u0643\u0644)"), /*#__PURE__*/React.createElement("option", {
+    value: "completed"
+  }, "\u0645\u0643\u062A\u0645\u0644 \u0627\u0644\u062A\u0637\u0639\u064A\u0645 (3 \u062C\u0631\u0639\u0627\u062A)"), /*#__PURE__*/React.createElement("option", {
+    value: "incomplete"
+  }, "\u062A\u0637\u0639\u064A\u0645 \u063A\u064A\u0631 \u0645\u0643\u062A\u0645\u0644"), /*#__PURE__*/React.createElement("option", {
+    value: "none"
+  }, "\u0644\u0645 \u064A\u062A\u0644\u0642 \u0623\u064A \u062C\u0631\u0639\u0629"), /*#__PURE__*/React.createElement("option", {
+    value: "dose1"
+  }, "\u062A\u0644\u0642\u0649 \u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u0627\u0648\u0644\u0649"), /*#__PURE__*/React.createElement("option", {
+    value: "dose2"
+  }, "\u062A\u0644\u0642\u0649 \u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u062B\u0627\u0646\u064A\u0629"), /*#__PURE__*/React.createElement("option", {
+    value: "dose3"
+  }, "\u062A\u0644\u0642\u0649 \u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u062B\u0627\u0644\u062B\u0629"), /*#__PURE__*/React.createElement("option", {
+    value: "outside"
+  }, "\u062A\u0644\u0642\u0649 \u062C\u0645\u064A\u0639 \u0627\u0644\u062C\u0631\u0639\u0627\u062A \u062E\u0627\u0631\u062C \u0627\u0644\u0645\u0633\u062A\u0634\u0641\u0649"), /*#__PURE__*/React.createElement("option", {
+    value: "refused"
+  }, "\u0631\u0627\u0641\u0636 \u0644\u0644\u062A\u0637\u0639\u064A\u0645 \u0648\u062A\u0645 \u0639\u0645\u0644 \u0627\u0642\u0631\u0627\u0631 \u0628\u0627\u0644\u0631\u0641\u0636"))))), 
+  selectedIds.length > 0 && /*#__PURE__*/React.createElement("div", {
+    className: "bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-col sm:flex-row justify-between items-center gap-4 mb-4 mt-2 animate-fadeIn no-print"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-2 font-bold text-emerald-800"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fas fa-check-double text-lg animate-bounce"
+  }), /*#__PURE__*/React.createElement("span", null, "تم تحديد (", selectedIds.length, ") موظفين للتعديل")), /*#__PURE__*/React.createElement("div", {
+    className: "flex gap-2 w-full sm:w-auto"
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: function onClick() {
+      setPrintOnlySelected(true);
+      setTimeout(function () {
+        window.print();
+      }, 150);
+    },
+    className: "flex-1 sm:flex-none text-white bg-emerald-600 hover:bg-emerald-700 px-4 py-2 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fas fa-print"
+  }), "\u0637\u0628\u0627\u0639\u0629 \u0627\u0644\u0645\u062D\u062F\u062F"), /*#__PURE__*/React.createElement("button", {
+    onClick: /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _calleeBulkDelete() {
+      var confirm, success;
+      return _regenerator().w(function (_contextBulk) {
+        while (1) switch (_contextBulk.n) {
+          case 0:
+            _contextBulk.n = 1;
+            return Swal.fire({
+              title: '\u0647\u0644 \u0623\u0646\u062A \u0645\u062A\u0623\u0643\u062F\u061F',
+              text: "هل تريد بالفعل حذف بيانات (".concat(selectedIds.length, ") موظف محددين؟ سيتم حذف سجلات التطعيم والوخز الخاصة بهم."),
+              icon: 'warning',
+              showCancelButton: true,
+              confirmButtonColor: '#ef4444',
+              cancelButtonColor: '#cbd5e1',
+              confirmButtonText: '\u0646\u0639\u0645\u060C \u0627\u062D\u0630\u0641 \u0627\u0644\u0643\u0644',
+              cancelButtonText: '\u0625\u0644\u063A\u0627\u0621'
+            });
+          case 1:
+            confirm = _contextBulk.v;
+            if (!confirm.isConfirmed) {
+              _contextBulk.n = 3;
+              break;
+            }
+            _contextBulk.n = 2;
+            return api.deleteMultipleEmployees(selectedIds);
+          case 2:
+            success = _contextBulk.v;
+            if (success) {
+              setSelectedIds([]);
+              loadEmployeesData();
+            }
+          case 3:
+            return _contextBulk.a(2);
+        }
+      }, _calleeBulkDelete);
+    })),
+    className: "flex-1 sm:flex-none text-white bg-rose-600 hover:bg-rose-700 px-4 py-2 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fas fa-trash-alt"
+  }), "\u062D\u0630\u0641 \u0627\u0644\u0645\u062D\u062F\u062F"), /*#__PURE__*/React.createElement("button", {
+    onClick: function onClick() {
+      return setSelectedIds([]);
+    },
+    className: "flex-1 sm:flex-none text-slate-500 hover:text-slate-700 hover:bg-slate-100 px-4 py-2 rounded-xl font-bold text-sm transition-all flex items-center justify-center cursor-pointer"
+  }, "إلغاء التحديد"))),
+  printOnlySelected && /*#__PURE__*/React.createElement("div", {
+    className: "bg-amber-50 border border-amber-200 rounded-2xl p-4 flex justify-between items-center mb-4 mt-2 animate-fadeIn no-print font-bold text-amber-800"
+  }, /*#__PURE__*/React.createElement("span", null, "\u062A\u0645 \u062A\u0635\u0641\u064A\u0629 \u0627\u0644\u0643\u0634\u0641 \u0644\u0637\u0628\u0627\u0639\u0629 \u0627\u0644\u0645\u062D\u062F\u062F\u064A\u0646 \u0641\u0642\u0637."), /*#__PURE__*/React.createElement("button", {
+    onClick: function onClick() {
+      return setPrintOnlySelected(false);
+    },
+    className: "bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-lg text-xs cursor-pointer transition-colors"
+  }, "\u0639\u0631\u0636 \u0627\u0644\u0643\u0644")),
+  /*#__PURE__*/React.createElement("div", {
+    className: "space-y-8 pb-8"
+  }, Object.keys(groupedEmployees).length === 0 ? /*#__PURE__*/React.createElement("div", {
+    className: "p-12 text-center bg-white"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-col items-center justify-center text-slate-400"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fas fa-folder-open text-4xl mb-3 opacity-50"
+  }), /*#__PURE__*/React.createElement("p", {
+    className: "font-bold text-lg"
+  }, "\u0644\u0627 \u062A\u0648\u062C\u062F \u0628\u064A\u0627\u0646\u0627\u062A \u0645\u0637\u0627\u0628\u0642\u0629 \u0644\u0644\u0628\u062D\u062B"))) : Object.entries(groupedEmployees).map(function (_ref5) {
+    var _ref6 = _slicedToArray(_ref5, 2),
+      cat = _ref6[0],
+      emps = _ref6[1];
+    return /*#__PURE__*/React.createElement("div", {
+      key: cat + "-group-wrapper",
+      className: "w-full"
+    }, /*#__PURE__*/React.createElement("div", {
+      key: cat + "-print-table",
+      className: "hidden print:block overflow-x-auto print:overflow-visible print:w-full print:text-center"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "bg-slate-100 p-4 border-b border-slate-200 print:bg-white print:border-b print:border-slate-800 print:mb-2 print:p-1 print:pb-1 text-center"
+    }, /*#__PURE__*/React.createElement("h3", {
+      className: "text-xl font-bold text-slate-800 print:text-black print:text-base"
+    }, cat, " ", selectedCategory ? '' : "(".concat(emps.length, ")"))), /*#__PURE__*/React.createElement("table", {
+      className: "w-full mx-auto text-right border-collapse whitespace-nowrap"
+    }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", {
+      className: "bg-white border-b border-slate-200"
+    }, /*#__PURE__*/React.createElement("th", {
+      className: "p-5 font-bold text-slate-500 text-sm text-center no-print w-12"
+    }, /*#__PURE__*/React.createElement("input", {
+      type: "checkbox",
+      className: "w-4 h-4 text-emerald-600 border-slate-300 rounded focus:ring-emerald-500 cursor-pointer",
+      checked: emps.length > 0 && emps.every(function (emp) {
+        return selectedIds.includes(emp.nationalId);
+      }),
+      onChange: function onChange(e) {
+        var checked = e.target.checked;
+        var groupIds = emps.map(function (emp) {
+          return emp.nationalId;
+        });
+        if (checked) {
+          setSelectedIds(function (prev) {
+            var newIds = _toConsumableArray(prev);
+            groupIds.forEach(function (id) {
+              if (!newIds.includes(id)) {
+                newIds.push(id);
+              }
+            });
+            return newIds;
+          });
+        } else {
+          setSelectedIds(function (prev) {
+            return prev.filter(function (id) {
+              return !groupIds.includes(id);
+            });
+          });
+        }
+      }
+    })), /*#__PURE__*/React.createElement("th", {
+      className: "p-5 font-bold text-slate-500 text-sm text-right print:text-black print:p-1"
+    }, "\u0627\u0644\u0627\u0633\u0645"), /*#__PURE__*/React.createElement("th", {
+      className: "p-5 font-bold text-slate-500 text-sm text-center print:text-black print:p-1"
+    }, "\u0631\u0642\u0645 \u0627\u0644\u062A\u0644\u064A\u0641\u0648\u0646"), /*#__PURE__*/React.createElement("th", {
+      className: "p-5 font-bold text-slate-500 text-sm text-center print:text-black print:p-1"
+    }, "\u0627\u0644\u062C\u0631ع\u0629 \u0627\u0644\u0623\u0648ل\u0649"), /*#__PURE__*/React.createElement("th", {
+      className: "p-5 font-bold text-slate-500 text-sm text-center print:text-black print:p-1"
+    }, "\u0627\u0644\u062C\u0631ع\u0629 \u0627\u0644\u062Bان\u064A\u0629"), /*#__PURE__*/React.createElement("th", {
+      className: "p-5 font-bold text-slate-500 text-sm text-center print:text-black print:p-1"
+    }, "\u0627\u0644\u062C\u0631ع\u0629 \u0627\u0644\u062Bال\u062B\u0629"), /*#__PURE__*/React.createElement("th", {
+      className: "p-5 font-bold text-slate-500 text-sm text-right print:text-black print:p-1"
+    }, "\u0645\u0644\u0627ح\u0638\u0627\u062A"), /*#__PURE__*/React.createElement("th", {
+      className: "p-5 font-bold text-slate-500 text-sm text-center no-print w-24"
+    }, "\u0627\u0644عمل\u064A\u0627\u062A"))), /*#__PURE__*/React.createElement("tbody", null, emps.map(function (emp) {
+      return /*#__PURE__*/React.createElement("tr", {
+        key: emp.nationalId,
+        className: "border-b border-slate-100 hover:bg-slate-50 transition-colors print:hover:bg-transparent"
+      }, /*#__PURE__*/React.createElement("td", {
+        className: "p-5 text-center no-print"
+      }, /*#__PURE__*/React.createElement("input", {
+        type: "checkbox",
+        className: "w-4 h-4 text-emerald-600 border-slate-300 rounded focus:ring-emerald-500 cursor-pointer",
+        checked: selectedIds.includes(emp.nationalId),
+        onChange: function onChange(e) {
+          var checked = e.target.checked;
+          if (checked) {
+            setSelectedIds(function (prev) {
+              return [].concat(_toConsumableArray(prev), [emp.nationalId]);
+            });
+          } else {
+            setSelectedIds(function (prev) {
+              return prev.filter(function (id) {
+                return id !== emp.nationalId;
+              });
+            });
+          }
+        }
+      })), /*#__PURE__*/React.createElement("td", {
+        className: "p-5 print:p-1 text-right"
+      }, /*#__PURE__*/React.createElement("div", {
+        className: "flex flex-col"
+      }, /*#__PURE__*/React.createElement("span", {
+        className: "font-bold text-slate-800 print:text-black print:text-xs"
+      }, emp.name), /*#__PURE__*/React.createElement("span", {
+        className: "text-xs text-slate-400 font-mono mt-0.5 print:text-[8px]"
+      }, emp.nationalId))), /*#__PURE__*/React.createElement("td", {
+        className: "p-5 print:p-1 text-center font-mono font-bold text-slate-600 print:text-black print:text-[10px]"
+      }, emp.phone || '-'), /*#__PURE__*/React.createElement("td", {
+        className: "p-5 print:p-1 text-center print:text-center"
+      }, renderDoseBadge(emp.dose1)), /*#__PURE__*/React.createElement("td", {
+        className: "p-5 print:p-1 text-center print:text-center"
+      }, renderDoseBadge(emp.dose2)), /*#__PURE__*/React.createElement("td", {
+        className: "p-5 print:p-1 text-center print:text-center"
+      }, renderDoseBadge(emp.dose3)), /*#__PURE__*/React.createElement("td", {
+        className: "p-5 print:p-1 text-right text-slate-600 print:text-black print:text-xs font-semibold whitespace-pre-wrap max-w-xs"
+      }, emp.notes || '-'), /*#__PURE__*/React.createElement("td", {
+        className: "p-5 text-center no-print"
+      }, /*#__PURE__*/React.createElement("div", {
+        className: "flex justify-center gap-2"
+      }, /*#__PURE__*/React.createElement("button", {
+        onClick: function onClick() { return handleEditEmployee(emp); },
+        className: "text-emerald-600 border border-emerald-200 bg-emerald-50 hover:bg-emerald-600 hover:text-white px-3 py-1.5 rounded-xl font-bold text-sm transition-all focus:outline-none shadow-sm flex items-center justify-center gap-1.5"
+      }, /*#__PURE__*/React.createElement("i", {
+        className: "fas fa-edit"
+      }), " \u0625\u0636\u0627\u0641\u0629"), /*#__PURE__*/React.createElement("button", {
+        onClick: function onClick() { return handleDeleteEmployee(emp); },
+        className: "text-rose-600 border border-rose-200 bg-rose-50 hover:bg-rose-600 hover:text-white px-3 py-1.5 rounded-xl font-bold text-sm transition-all focus:outline-none shadow-sm flex items-center justify-center gap-1.5"
+      }, /*#__PURE__*/React.createElement("i", {
+        className: "fas fa-trash-alt"
+      }), " \u062D\u0630\u0641"))));
+    })))), /*#__PURE__*/React.createElement("div", {
+      key: cat + "-cards-view",
+      className: "no-print block mb-8"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "bg-emerald-50/50 p-4 border border-emerald-100 rounded-2xl mb-4 flex justify-between items-center"
+    }, /*#__PURE__*/React.createElement("h3", {
+      className: "text-lg font-black text-emerald-800 text-right"
+    }, cat, " (", emps.length, ")"), /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center gap-2"
+    }, /*#__PURE__*/React.createElement("input", {
+      type: "checkbox",
+      className: "w-4 h-4 text-emerald-600 border-slate-300 rounded focus:ring-emerald-500 cursor-pointer",
+      checked: emps.length > 0 && emps.every(function (emp) {
+        return selectedIds.includes(emp.nationalId);
+      }),
+      onChange: function onChange(e) {
+        var checked = e.target.checked;
+        var groupIds = emps.map(function (emp) {
+          return emp.nationalId;
+        });
+        if (checked) {
+          setSelectedIds(function (prev) {
+            var newIds = _toConsumableArray(prev);
+            groupIds.forEach(function (id) {
+              if (!newIds.includes(id)) {
+                newIds.push(id);
+              }
+            });
+            return newIds;
+          });
+        } else {
+          setSelectedIds(function (prev) {
+            return prev.filter(function (id) {
+              return !groupIds.includes(id);
+            });
+          });
+        }
+      }
+    }), /*#__PURE__*/React.createElement("span", {
+      className: "text-xs font-bold text-slate-500 cursor-pointer select-none",
+      onClick: function onClick() {
+        var allSelected = emps.every(function (emp) {
+          return selectedIds.includes(emp.nationalId);
+        });
+        var groupIds = emps.map(function (emp) {
+          return emp.nationalId;
+        });
+        if (!allSelected) {
+          setSelectedIds(function (prev) {
+            var newIds = _toConsumableArray(prev);
+            groupIds.forEach(function (id) {
+              if (!newIds.includes(id)) {
+                newIds.push(id);
+              }
+            });
+            return newIds;
+          });
+        } else {
+          setSelectedIds(function (prev) {
+            return prev.filter(function (id) {
+              return !groupIds.includes(id);
+            });
+          });
+        }
+      }
+    }, "\u062A\u062D\u062F\u064A\u062F \u0627\u0644\u0643\u0644"))), /*#__PURE__*/React.createElement("div", {
+      className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+    }, emps.map(function (emp, eidx) {
+      var isExpanded = expandedCards[emp.nationalId];
+      return /*#__PURE__*/React.createElement("div", {
+        key: emp.nationalId + "-card-" + eidx,
+        className: "bg-white border " + (isExpanded ? "border-emerald-500 ring-2 ring-emerald-100" : "border-slate-200/80 hover:border-slate-300 hover:shadow-md") + " rounded-2xl p-5 transition-all duration-200 flex flex-col relative text-right"
+      }, /*#__PURE__*/React.createElement("div", {
+        className: "flex justify-between items-start gap-3 mb-3"
+      }, /*#__PURE__*/React.createElement("div", {
+        className: "flex items-start gap-2.5 flex-1 cursor-pointer",
+        onClick: function onClick() { return toggleCard(emp.nationalId); }
+      }, /*#__PURE__*/React.createElement("div", {
+        className: "bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-emerald-600 p-2.5 rounded-xl transition-colors flex-shrink-0 flex items-center justify-center w-10 h-10"
+      }, /*#__PURE__*/React.createElement("i", {
+        className: "fas fa-user text-sm"
+      })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h4", {
+        className: "font-bold text-slate-800 text-sm leading-snug hover:text-emerald-700 transition-colors text-right"
+      }, emp.name), /*#__PURE__*/React.createElement("p", {
+        className: "text-xs font-mono text-slate-400 mt-1 font-semibold text-right"
+      }, emp.nationalId))), /*#__PURE__*/React.createElement("input", {
+        type: "checkbox",
+        className: "w-4 h-4 text-emerald-600 border-slate-300 rounded focus:ring-emerald-500 cursor-pointer mt-1 flex-shrink-0",
+        checked: selectedIds.includes(emp.nationalId),
+        onChange: function onChange(e) {
+          var checked = e.target.checked;
+          if (checked) {
+            setSelectedIds(function (prev) {
+              return [].concat(_toConsumableArray(prev), [emp.nationalId]);
+            });
+          } else {
+            setSelectedIds(function (prev) {
+              return prev.filter(function (id) {
+                return id !== emp.nationalId;
+              });
+            });
+          }
+        }
+      })), /*#__PURE__*/React.createElement("div", {
+        className: "grid grid-cols-3 gap-2 border-t border-slate-100 pt-3.5 mt-auto cursor-pointer",
+        onClick: function onClick() { return toggleCard(emp.nationalId); }
+      }, /*#__PURE__*/React.createElement("div", {
+        className: "flex flex-col items-center justify-center p-1.5 rounded-xl bg-slate-50 border border-slate-100"
+      }, /*#__PURE__*/React.createElement("span", {
+        className: "text-[10px] font-bold text-slate-500 mb-1"
+      }, "\u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u0623\u0648\u0644\u0649"), emp.dose1 ? /*#__PURE__*/React.createElement("span", {
+        className: "text-[9px] sm:text-[10px] font-mono font-black text-emerald-700 bg-emerald-50 border border-emerald-100 px-1 py-0.5 rounded-lg"
+      }, formatDoseDate(emp.dose1)) : /*#__PURE__*/React.createElement("span", {
+        className: "text-slate-300 font-bold text-xs"
+      }, "-")), /*#__PURE__*/React.createElement("div", {
+        className: "flex flex-col items-center justify-center p-1.5 rounded-xl bg-slate-50 border border-slate-100"
+      }, /*#__PURE__*/React.createElement("span", {
+        className: "text-[10px] font-bold text-slate-500 mb-1"
+      }, "\u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u062B\u0627\u0646\u064a\u0629"), emp.dose2 ? /*#__PURE__*/React.createElement("span", {
+        className: "text-[9px] sm:text-[10px] font-mono font-black text-blue-700 bg-blue-50 border border-blue-100 px-1 py-0.5 rounded-lg"
+      }, formatDoseDate(emp.dose2)) : /*#__PURE__*/React.createElement("span", {
+        className: "text-slate-300 font-bold text-xs"
+      }, "-")), /*#__PURE__*/React.createElement("div", {
+        className: "flex flex-col items-center justify-center p-1.5 rounded-xl bg-slate-50 border border-slate-100"
+      }, /*#__PURE__*/React.createElement("span", {
+        className: "text-[10px] font-bold text-slate-500 mb-1"
+      }, "\u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u062B\u0627\u0644\u062b\u0629"), emp.dose3 ? /*#__PURE__*/React.createElement("span", {
+        className: "text-[9px] sm:text-[10px] font-mono font-black text-purple-700 bg-purple-50 border border-purple-100 px-1 py-0.5 rounded-lg"
+      }, formatDoseDate(emp.dose3)) : /*#__PURE__*/React.createElement("span", {
+        className: "text-slate-300 font-bold text-xs"
+      }, "-"))), /*#__PURE__*/React.createElement("div", {
+        className: "text-center mt-3 border-t border-slate-100 pt-2 cursor-pointer",
+        onClick: function onClick() { return toggleCard(emp.nationalId); }
+      }, /*#__PURE__*/React.createElement("span", {
+        className: "text-[11px] font-bold text-slate-400 hover:text-emerald-600 transition-colors inline-flex items-center gap-1"
+      }, isExpanded ? "\u0625\u0631\u062C\u0627\u0639 \u0627\u0644\u062A\u0641\u0627\u0635\u064A\u0644" : "\u0639\u0631\u0636 \u0627\u0644\u062A\u0641\u0627\u0635\u064A\u0644 \u0648ا\u0644\u0639\u0645\u0644\u064A\u0627\u062A", /*#__PURE__*/React.createElement("i", {
+        className: "fas " + (isExpanded ? "fa-chevron-up" : "fa-chevron-down") + " text-[8px]"
+      }))), isExpanded && /*#__PURE__*/React.createElement("div", {
+        className: "mt-4 pt-4 border-t border-dashed border-slate-200 text-right space-y-3.5 animate-fadeIn"
+      }, emp.phone && /*#__PURE__*/React.createElement("div", {
+        className: "flex items-center gap-2 text-slate-600 text-xs font-semibold justify-end"
+      }, /*#__PURE__*/React.createElement("span", {
+        className: "font-mono font-bold text-slate-700"
+      }, emp.phone), /*#__PURE__*/React.createElement("span", null, " :\u0631\u0642\u0645 \u0627\u0644\u062A\u0644\u064Aف\u0648\u0646"), /*#__PURE__*/React.createElement("i", {
+        className: "fas fa-phone text-slate-400 w-4 text-center"
+      })), emp.notes && /*#__PURE__*/React.createElement("div", {
+        className: "flex items-start gap-2 text-slate-600 text-xs font-semibold justify-end"
+      }, /*#__PURE__*/React.createElement("span", {
+        className: "text-slate-700 flex-1 break-words leading-relaxed font-bold text-right"
+      }, emp.notes), /*#__PURE__*/React.createElement("span", null, " :\u0627ل\u0645\u0644\u0627\u062D\u0638\u0627\u062A"), /*#__PURE__*/React.createElement("i", {
+        className: "fas fa-info-circle text-slate-400 w-4 text-center mt-0.5"
+      })), /*#__PURE__*/React.createElement("div", {
+        className: "flex gap-2.5 pt-1"
+      }, /*#__PURE__*/React.createElement("button", {
+        onClick: function onClick() { return handleEditEmployee(emp); },
+        className: "flex-1 text-emerald-600 border border-emerald-200 bg-emerald-50 hover:bg-emerald-600 hover:text-white px-3 py-2 rounded-xl font-bold text-xs transition-all focus:outline-none shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
+      }, /*#__PURE__*/React.createElement("i", {
+        className: "fas fa-edit"
+      }), "\u0625\u0636\u0627\u0641\u0629 / \u062A\u0639\u062F\u064A\u0645"), /*#__PURE__*/React.createElement("button", {
+        onClick: function onClick() { return handleDeleteEmployee(emp); },
+        className: "flex-1 text-rose-600 border border-rose-200 bg-rose-50 hover:bg-rose-600 hover:text-white px-3 py-2 rounded-xl font-bold text-xs transition-all focus:outline-none shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
+      }, /*#__PURE__*/React.createElement("i", {
+        className: "fas fa-trash-alt"
+      }), "\u062D\u0630\u0641 \u0627\u0644\u0645\u0648\u0638\u0641"))))
+    }))))
+  }), Object.keys(groupedEmployees).length > 0 && /*#__PURE__*/React.createElement("div", {
+    className: "hidden print:flex w-full justify-between items-center mt-12 pt-4 px-12 text-black",
+    style: {
+      pageBreakInside: 'avoid'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "font-bold text-base text-right w-1/3"
+  }, "\u0627\u0644\u0642\u0627\u0626\u0645 \u0628\u0627\u0644\u062A\u0637\u0639\u064A\u0645"), /*#__PURE__*/React.createElement("div", {
+    className: "font-bold text-base text-center w-1/3"
+  }, "\u0645\u0633\u0626\u0648\u0644 \u0645\u0643\u0627\u0641\u062D\u0629 \u0627\u0644\u0639\u062F\u0648\u0649"), /*#__PURE__*/React.createElement("div", {
+    className: "font-bold text-base text-left w-1/3"
+  }, "\u0645\u062F\u064A\u0631 \u0627\u0644\u0645\u0633\u062A\u0634\u0641\u0649")))));
+};
+// ==========================================
+// المكون الرئيسي (Main App Component)
+// ==========================================
+var clientAppCache = {
+  employees: null,
+  timestamp: 0,
+  ttl: 5 * 60 * 1000 // 5 minutes client cache
+};
+
+var App = function App() {
+  var _useState23 = useState('vaccinations'),
+    _useState24 = _slicedToArray(_useState23, 2),
+    currentTab = _useState24[0],
+    setCurrentTab = _useState24[1];
+  var _useState25 = useState(false),
+    _useState26 = _slicedToArray(_useState25, 2),
+    isLoading = _useState26[0],
+    setIsLoading = _useState26[1];
+  var api = {
+    fetchEmployee: function () {
+      var _fetchEmployee = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee9(nationalId) {
+        var res, data, _t;
+        return _regenerator().w(function (_context9) {
+          while (1) switch (_context9.p = _context9.n) {
+            case 0:
+              // Check client cache first
+              if (clientAppCache.employees) {
+                var found = clientAppCache.employees.find(function(e) { return e.nationalId === nationalId; });
+                if (found) {
+                  return _context9.a(2, found);
+                }
+              }
+              setIsLoading(true);
+              _context9.p = 1;
+              _context9.n = 2;
+              return fetch("".concat(GOOGLE_SCRIPT_URL, "?action=getEmployee&nationalId=").concat(nationalId));
+            case 2:
+              res = _context9.v;
+              _context9.n = 3;
+              return res.json();
+            case 3:
+              data = _context9.v;
+              if (!(data.status === 'success' && data.employee)) {
+                _context9.n = 4;
+                break;
+              }
+              return _context9.a(2, data.employee);
+            case 4:
+              Swal.fire('تنبيه', 'الموظف غير موجود في قاعدة البيانات', 'info');
+            case 5:
+              _context9.n = 7;
+              break;
+            case 6:
+              _context9.p = 6;
+              _t = _context9.v;
+              Swal.fire('خطأ', 'فشل الاتصال بالخادم', 'error');
+            case 7:
+              _context9.p = 7;
+              setIsLoading(false);
+              return _context9.f(7);
+            case 8:
+              return _context9.a(2, null);
+          }
+        }, _callee9, null, [[1, 6, 7, 8]]);
+      }));
+      function fetchEmployee(_x4) {
+        return _fetchEmployee.apply(this, arguments);
+      }
+      return fetchEmployee;
+    }(),
+
+    loadEmployees: function () {
+      var _loadEmployees = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee1(forceRefresh) {
+        var res, data, _t4;
+        return _regenerator().w(function (_context1) {
+          while (1) switch (_context1.p = _context1.n) {
+            case 0:
+              // Return from client in-memory cache if available (0 network/cloud reads)
+              if (!forceRefresh && clientAppCache.employees && (Date.now() - clientAppCache.timestamp < clientAppCache.ttl)) {
+                return _context1.a(2, clientAppCache.employees);
+              }
+              setIsLoading(true);
+              _context1.p = 1;
+              _context1.n = 2;
+              return fetch("".concat(GOOGLE_SCRIPT_URL, "?action=getAllEmployees").concat(forceRefresh ? '&forceRefresh=true' : ''));
+            case 2:
+              res = _context1.v;
+              _context1.n = 3;
+              return res.json();
+            case 3:
+              data = _context1.v;
+              if (!(data.status === 'success')) {
+                _context1.n = 4;
+                break;
+              }
+              clientAppCache.employees = data.employees || [];
+              clientAppCache.timestamp = Date.now();
+              return _context1.a(2, data.employees);
+            case 4:
+              _context1.n = 6;
+              break;
+            case 5:
+              _context1.p = 5;
+              _t4 = _context1.v;
+              console.error("Fetch Error:", _t4); Swal.fire('خطأ', 'فشل تحميل قائمة العاملين: ' + (_t4 ? _t4.message || String(_t4) : "Network Error"), 'error');
+            case 6:
+              _context1.p = 6;
+              setIsLoading(false);
+              return _context1.f(6);
+            case 7:
+              return _context1.a(2, null);
+          }
+        }, _callee1, null, [[1, 5, 6, 7]]);
+      }));
+      function loadEmployees(_force) {
+        return _loadEmployees.apply(this, arguments);
+      }
+      return loadEmployees;
+    }(),
+    saveEmployee: function () {
+      var _saveEmployee = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee10(params) {
+        var buildQS, res, data, _res2, _data2, _t5, _t6;
+        return _regenerator().w(function (_context10) {
+          while (1) switch (_context10.p = _context10.n) {
+            case 0:
+              setIsLoading(true);
+              buildQS = function buildQS(obj) {
+                return Object.keys(obj).map(function (k) {
+                  return "".concat(encodeURIComponent(k), "=").concat(encodeURIComponent(obj[k] || ''));
+                }).join('&');
+              };
+              _context10.p = 1;
+              _context10.n = 2;
+              return fetch(GOOGLE_SCRIPT_URL, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(_objectSpread({
+                  action: 'saveEmployee'
+                }, params))
+              });
+            case 2:
+              res = _context10.v;
+              _context10.n = 3;
+              return res.json();
+            case 3:
+              data = _context10.v;
+              if (!(data.status === 'success')) {
+                _context10.n = 4;
+                break;
+              }
+              // Mutate client cache optimistically
+              if (clientAppCache.employees) {
+                var targetId = params.oldNationalId || params.nationalId;
+                var existingIdx = clientAppCache.employees.findIndex(function(e) { return e.nationalId === targetId; });
+                if (existingIdx >= 0) {
+                  clientAppCache.employees[existingIdx] = Object.assign({}, clientAppCache.employees[existingIdx], params);
+                } else {
+                  clientAppCache.employees.unshift(params);
+                }
+              }
+              Swal.fire({
+                icon: 'success',
+                title: 'تم',
+                text: 'تم حفظ بيانات العامل',
+                timer: 1500,
+                showConfirmButton: false
+              });
+              return _context10.a(2, true);
+            case 4:
+              _context10.n = 11;
+              break;
+            case 5:
+              _context10.p = 5;
+              _t5 = _context10.v;
+              _context10.p = 6;
+              _context10.n = 7;
+              return fetch("".concat(GOOGLE_SCRIPT_URL, "?action=saveEmployee&").concat(buildQS(params)));
+            case 7:
+              _res2 = _context10.v;
+              _context10.n = 8;
+              return _res2.json();
+            case 8:
+              _data2 = _context10.v;
+              if (!(_data2.status === 'success')) {
+                _context10.n = 9;
+                break;
+              }
+              if (clientAppCache.employees) {
+                var tId = params.oldNationalId || params.nationalId;
+                var eIdx = clientAppCache.employees.findIndex(function(e) { return e.nationalId === tId; });
+                if (eIdx >= 0) {
+                  clientAppCache.employees[eIdx] = Object.assign({}, clientAppCache.employees[eIdx], params);
+                } else {
+                  clientAppCache.employees.unshift(params);
+                }
+              }
+              Swal.fire({
+                icon: 'success',
+                title: 'تم',
+                text: 'تم حفظ بيانات العامل',
+                timer: 1500,
+                showConfirmButton: false
+              });
+              return _context10.a(2, true);
+            case 9:
+              _context10.n = 11;
+              break;
+            case 10:
+              _context10.p = 10;
+              _t6 = _context10.v;
+              Swal.fire('خطأ', 'فشل حفظ البيانات', 'error');
+            case 11:
+              _context10.p = 11;
+              setIsLoading(false);
+              return _context10.f(11);
+            case 12:
+              return _context10.a(2, false);
+          }
+        }, _callee10, null, [[6, 10], [1, 5, 11, 12]]);
+      }));
+      function saveEmployee(_x6) {
+        return _saveEmployee.apply(this, arguments);
+      }
+      return saveEmployee;
+    }(),
+    saveMultipleEmployees: function () {
+      var _saveMultipleEmployees = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee11(employeesArray) {
+        var res, data, _t7;
+        return _regenerator().w(function (_context11) {
+          while (1) switch (_context11.p = _context11.n) {
+            case 0:
+              setIsLoading(true);
+              _context11.p = 1;
+              _context11.n = 2;
+              return fetch(GOOGLE_SCRIPT_URL, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                  action: 'saveMultipleEmployees',
+                  employees: employeesArray
+                })
+              });
+            case 2:
+              res = _context11.v;
+              _context11.n = 3;
+              return res.json();
+            case 3:
+              data = _context11.v;
+              if (!(data.status === 'success')) {
+                _context11.n = 4;
+                break;
+              }
+              if (clientAppCache.employees && Array.isArray(employeesArray)) {
+                var map = new Map();
+                employeesArray.forEach(function(e) { map.set(e.nationalId, e); });
+                clientAppCache.employees = clientAppCache.employees.map(function(e) {
+                  return map.has(e.nationalId) ? Object.assign({}, e, map.get(e.nationalId)) : e;
+                });
+              }
+              Swal.fire({
+                icon: 'success',
+                title: 'تم',
+                text: "\u062A\u0645 \u062D\u0641\u0638 \u0628\u064A\u0627\u0646\u0627\u062A ".concat(data.count, " \u0639\u0627\u0645\u0644 \u0628\u0646\u062C\u0627\u062D"),
+                timer: 2000,
+                showConfirmButton: false
+              });
+              return _context11.a(2, true);
+            case 4:
+              _context11.n = 6;
+              break;
+            case 5:
+              _context11.p = 5;
+              _t7 = _context11.v;
+              Swal.fire('خطأ', 'فشل حفظ البيانات المجمعة. تأكد من حجم البيانات أو إعدادات الشبكة', 'error');
+            case 6:
+              _context11.p = 6;
+              setIsLoading(false);
+              return _context11.f(6);
+            case 7:
+              return _context11.a(2, false);
+          }
+        }, _callee11, null, [[1, 5, 6, 7]]);
+      }));
+      function saveMultipleEmployees(_x7) {
+        return _saveMultipleEmployees.apply(this, arguments);
+      }
+      return saveMultipleEmployees;
+    }(),
+    deleteEmployee: function () {
+      var _deleteEmployee = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee12(nationalId) {
+        var res, data, _t8;
+        return _regenerator().w(function (_context12) {
+          while (1) switch (_context12.p = _context12.n) {
+            case 0:
+              setIsLoading(true);
+              _context12.p = 1;
+              _context12.n = 2;
+              return fetch(GOOGLE_SCRIPT_URL, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                  action: 'deleteEmployee',
+                  nationalId: nationalId
+                })
+              });
+            case 2:
+              res = _context12.v;
+              _context12.n = 3;
+              return res.json();
+            case 3:
+              data = _context12.v;
+              if (!(data.status === 'success')) {
+                _context12.n = 4;
+                break;
+              }
+              if (clientAppCache.employees) {
+                clientAppCache.employees = clientAppCache.employees.filter(function(e) { return e.nationalId !== nationalId; });
+              }
+              Swal.fire({
+                icon: 'success',
+                title: 'تم',
+                text: 'تم الحذف بنجاح',
+                timer: 1500,
+                showConfirmButton: false
+              });
+              return _context12.a(2, true);
+            case 4:
+              _context12.n = 6;
+              break;
+            case 5:
+              _context12.p = 5;
+              _t8 = _context12.v;
+              Swal.fire('خطأ', 'فشل إجراء الحذف', 'error');
+            case 6:
+              _context12.p = 6;
+              setIsLoading(false);
+              return _context12.f(6);
+            case 7:
+              return _context12.a(2, false);
+          }
+        }, _callee12, null, [[1, 5, 6, 7]]);
+      }));
+      function deleteEmployee(_x8) {
+        return _deleteEmployee.apply(this, arguments);
+      }
+      return deleteEmployee;
+    }(),
+    deleteMultipleEmployees: function () {
+      var _deleteMultipleEmployees = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee12_2(nationalIds) {
+        var res, data, _t8_2;
+        return _regenerator().w(function (_context12_2) {
+          while (1) switch (_context12_2.p = _context12_2.n) {
+            case 0:
+              setIsLoading(true);
+              _context12_2.p = 1;
+              _context12_2.n = 2;
+              return fetch(GOOGLE_SCRIPT_URL, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                  action: 'deleteMultipleEmployees',
+                  nationalIds: nationalIds
+                })
+              });
+            case 2:
+              res = _context12_2.v;
+              _context12_2.n = 3;
+              return res.json();
+            case 3:
+              data = _context12_2.v;
+              if (!(data.status === 'success')) {
+                _context12_2.n = 4;
+                break;
+              }
+              if (clientAppCache.employees && Array.isArray(nationalIds)) {
+                var set = new Set(nationalIds);
+                clientAppCache.employees = clientAppCache.employees.filter(function(e) { return !set.has(e.nationalId); });
+              }
+              Swal.fire({
+                icon: 'success',
+                title: 'تم',
+                text: 'تم الحذف بنجاح',
+                timer: 1500,
+                showConfirmButton: false
+              });
+              return _context12_2.a(2, true);
+            case 4:
+              _context12_2.n = 6;
+              break;
+            case 5:
+              _context12_2.p = 5;
+              _t8_2 = _context12_2.v;
+              Swal.fire('خطأ', 'فشل إجراء الحذف', 'error');
+            case 6:
+              _context12_2.p = 6;
+              setIsLoading(false);
+              return _context12_2.f(6);
+            case 7:
+              return _context12_2.a(2, false);
+          }
+        }, _callee12_2, null, [[1, 5, 6, 7]]);
+      }));
+      function deleteMultipleEmployees(_x8_2) {
+        return _deleteMultipleEmployees.apply(this, arguments);
+      }
+      return deleteMultipleEmployees;
+    }()
+  };
+  return /*#__PURE__*/React.createElement(Layout, {
+    currentTab: currentTab,
+    setCurrentTab: setCurrentTab
+  }, isLoading && /*#__PURE__*/React.createElement("div", {
+    className: "fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[9999] flex flex-col items-center justify-center animate-fadeIn"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "bg-white p-8 rounded-2xl shadow-xl flex flex-col items-center"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "animate-spin rounded-full h-14 w-14 border-4 border-slate-100 border-t-emerald-500 mb-4"
+  }), /*#__PURE__*/React.createElement("p", {
+    className: "text-slate-800 font-bold text-lg"
+  }, "\u062C\u0627\u0631\u064A \u0645\u0639\u0627\u0644\u062C\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A..."))), currentTab === 'vaccinations' && /*#__PURE__*/React.createElement(Vaccinations, {
+    api: api
+  }), currentTab === 'stats' && /*#__PURE__*/React.createElement(Stats, {
+    api: api
+  }), currentTab === 'schedule' && /*#__PURE__*/React.createElement(Schedule, {
+    api: api
+  }), currentTab === 'sync_settings' && /*#__PURE__*/React.createElement(SyncSettings, {
+    api: api
+  }));
+};
+
+// ==========================================
+// مكون إعدادات المزامنة مع Google Sheets (SyncSettings Component)
+// ==========================================
+var SyncSettings = function SyncSettings() {
+  const [employeesText, setEmployeesText] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Parsed Employees
+  const parsedEmployees = [];
+  if (employeesText.trim()) {
+    const seenIds = new Set();
+    const lines = employeesText.split(/\r?\n/);
+    let headerIndex = -1;
+    let colMap = {
+      nationalId: 0,
+      name: 1,
+      category: 2,
+      phone: 3,
+      dose1: 4,
+      dose2: 5,
+      dose3: 6,
+      notes: 7
+    };
+
+    // Check first and second line for header row
+    let firstLineCells = [];
+    if (lines.length > 0) {
+      let cells = lines[0].split('\t');
+      if (cells.length === 1) {
+        if (lines[0].includes(',')) cells = lines[0].split(',');
+        else if (lines[0].includes(';')) cells = lines[0].split(';');
+      }
+      firstLineCells = cells.map(c => c.trim().replace(/^["']|["']$/g, ''));
+    }
+
+    let hasHeader = false;
+    let tempMap = { ...colMap };
+    let foundFields = 0;
+    
+    firstLineCells.forEach((cell, idx) => {
+      const c = cell.toLowerCase().trim();
+      if (c.includes('بطاقة') || c.includes('قومي') || c.includes('national') || c.includes('id') || c.includes('هوية') || c.includes('الرقم')) {
+        // Exclude serial numbers "م" or "مسلسل"
+        if (!c.includes('مسلسل') && c !== 'م' && c !== 'ت' && c !== 'الرقم') {
+          tempMap.nationalId = idx;
+          foundFields++;
+          hasHeader = true;
+        }
+      } else if (c.includes('الاسم') || c.includes('اسم') || c.includes('name')) {
+        tempMap.name = idx;
+        foundFields++;
+        hasHeader = true;
+      } else if (c.includes('فئة') || c.includes('وظيفة') || c.includes('قسم') || c.includes('category') || c.includes('job') || c.includes('المهنة') || c.includes('تخصص')) {
+        tempMap.category = idx;
+        foundFields++;
+        hasHeader = true;
+      } else if (c.includes('تليفون') || c.includes('هاتف') || c.includes('موبايل') || c.includes('phone') || c.includes('mobile')) {
+        tempMap.phone = idx;
+        foundFields++;
+        hasHeader = true;
+      } else if (c.includes('الأولى') || c.includes('الاولى') || c.includes('dose1') || c.includes('dose 1') || c.includes('الجرعة 1') || c.includes('الجرعه 1')) {
+        tempMap.dose1 = idx;
+        foundFields++;
+        hasHeader = true;
+      } else if (c.includes('الثانية') || c.includes('الثانيه') || c.includes('dose2') || c.includes('dose 2') || c.includes('الجرعة 2') || c.includes('الجرعه 2')) {
+        tempMap.dose2 = idx;
+        foundFields++;
+        hasHeader = true;
+      } else if (c.includes('الثالثة') || c.includes('الثالثه') || c.includes('dose3') || c.includes('dose 3') || c.includes('الجرعة 3') || c.includes('الجرعه 3')) {
+        tempMap.dose3 = idx;
+        foundFields++;
+        hasHeader = true;
+      } else if (c.includes('ملاحظات') || c.includes('notes') || c.includes('ملاحظه')) {
+        tempMap.notes = idx;
+        foundFields++;
+        hasHeader = true;
+      }
+    });
+
+    if (hasHeader && foundFields >= 2) {
+      colMap = tempMap;
+      headerIndex = 0;
+    } else {
+      // Analyze values of first few lines to auto-detect columns
+      let sampleRows = [];
+      for (let i = 0; i < Math.min(lines.length, 5); i++) {
+        let cells = lines[i].split('\t');
+        if (cells.length === 1) {
+          if (lines[i].includes(',')) cells = lines[i].split(',');
+          else if (lines[i].includes(';')) cells = lines[i].split(';');
+        }
+        const cleaned = cells.map(c => c.trim().replace(/^["']|["']$/g, ''));
+        if (cleaned.length > 0 && cleaned.some(x => x)) {
+          sampleRows.push(cleaned);
+        }
+      }
+
+      if (sampleRows.length > 0) {
+        let numCols = Math.max(...sampleRows.map(r => r.length));
+        let colScores = Array.from({ length: numCols }, () => ({
+          nidScore: 0,
+          nameScore: 0,
+          catScore: 0,
+          phoneScore: 0,
+          dateScore: 0
+        }));
+
+        sampleRows.forEach(row => {
+          row.forEach((cell, idx) => {
+            if (!cell) return;
+            const cleanDigits = cell.replace(/\s/g, '');
+            if (/^\d{14}$/.test(cleanDigits)) {
+              colScores[idx].nidScore += 10;
+            } else if (/^\d{10,16}$/.test(cleanDigits)) {
+              colScores[idx].nidScore += 5;
+            }
+
+            const hasLetters = /[\u0600-\u06FFa-zA-Z]/.test(cell);
+            const hasDigits = /\d/.test(cell);
+            const wordCount = cell.trim().split(/\s+/).length;
+            if (hasLetters && !hasDigits && wordCount >= 3) {
+              colScores[idx].nameScore += 10;
+            } else if (hasLetters && !hasDigits && wordCount >= 2) {
+              colScores[idx].nameScore += 5;
+            }
+
+            const lowerCell = cell.toLowerCase();
+            if (lowerCell.includes('طبيب') || lowerCell.includes('أطباء') || lowerCell.includes('تمريض') || lowerCell.includes('إداري') || lowerCell.includes('فني') || lowerCell.includes('عامل') || lowerCell.includes('doctor') || lowerCell.includes('nurse')) {
+              colScores[idx].catScore += 10;
+            }
+
+            if (/^01\d{9}$/.test(cleanDigits)) {
+              colScores[idx].phoneScore += 10;
+            }
+
+            if (cell.includes('/') || cell.includes('-') || cell === 'تم') {
+              colScores[idx].dateScore += 5;
+            }
+          });
+        });
+
+        let bestNidCol = -1; let maxNid = -1;
+        let bestNameCol = -1; let maxName = -1;
+        let bestCatCol = -1; let maxCat = -1;
+        let bestPhoneCol = -1; let maxPhone = -1;
+
+        colScores.forEach((scores, idx) => {
+          if (scores.nidScore > maxNid) { maxNid = scores.nidScore; bestNidCol = idx; }
+          if (scores.nameScore > maxName) { maxName = scores.nameScore; bestNameCol = idx; }
+          if (scores.catScore > maxCat) { maxCat = scores.catScore; bestCatCol = idx; }
+          if (scores.phoneScore > maxPhone) { maxPhone = scores.phoneScore; bestPhoneCol = idx; }
+        });
+
+        if (bestNidCol !== -1 && maxNid > 0) colMap.nationalId = bestNidCol;
+        if (bestNameCol !== -1 && maxName > 0) colMap.name = bestNameCol;
+        if (bestCatCol !== -1 && maxCat > 0) colMap.category = bestCatCol;
+        if (bestPhoneCol !== -1 && maxPhone > 0) colMap.phone = bestPhoneCol;
+
+        let dateCols = [];
+        colScores.forEach((scores, idx) => {
+          if (idx !== colMap.nationalId && idx !== colMap.name && idx !== colMap.category && idx !== colMap.phone) {
+            if (scores.dateScore > 0) {
+              dateCols.push(idx);
+            }
+          }
+        });
+        dateCols.sort((a, b) => a - b);
+        if (dateCols.length >= 1) colMap.dose1 = dateCols[0];
+        if (dateCols.length >= 2) colMap.dose2 = dateCols[1];
+        if (dateCols.length >= 3) colMap.dose3 = dateCols[2];
+      }
+    }
+
+    for (let i = 0; i < lines.length; i++) {
+      if (i === headerIndex) continue;
+      const line = lines[i].trim();
+      if (!line) continue;
+      let cells = line.split('\t');
+      if (cells.length === 1) {
+        if (line.includes(',')) cells = line.split(',');
+        else if (line.includes(';')) cells = line.split(';');
+      }
+      const cleaned = cells.map(c => c.trim().replace(/^["']|["']$/g, ''));
+      
+      let nid = (cleaned[colMap.nationalId] || '').trim();
+      const name = (cleaned[colMap.name] || '').trim();
+      
+      if (nid && (nid.toLowerCase() === 'رقم البطاقة' || nid.toLowerCase() === 'national id' || nid.toLowerCase() === 'nationalid' || nid.toLowerCase() === 'id')) {
+        continue;
+      }
+
+      const isPlaceholder = !nid || 
+                            ['-', 'لا يوجد', 'بدون', '0', 'none', 'n/a', 'na', 'null', 'undefined', '.', 'مكرر', 'تحت الطلب', 'مؤقت', 'مجهول'].includes(nid) ||
+                            nid.length < 3;
+
+      if (isPlaceholder || seenIds.has(nid)) {
+        const prefix = isPlaceholder ? 'TEMP_' : 'DUP_' + nid + '_';
+        let uniqueId = prefix + Math.random().toString(36).substr(2, 6).toUpperCase();
+        while (seenIds.has(uniqueId)) {
+          uniqueId = prefix + Math.random().toString(36).substr(2, 6).toUpperCase();
+        }
+        nid = uniqueId;
+      }
+
+      if (nid) {
+        seenIds.add(nid);
+        parsedEmployees.push({
+          nationalId: nid,
+          name: name,
+          category: cleaned[colMap.category] || '',
+          phone: cleaned[colMap.phone] || '',
+          dose1: cleaned[colMap.dose1] || '',
+          dose2: cleaned[colMap.dose2] || '',
+          dose3: cleaned[colMap.dose3] || '',
+          notes: cleaned[colMap.notes] || ''
+        });
+      }
+    }
+  }
+
+  const handleImportEmployees = function() {
+    if (parsedEmployees.length === 0) {
+      Swal.fire('تنبيه', 'لا توجد بيانات صالحة للاستيراد. يرجى التأكد من لصق البيانات بشكل صحيح.', 'warning');
+      return;
+    }
+    
+    Swal.fire({
+      title: 'اختر طريقة حفظ الموظفين',
+      html: '<div class="text-right text-sm text-slate-600 mb-2 leading-relaxed font-semibold">يرجى تحديد طريقة الحفظ المناسبة لـ (' + parsedEmployees.length + ') موظف:</div>',
+      icon: 'question',
+      input: 'radio',
+      inputOptions: {
+        'merge': 'الإضافة والدمج مع القائمة الحالية (تحديث بيانات الموظفين الحاليين وإضافة الجدد)',
+        'replace': 'حذف جميع الموظفين الحاليين واستبدالهم بالقائمة الجديدة بالكامل'
+      },
+      inputValue: 'merge',
+      showCancelButton: true,
+      confirmButtonColor: '#059669',
+      cancelButtonColor: '#dc2626',
+      confirmButtonText: 'نعم، استورد الآن',
+      cancelButtonText: 'إلغاء',
+      inputValidator: function(value) {
+        if (!value) {
+          return 'يجب اختيار أحد الخيارين للمتابعة!';
+        }
+      }
+    }).then(function(result) {
+      if (result.isConfirmed) {
+        const mode = result.value;
+        setIsSaving(true);
+        fetch('/api?action=importEmployees', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ employees: parsedEmployees, mode: mode })
+        })
+        .then(res => res.json())
+        .then(data => {
+          setIsSaving(false);
+          if (data.status === 'success') {
+            Swal.fire({
+              icon: 'success',
+              title: 'تم الاستيراد بنجاح',
+              text: data.message,
+              confirmButtonText: 'حسناً',
+              confirmButtonColor: '#059669'
+            });
+            setEmployeesText('');
+          } else {
+            Swal.fire('خطأ', data.message || 'فشل الاستيراد', 'error');
+          }
+        })
+        .catch(err => {
+          setIsSaving(false);
+          console.error(err);
+          Swal.fire('خطأ', 'حدث خطأ في الاتصال بالخادم', 'error');
+        });
+      }
+    });
+  };
+
+  return React.createElement("div", { className: "space-y-6 animate-fadeIn text-right", dir: "rtl" },
+    React.createElement("div", { className: "bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden p-6" },
+      React.createElement("div", { className: "flex items-center gap-3 mb-6" },
+        React.createElement("div", { className: "bg-emerald-100 p-2.5 rounded-xl text-emerald-600" },
+          React.createElement("i", { className: "fas fa-paste text-2xl" })
+        ),
+        React.createElement("h2", { className: "font-bold text-xl text-slate-800" }, "استيراد بيانات الموظفين بالنسخ واللصق من Google Sheets / Excel")
+      ),
+      React.createElement("p", { className: "text-slate-600 mb-6 text-sm leading-relaxed font-semibold" },
+        "يمكنك الآن استيراد البيانات بسهولة دون الحاجة لتغيير إعدادات مشاركة الرابط أو مواجهة مشاكل الاتصال. فقط انسخ الخلايا من جدول البيانات (Google Sheets أو Excel) والصقها هنا مباشرة لتحديث قاعدة البيانات."
+      ),
+      React.createElement("div", { className: "space-y-4" },
+        React.createElement("div", { className: "bg-amber-50 border border-amber-200 rounded-2xl p-4 text-amber-800 text-sm leading-relaxed font-medium" },
+          React.createElement("i", { className: "fas fa-info-circle ml-2" }),
+          "الترتيب المطلوب للأعمدة من اليمين إلى اليسار (أو من اليسار لليمين):",
+          React.createElement("strong", null, " رقم البطاقة، الاسم، الفئة، رقم التليفون، الجرعة الأولى، الجرعة الثانية، الجرعة الثالثة، ملاحظات.")
+        ),
+        React.createElement("textarea", {
+          rows: 8,
+          value: employeesText,
+          onChange: function(e) { setEmployeesText(e.target.value); },
+          placeholder: "قم بنسخ الخلايا من Google Sheets (الصفوف والأعمدة) ثم الصقها هنا...",
+          className: "block w-full px-4 py-3 border border-slate-300 rounded-2xl focus:ring-emerald-500 focus:border-emerald-500 bg-slate-50 font-mono text-xs text-left",
+          dir: "ltr"
+        }),
+        parsedEmployees.length > 0 && React.createElement("div", { className: "bg-slate-50 rounded-2xl p-4 border border-slate-200" },
+          React.createElement("h3", { className: "font-bold text-sm text-slate-700 mb-3" }, "معاينة البيانات المكتشفة (" + parsedEmployees.length + " موظف):"),
+          React.createElement("div", { className: "overflow-x-auto rounded-xl border border-slate-200" },
+            React.createElement("table", { className: "min-w-full divide-y divide-slate-200 text-sm text-right" },
+              React.createElement("thead", { className: "bg-slate-100 text-slate-700 font-bold" },
+                React.createElement("tr", null,
+                  React.createElement("th", { className: "px-4 py-2" }, "رقم البطاقة"),
+                  React.createElement("th", { className: "px-4 py-2" }, "الاسم"),
+                  React.createElement("th", { className: "px-4 py-2" }, "الفئة"),
+                  React.createElement("th", { className: "px-4 py-2" }, "الجرعة 1"),
+                  React.createElement("th", { className: "px-4 py-2" }, "الجرعة 2"),
+                  React.createElement("th", { className: "px-4 py-2" }, "الجرعة 3")
+                )
+              ),
+              React.createElement("tbody", { className: "divide-y divide-slate-200 text-slate-600 font-semibold bg-white" },
+                parsedEmployees.slice(0, 5).map(function(emp, idx) {
+                  return React.createElement("tr", { key: idx },
+                    React.createElement("td", { className: "px-4 py-2 font-mono text-xs" }, emp.nationalId),
+                    React.createElement("td", { className: "px-4 py-2" }, emp.name),
+                    React.createElement("td", { className: "px-4 py-2" }, emp.category),
+                    React.createElement("td", { className: "px-4 py-2" }, emp.dose1 || "-"),
+                    React.createElement("td", { className: "px-4 py-2" }, emp.dose2 || "-"),
+                    React.createElement("td", { className: "px-4 py-2" }, emp.dose3 || "-")
+                  );
+                }),
+                parsedEmployees.length > 5 && React.createElement("tr", null,
+                  React.createElement("td", { colSpan: 6, className: "px-4 py-2 text-center text-xs text-slate-400 font-bold" }, "...و " + (parsedEmployees.length - 5) + " موظف آخرين ...")
+                )
+              )
+            )
+          )
+        ),
+        React.createElement("div", { className: "pt-2" },
+          React.createElement("button", {
+            onClick: handleImportEmployees,
+            disabled: isSaving || parsedEmployees.length === 0,
+            className: "bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white px-8 py-3 rounded-xl font-bold text-sm transition-colors flex items-center gap-2 cursor-pointer shadow-sm"
+          }, React.createElement("i", { className: "fas fa-cloud-upload-alt" }), isSaving ? "جاري الاستيراد..." : "حفظ الموظفين في قاعدة البيانات")
+        )
+      )
+    )
+  );
+};
+
+// ==========================================
+// مكون إحصائيات التطعيمات (Stats Component)
+// ==========================================
+var Stats = function Stats(_refX) {
+  var api = _refX.api;
+  var _useStateX1 = useState([]),
+    _useStateX2 = _slicedToArray(_useStateX1, 2),
+    employees = _useStateX2[0],
+    setEmployees = _useStateX2[1];
+  var _useStateX3 = useState(null),
+    _useStateX4 = _slicedToArray(_useStateX3, 2),
+    activeTabGroup = _useStateX4[0],
+    setActiveTabGroup = _useStateX4[1]; // 'medical', 'admin', 'workers', 'others' or null
+  var _useStateX5 = useState('all'),
+    _useStateX6 = _slicedToArray(_useStateX5, 2),
+    drilldownFilter = _useStateX6[0],
+    setDrilldownFilter = _useStateX6[1]; // 'all', 'missing_dose1', 'missing_dose2', 'missing_dose3', 'refused'
+
+  var loadStatsData = function loadStatsData() {
+    api.loadEmployees().then(function (data) {
+      if (data) {
+        setEmployees(data);
+      }
+    });
+  };
+
+  useEffect(function () {
+    loadStatsData();
+  }, []);
+
+  // Helper functions to check vaccination status
+  var hasDose1 = function hasDose1(emp) {
+    if (emp.dose1 && emp.dose1.trim() !== '') return true;
+    var notes = (emp.notes || '').toLowerCase();
+    return notes.includes('تلقى جميع الجرعات') || notes.includes('تلقى الجرعة الأولى') || notes.includes('تلقى الجرعه الاولى') || notes.includes('تم التطعيم خارج') || notes.includes('تلقى الجرعات خارج');
+  };
+
+  var hasDose2 = function hasDose2(emp) {
+    if (emp.dose2 && emp.dose2.trim() !== '') return true;
+    var notes = (emp.notes || '').toLowerCase();
+    return notes.includes('تلقى جميع الجرعات') || notes.includes('تلقى الجرعة الثانية') || notes.includes('تلقى الجرعه الثانيه') || notes.includes('تلقى الجرعات خارج');
+  };
+
+  var hasDose3 = function hasDose3(emp) {
+    if (emp.dose3 && emp.dose3.trim() !== '') return true;
+    var notes = (emp.notes || '').toLowerCase();
+    return notes.includes('تلقى جميع الجرعات') || notes.includes('تلقى الجرعة الثالثة') || notes.includes('تلقى الجرعه الثالثه') || notes.includes('تلقى الجرعات خارج');
+  };
+
+  var isRefused = function isRefused(emp) {
+    var notes = (emp.notes || '').toLowerCase();
+    return notes.includes('رافض') || notes.includes('رفض');
+  };
+
+  // Classify each employee category
+  var classifyEmployee = function classifyEmployee(emp) {
+    var rawCat = (emp.category || '').trim();
+    if (!rawCat) return 'others';
+
+    // دالة لتبسيط الحروف العربية وتوحيدها لتجنب مشاكل الهمزات والياء والتاء المربوطة
+    var normalize = function normalize(str) {
+      if (!str) return '';
+      return str.toLowerCase()
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ة/g, 'ه')
+        .replace(/ى/g, 'ي');
+    };
+
+    var cat = normalize(rawCat);
+    
+    // الطاقم الطبي
+    if (
+      cat.includes('طبيب') || cat.includes('اطباء') || cat.includes('دكتور') || 
+      cat.includes('تمريض') || cat.includes('ممرض') || cat.includes('ممرضه') || 
+      cat.includes('صيدل') || cat.includes('اسنان') || cat.includes('علاج طبيعي') || 
+      cat.includes('فني') || cat.includes('مختبر') || cat.includes('اشعه') || 
+      cat.includes('مساعد طب') || cat.includes('بشري') || cat.includes('طاقم طبي') || 
+      cat.includes('طبي') || cat.includes('فريق طبي') || cat.includes('الفريق الطبي') || 
+      cat.includes('صحي') || cat.includes('اخصائي') || cat.includes('استشاري') || 
+      cat.includes('ممارس') || cat.includes('امتياز') || cat.includes('زماله') || 
+      cat.includes('مسعف') || cat.includes('اسعاف') || cat.includes('عدوي') || 
+      cat.includes('تحاليل') || cat.includes('مختبرات') || cat.includes('كيميائي')
+    ) {
+      return 'medical';
+    }
+    
+    // الإداريين
+    if (
+      cat.includes('ادار') || cat.includes('كاتب') || cat.includes('امن') || 
+      cat.includes('حساب') || cat.includes('شئون') || cat.includes('شؤون') || 
+      cat.includes('شؤن') || cat.includes('سجلات') || cat.includes('نظم') || 
+      cat.includes('علاقات') || cat.includes('سكرت') || cat.includes('مدير') || 
+      cat.includes('رئيس') || cat.includes('رئس') || cat.includes('مشرف') || 
+      cat.includes('مشتريات') || cat.includes('مخزن') || cat.includes('مخازن') || 
+      cat.includes('مالي') || cat.includes('قانون') || cat.includes('محام') || 
+      cat.includes('مهندس') || cat.includes('موظف') || cat.includes('احصاء') || 
+      cat.includes('مراقب') || cat.includes('امين') || cat.includes('سنترال') || 
+      cat.includes('اتصالات') || cat.includes('تليغراف') || cat.includes('تليفون') || 
+      cat.includes('خزينه') || cat.includes('تخزين') || cat.includes('مطبعه')
+    ) {
+      return 'admin';
+    }
+    
+    // عمال شركة النظافة
+    if (
+      cat.includes('عامل') || cat.includes('خدمات') || cat.includes('معاون') || 
+      cat.includes('نظاف') || cat.includes('سائق') || cat.includes('سواق') || 
+      cat.includes('حرفي') || cat.includes('صيانه') || cat.includes('مطبخ') || 
+      cat.includes('غسيل') || cat.includes('مغسله') || cat.includes('بوفيه') || 
+      cat.includes('كهربائي') || cat.includes('كهربا') || cat.includes('سباك') || 
+      cat.includes('نجار') || cat.includes('جنايني') || cat.includes('حارس') || 
+      cat.includes('مشغل')
+    ) {
+      return 'workers';
+    }
+    
+    return 'others';
+  };
+
+  // Group employees
+  var grouped = {
+    medical: [],
+    admin: [],
+    workers: [],
+    others: []
+  };
+
+  employees.forEach(function (emp) {
+    var g = classifyEmployee(emp);
+    grouped[g].push(emp);
+  });
+
+  // Calculate statistics for each group
+  var calculateStats = function calculateStats(groupList) {
+    var total = groupList.length;
+    var d1 = 0, d2 = 0, d3 = 0, refused = 0;
+    
+    groupList.forEach(function (emp) {
+      if (hasDose1(emp)) d1++;
+      if (hasDose2(emp)) d2++;
+      if (hasDose3(emp)) d3++;
+      if (isRefused(emp)) refused++;
+    });
+    
+    return {
+      total: total,
+      dose1: d1,
+      dose2: d2,
+      dose3: d3,
+      refused: refused,
+      p1: total > 0 ? Math.round((d1 / total) * 100) : 0,
+      p2: total > 0 ? Math.round((d2 / total) * 100) : 0,
+      p3: total > 0 ? Math.round((d3 / total) * 100) : 0,
+      prefused: total > 0 ? Math.round((refused / total) * 100) : 0
+    };
+  };
+
+  var statsMedical = calculateStats(grouped.medical);
+  var statsAdmin = calculateStats(grouped.admin);
+  var statsWorkers = calculateStats(grouped.workers);
+  var statsOthers = calculateStats(grouped.others);
+
+  // Grand total stats
+  var grandTotalList = employees;
+  var statsTotal = calculateStats(grandTotalList);
+
+  var handlePrint = function handlePrint() {
+    window.print();
+  };
+
+  // Get list of employees based on active drilldown group and filter
+  var getDrilldownList = function getDrilldownList() {
+    if (!activeTabGroup) return [];
+    var list = grouped[activeTabGroup];
+    if (drilldownFilter === 'all') return list;
+    return list.filter(function (emp) {
+      if (drilldownFilter === 'missing_dose1') return !hasDose1(emp) && !isRefused(emp);
+      if (drilldownFilter === 'missing_dose2') return hasDose1(emp) && !hasDose2(emp) && !isRefused(emp);
+      if (drilldownFilter === 'missing_dose3') return hasDose2(emp) && !hasDose3(emp) && !isRefused(emp);
+      if (drilldownFilter === 'refused') return isRefused(emp);
+      return true;
+    });
+  };
+
+  var drilldownEmployees = getDrilldownList();
+
+  // Helper to translate group name
+  var getGroupLabel = function getGroupLabel(g) {
+    if (g === 'medical') return 'الطاقم الطبي';
+    if (g === 'admin') return 'الإداريين';
+    if (g === 'workers') return 'عمال شركة النظافة';
+    return 'فئات أخرى غير مصنفة';
+  };
+
+  var handleExportStatsToExcel = function handleExportStatsToExcel() {
+    if (!window.XLSX) {
+      Swal.fire('خطأ', 'مكتبة إكسيل غير متوفرة حالياً، يرجى إعادة تحميل الصفحة', 'error');
+      return;
+    }
+
+    var excelData = [
+      {
+        'الفئة': 'الفئة الطبية',
+        'إجمالي المستهدف': statsMedical.total,
+        'الجرعة الأولى': statsMedical.dose1,
+        'نسبة الجرعة الأولى': statsMedical.pdose1 + '%',
+        'الجرعة الثانية': statsMedical.dose2,
+        'نسبة الجرعة الثانية': statsMedical.pdose2 + '%',
+        'الجرعة الثالثة': statsMedical.dose3,
+        'نسبة الجرعة الثالثة': statsMedical.pdose3 + '%',
+        'الرافضين': statsMedical.refused,
+        'نسبة الرافضين': statsMedical.prefused + '%'
+      },
+      {
+        'الفئة': 'الإداريين',
+        'إجمالي المستهدف': statsAdmin.total,
+        'الجرعة الأولى': statsAdmin.dose1,
+        'نسبة الجرعة الأولى': statsAdmin.pdose1 + '%',
+        'الجرعة الثانية': statsAdmin.dose2,
+        'نسبة الجرعة الثانية': statsAdmin.pdose2 + '%',
+        'الجرعة الثالثة': statsAdmin.dose3,
+        'نسبة الجرعة الثالثة': statsAdmin.pdose3 + '%',
+        'الرافضين': statsAdmin.refused,
+        'نسبة الرافضين': statsAdmin.prefused + '%'
+      },
+      {
+        'الفئة': 'عمال شركة النظافة',
+        'إجمالي المستهدف': statsWorkers.total,
+        'الجرعة الأولى': statsWorkers.dose1,
+        'نسبة الجرعة الأولى': statsWorkers.pdose1 + '%',
+        'الجرعة الثانية': statsWorkers.dose2,
+        'نسبة الجرعة الثانية': statsWorkers.pdose2 + '%',
+        'الجرعة الثالثة': statsWorkers.dose3,
+        'نسبة الجرعة الثالثة': statsWorkers.pdose3 + '%',
+        'الرافضين': statsWorkers.refused,
+        'نسبة الرافضين': statsWorkers.prefused + '%'
+      },
+      {
+        'الفئة': 'فئات أخرى غير مصنفة',
+        'إجمالي المستهدف': statsOthers.total,
+        'الجرعة الأولى': statsOthers.dose1,
+        'نسبة الجرعة الأولى': statsOthers.pdose1 + '%',
+        'الجرعة الثانية': statsOthers.dose2,
+        'نسبة الجرعة الثانية': statsOthers.pdose2 + '%',
+        'الجرعة الثالثة': statsOthers.dose3,
+        'نسبة الجرعة الثالثة': statsOthers.pdose3 + '%',
+        'الرافضين': statsOthers.refused,
+        'نسبة الرافضين': statsOthers.prefused + '%'
+      },
+      {
+        'الفئة': 'الإجمالي العام',
+        'إجمالي المستهدف': statsTotal.total,
+        'الجرعة الأولى': statsTotal.dose1,
+        'نسبة الجرعة الأولى': statsTotal.pdose1 + '%',
+        'الجرعة الثانية': statsTotal.dose2,
+        'نسبة الجرعة الثانية': statsTotal.pdose2 + '%',
+        'الجرعة الثالثة': statsTotal.dose3,
+        'نسبة الجرعة الثالثة': statsTotal.pdose3 + '%',
+        'الرافضين': statsTotal.refused,
+        'نسبة الرافضين': statsTotal.prefused + '%'
+      }
+    ];
+
+    var worksheet = XLSX.utils.json_to_sheet(excelData);
+    worksheet['!cols'] = [
+      { wch: 22 }, // الفئة
+      { wch: 16 }, // إجمالي المستهدف
+      { wch: 15 }, // الجرعة الأولى
+      { wch: 18 }, // نسبة الجرعة الأولى
+      { wch: 15 }, // الجرعة الثانية
+      { wch: 18 }, // نسبة الجرعة الثانية
+      { wch: 15 }, // الجرعة الثالثة
+      { wch: 18 }, // نسبة الجرعة الثالثة
+      { wch: 12 }, // الرافضين
+      { wch: 15 }  // نسبة الرافضين
+    ];
+
+    var workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "إحصائية التطعيمات");
+
+    if (!workbook.Workbook) workbook.Workbook = {};
+    if (!workbook.Workbook.Views) workbook.Workbook.Views = [{}];
+    workbook.Workbook.Views[0].RTL = true;
+
+    var fileName = "إحصائية_التطعيمات_" + new Date().toISOString().split('T')[0] + ".xlsx";
+    XLSX.writeFile(workbook, fileName);
+
+    Swal.fire({
+      title: 'تم التصدير بنجاح!',
+      text: 'تم حفظ شيت الإكسيل باسم: ' + fileName,
+      icon: 'success',
+      timer: 2500,
+      showConfirmButton: false
+    });
+  };
+
+  return React.createElement("div", { className: "space-y-6" },
+    // Page Header
+    React.createElement("div", { className: "flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm no-print" },
+      React.createElement("div", { className: "flex items-center gap-4.5" },
+        React.createElement("div", { className: "bg-emerald-100 p-3 rounded-2xl text-emerald-600 shadow-sm" },
+          React.createElement("i", { className: "fas fa-chart-pie text-2xl" })
+        ),
+        React.createElement("div", null,
+          React.createElement("h2", { className: "font-bold text-xl text-slate-800" }, "احصائية التطعيمات للعاملين"),
+          React.createElement("p", { className: "text-slate-500 text-xs font-semibold mt-1" }, "متابعة نسب التغطية والمستهدف والجرعات للفئات المختلفة")
+        )
+      ),
+      React.createElement("div", { className: "flex flex-wrap gap-2 w-full sm:w-auto" },
+        React.createElement("button", {
+          onClick: handleExportStatsToExcel,
+          className: "bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-5 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2 cursor-pointer shadow-sm flex-1 sm:flex-none justify-center"
+        },
+          React.createElement("i", { className: "fas fa-file-excel text-emerald-600 text-base" }),
+          "تصدير Excel"
+        ),
+        React.createElement("button", {
+          onClick: handlePrint,
+          className: "bg-slate-800 hover:bg-slate-900 text-white px-5 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2 cursor-pointer shadow-sm flex-1 sm:flex-none justify-center"
+        },
+          React.createElement("i", { className: "fas fa-print" }),
+          "طباعة الإحصائية الرسمية"
+        )
+      )
+    ),
+
+    // Print Header
+    React.createElement("div", { className: "hidden text-black text-center mb-8" },
+      React.createElement("h2", { className: "font-extrabold text-xl mb-1" }, "جمهورية مصر العربية"),
+      React.createElement("h3", { className: "font-bold text-lg mb-1" }, "مديرية الشؤون الصحية"),
+      React.createElement("h3", { className: "font-bold text-base mb-4" }, "إحصائية ونسب تغطية تطعيمات العاملين بالمستشفى"),
+      React.createElement("div", { className: "text-right font-semibold text-xs space-y-1 mb-4 border-b pb-2" },
+        React.createElement("div", null, "إجمالي قوة المستشفى: " + employees.length + " موظف"),
+        React.createElement("div", null, "تاريخ الاستخراج: " + new Date().toLocaleDateString('ar-EG'))
+      )
+    ),
+
+    // KPI Summary Cards (no-print)
+    React.createElement("div", { className: "grid grid-cols-2 lg:grid-cols-4 gap-4 no-print" },
+      // Card 1
+      React.createElement("div", { className: "bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-4" },
+        React.createElement("div", { className: "bg-slate-100 text-slate-700 p-3 rounded-xl" },
+          React.createElement("i", { className: "fas fa-users text-xl" })
+        ),
+        React.createElement("div", null,
+          React.createElement("div", { className: "text-slate-400 text-[11px] font-bold" }, "قوة المستشفى المستهدفة"),
+          React.createElement("div", { className: "text-2xl font-extrabold text-slate-800 mt-0.5" }, statsTotal.total),
+          React.createElement("div", { className: "text-xs text-slate-500 font-semibold mt-0.5" }, "إجمالي العاملين")
+        )
+      ),
+      // Card 2
+      React.createElement("div", { className: "bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-4" },
+        React.createElement("div", { className: "bg-emerald-50 text-emerald-600 p-3 rounded-xl" },
+          React.createElement("i", { className: "fas fa-syringe text-xl" })
+        ),
+        React.createElement("div", null,
+          React.createElement("div", { className: "text-slate-400 text-[11px] font-bold" }, "تغطية الجرعة الأولى"),
+          React.createElement("div", { className: "text-2xl font-extrabold text-emerald-600 mt-0.5" }, statsTotal.dose1),
+          React.createElement("div", { className: "text-xs text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.5 rounded-md inline-block mt-1" }, statsTotal.p1 + "%")
+        )
+      ),
+      // Card 3
+      React.createElement("div", { className: "bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-4" },
+        React.createElement("div", { className: "bg-blue-50 text-blue-600 p-3 rounded-xl" },
+          React.createElement("i", { className: "fas fa-shield-virus text-xl" })
+        ),
+        React.createElement("div", null,
+          React.createElement("div", { className: "text-slate-400 text-[11px] font-bold" }, "تغطية الجرعة الثانية"),
+          React.createElement("div", { className: "text-2xl font-extrabold text-blue-600 mt-0.5" }, statsTotal.dose2),
+          React.createElement("div", { className: "text-xs text-blue-700 font-bold bg-blue-50 px-1.5 py-0.5 rounded-md inline-block mt-1" }, statsTotal.p2 + "%")
+        )
+      ),
+      // Card 4
+      React.createElement("div", { className: "bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-4" },
+        React.createElement("div", { className: "bg-purple-50 text-purple-600 p-3 rounded-xl" },
+          React.createElement("i", { className: "fas fa-virus-slash text-xl" })
+        ),
+        React.createElement("div", null,
+          React.createElement("div", { className: "text-slate-400 text-[11px] font-bold" }, "تغطية الجرعة الثالثة"),
+          React.createElement("div", { className: "text-2xl font-extrabold text-purple-600 mt-0.5" }, statsTotal.dose3),
+          React.createElement("div", { className: "text-xs text-purple-700 font-bold bg-purple-50 px-1.5 py-0.5 rounded-md inline-block mt-1" }, statsTotal.p3 + "%")
+        )
+      )
+    ),
+
+    // Main Statistics Table Card
+    React.createElement("div", { className: "bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden" },
+      React.createElement("div", { className: "p-6 border-b border-slate-100 bg-slate-50/50 no-print" },
+        React.createElement("h3", { className: "font-bold text-base text-slate-800" }, "جدول نسب التغطية التفصيلي بحسب الفئة")
+      ),
+      React.createElement("div", { className: "overflow-x-auto" },
+        React.createElement("table", { className: "min-w-full divide-y divide-slate-200 text-right" },
+          React.createElement("thead", { className: "bg-slate-100 text-slate-700 font-bold" },
+            React.createElement("tr", null,
+              React.createElement("th", { className: "px-4 py-3.5 text-sm text-right" }, "الفئة الرئيسية"),
+              React.createElement("th", { className: "px-4 py-3.5 text-sm text-center" }, "المستهدف (العدد الإجمالي)"),
+              React.createElement("th", { className: "px-4 py-3.5 text-sm text-center bg-emerald-50/50" }, "الجرعة الأولى (المتطعم)"),
+              React.createElement("th", { className: "px-4 py-3.5 text-sm text-center bg-emerald-100/30" }, "نسبة التغطية (الأولى)"),
+              React.createElement("th", { className: "px-4 py-3.5 text-sm text-center bg-blue-50/50" }, "الجرعة الثانية (المتطعم)"),
+              React.createElement("th", { className: "px-4 py-3.5 text-sm text-center bg-blue-100/30" }, "نسبة التغطية (الثانية)"),
+              React.createElement("th", { className: "px-4 py-3.5 text-sm text-center bg-purple-50/50" }, "الجرعة الثالثة (المتطعم)"),
+              React.createElement("th", { className: "px-4 py-3.5 text-sm text-center bg-purple-100/30" }, "نسبة التغطية (الثالثة)"),
+              React.createElement("th", { className: "px-4 py-3.5 text-sm text-center text-rose-700 bg-rose-50/50 no-print" }, "الرافضين للتطعيم")
+            )
+          ),
+          React.createElement("tbody", { className: "divide-y divide-slate-200 text-slate-700 font-semibold text-sm bg-white" },
+            // Row 1: Medical Staff
+            React.createElement("tr", { 
+              onClick: function() { setActiveTabGroup(activeTabGroup === 'medical' ? null : 'medical'); setDrilldownFilter('all'); },
+              className: "hover:bg-slate-50 cursor-pointer transition-colors " + (activeTabGroup === 'medical' ? 'bg-slate-50/80 border-r-4 border-r-emerald-500' : '')
+            },
+              React.createElement("td", { className: "px-4 py-3.5 flex items-center gap-2 font-bold text-slate-950 text-right" },
+                React.createElement("i", { className: "fas fa-user-md text-emerald-500 w-5" }),
+                "الطاقم الطبي",
+                React.createElement("span", { className: "text-xs text-slate-400 font-normal no-print" }, " (انقر للتفاصيل)")
+              ),
+              React.createElement("td", { className: "px-4 py-3.5 text-center font-bold text-slate-900" }, statsMedical.total),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-emerald-700 bg-emerald-50/30 font-bold" }, statsMedical.dose1),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-emerald-800 bg-emerald-100/20 font-extrabold" }, statsMedical.p1 + "%"),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-blue-700 bg-blue-50/30 font-bold" }, statsMedical.dose2),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-blue-800 bg-blue-100/20 font-extrabold" }, statsMedical.p2 + "%"),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-purple-700 bg-purple-50/30 font-bold" }, statsMedical.dose3),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-purple-800 bg-purple-100/20 font-extrabold" }, statsMedical.p3 + "%"),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-rose-700 bg-rose-50/30 font-bold no-print" }, statsMedical.refused + " (" + statsMedical.prefused + "%)")
+            ),
+            // Row 2: Admin Staff
+            React.createElement("tr", { 
+              onClick: function() { setActiveTabGroup(activeTabGroup === 'admin' ? null : 'admin'); setDrilldownFilter('all'); },
+              className: "hover:bg-slate-50 cursor-pointer transition-colors " + (activeTabGroup === 'admin' ? 'bg-slate-50/80 border-r-4 border-r-blue-500' : '')
+            },
+              React.createElement("td", { className: "px-4 py-3.5 flex items-center gap-2 font-bold text-slate-950 text-right" },
+                React.createElement("i", { className: "fas fa-briefcase text-blue-500 w-5" }),
+                "الإداريين",
+                React.createElement("span", { className: "text-xs text-slate-400 font-normal no-print" }, " (انقر للتفاصيل)")
+              ),
+              React.createElement("td", { className: "px-4 py-3.5 text-center font-bold text-slate-900" }, statsAdmin.total),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-emerald-700 bg-emerald-50/30 font-bold" }, statsAdmin.dose1),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-emerald-800 bg-emerald-100/20 font-extrabold" }, statsAdmin.p1 + "%"),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-blue-700 bg-blue-50/30 font-bold" }, statsAdmin.dose2),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-blue-800 bg-blue-100/20 font-extrabold" }, statsAdmin.p2 + "%"),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-purple-700 bg-purple-50/30 font-bold" }, statsAdmin.dose3),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-purple-800 bg-purple-100/20 font-extrabold" }, statsAdmin.p3 + "%"),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-rose-700 bg-rose-50/30 font-bold no-print" }, statsAdmin.refused + " (" + statsAdmin.prefused + "%)")
+            ),
+            // Row 3: Workers
+            React.createElement("tr", { 
+              onClick: function() { setActiveTabGroup(activeTabGroup === 'workers' ? null : 'workers'); setDrilldownFilter('all'); },
+              className: "hover:bg-slate-50 cursor-pointer transition-colors " + (activeTabGroup === 'workers' ? 'bg-slate-50/80 border-r-4 border-r-amber-500' : '')
+            },
+              React.createElement("td", { className: "px-4 py-3.5 flex items-center gap-2 font-bold text-slate-950 text-right" },
+                React.createElement("i", { className: "fas fa-hands-helping text-amber-500 w-5" }),
+                "عمال شركة النظافة",
+                React.createElement("span", { className: "text-xs text-slate-400 font-normal no-print" }, " (انقر للتفاصيل)")
+              ),
+              React.createElement("td", { className: "px-4 py-3.5 text-center font-bold text-slate-900" }, statsWorkers.total),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-emerald-700 bg-emerald-50/30 font-bold" }, statsWorkers.dose1),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-emerald-800 bg-emerald-100/20 font-extrabold" }, statsWorkers.p1 + "%"),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-blue-700 bg-blue-50/30 font-bold" }, statsWorkers.dose2),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-blue-800 bg-blue-100/20 font-extrabold" }, statsWorkers.p2 + "%"),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-purple-700 bg-purple-50/30 font-bold" }, statsWorkers.dose3),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-purple-800 bg-purple-100/20 font-extrabold" }, statsWorkers.p3 + "%"),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-rose-700 bg-rose-50/30 font-bold no-print" }, statsWorkers.refused + " (" + statsWorkers.prefused + "%)")
+            ),
+            // Row 4: Others (if any)
+            statsOthers.total > 0 && React.createElement("tr", { 
+              onClick: function() { setActiveTabGroup(activeTabGroup === 'others' ? null : 'others'); setDrilldownFilter('all'); },
+              className: "hover:bg-slate-50 cursor-pointer transition-colors " + (activeTabGroup === 'others' ? 'bg-slate-50/80 border-r-4 border-r-slate-400' : '')
+            },
+              React.createElement("td", { className: "px-4 py-3.5 flex items-center gap-2 font-bold text-slate-950 text-right" },
+                React.createElement("i", { className: "fas fa-question-circle text-slate-400 w-5" }),
+                "فئات أخرى غير مصنفة",
+                React.createElement("span", { className: "text-xs text-slate-400 font-normal no-print" }, " (انقر للتفاصيل)")
+              ),
+              React.createElement("td", { className: "px-4 py-3.5 text-center font-bold text-slate-900" }, statsOthers.total),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-emerald-700 bg-emerald-50/30 font-bold" }, statsOthers.dose1),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-emerald-800 bg-emerald-100/20 font-extrabold" }, statsOthers.p1 + "%"),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-blue-700 bg-blue-50/30 font-bold" }, statsOthers.dose2),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-blue-800 bg-blue-100/20 font-extrabold" }, statsOthers.p2 + "%"),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-purple-700 bg-purple-50/30 font-bold" }, statsOthers.dose3),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-purple-800 bg-purple-100/20 font-extrabold" }, statsOthers.p3 + "%"),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-rose-700 bg-rose-50/30 font-bold no-print" }, statsOthers.refused + " (" + statsOthers.prefused + "%)")
+            ),
+            // Row 5: Total
+            React.createElement("tr", { className: "bg-slate-50 border-t-2 border-slate-300 text-slate-950 font-bold" },
+              React.createElement("td", { className: "px-4 py-4 flex items-center gap-2 text-base font-extrabold text-right" },
+                React.createElement("i", { className: "fas fa-calculator text-slate-700 w-5" }),
+                "الإجمالي العام للمستشفى"
+              ),
+              React.createElement("td", { className: "px-4 py-4 text-center text-base font-extrabold text-slate-950" }, statsTotal.total),
+              React.createElement("td", { className: "px-4 py-4 text-center text-base font-extrabold text-emerald-800 bg-emerald-50/40" }, statsTotal.dose1),
+              React.createElement("td", { className: "px-4 py-4 text-center text-base font-extrabold text-emerald-900 bg-emerald-100/40" }, statsTotal.p1 + "%"),
+              React.createElement("td", { className: "px-4 py-4 text-center text-base font-extrabold text-blue-800 bg-blue-50/40" }, statsTotal.dose2),
+              React.createElement("td", { className: "px-4 py-4 text-center text-base font-extrabold text-blue-900 bg-blue-100/40" }, statsTotal.p2 + "%"),
+              React.createElement("td", { className: "px-4 py-4 text-center text-base font-extrabold text-purple-800 bg-purple-50/40" }, statsTotal.dose3),
+              React.createElement("td", { className: "px-4 py-4 text-center text-base font-extrabold text-purple-900 bg-purple-100/40" }, statsTotal.p3 + "%"),
+              React.createElement("td", { className: "px-4 py-4 text-center text-base font-extrabold text-rose-800 bg-rose-50/40 no-print" }, statsTotal.refused + " (" + statsTotal.prefused + "%)")
+            )
+          )
+        )
+      )
+    ),
+
+    // Interactive drill-down section (no-print)
+    activeTabGroup && React.createElement("div", { className: "bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden animate-fadeIn no-print" },
+      React.createElement("div", { className: "p-6 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4" },
+        React.createElement("div", null,
+          React.createElement("h3", { className: "font-bold text-base text-slate-800 flex items-center gap-2" },
+            React.createElement("i", { className: "fas fa-search-dollar text-emerald-600" }),
+            "قائمة فحص الموظفين للفئة: ",
+            React.createElement("span", { className: "text-emerald-700 font-extrabold" }, getGroupLabel(activeTabGroup))
+          ),
+          React.createElement("p", { className: "text-slate-500 text-xs font-semibold mt-1" }, "اضغط على الأزرار أدناه لتصفية الموظفين حسب حالة الجرعات واستخراج القوائم.")
+        ),
+        React.createElement("button", {
+          onClick: function() { setActiveTabGroup(null); },
+          className: "text-slate-400 hover:text-slate-600 font-bold text-xs flex items-center gap-1 border border-slate-200 px-3 py-1.5 rounded-lg hover:bg-slate-100 transition-all cursor-pointer"
+        },
+          React.createElement("i", { className: "fas fa-times" }),
+          "إغلاق التفاصيل"
+        )
+      ),
+
+      // Filter tabs inside drill-down
+      React.createElement("div", { className: "p-6 bg-white border-b border-slate-100 flex flex-wrap gap-2" },
+        React.createElement("button", {
+          onClick: function() { setDrilldownFilter('all'); },
+          className: "px-4 py-2 text-xs rounded-xl font-bold transition-all border cursor-pointer " + (drilldownFilter === 'all' ? 'bg-slate-800 text-white border-slate-800' : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border-slate-200')
+        }, "الكل (" + grouped[activeTabGroup].length + ")"),
+        React.createElement("button", {
+          onClick: function() { setDrilldownFilter('missing_dose1'); },
+          className: "px-4 py-2 text-xs rounded-xl font-bold transition-all border cursor-pointer " + (drilldownFilter === 'missing_dose1' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-emerald-50 hover:bg-emerald-100/50 text-emerald-700 border-emerald-200')
+        }, "لم يتلقَ الجرعة الأولى (" + grouped[activeTabGroup].filter(function(e){return !hasDose1(e) && !isRefused(e);}).length + ")"),
+        React.createElement("button", {
+          onClick: function() { setDrilldownFilter('missing_dose2'); },
+          className: "px-4 py-2 text-xs rounded-xl font-bold transition-all border cursor-pointer " + (drilldownFilter === 'missing_dose2' ? 'bg-blue-600 text-white border-blue-600' : 'bg-blue-50 hover:bg-blue-100/50 text-blue-700 border-blue-200')
+        }, "تلقى الأولى وفاتته الثانية (" + grouped[activeTabGroup].filter(function(e){return hasDose1(e) && !hasDose2(e) && !isRefused(e);}).length + ")"),
+        React.createElement("button", {
+          onClick: function() { setDrilldownFilter('missing_dose3'); },
+          className: "px-4 py-2 text-xs rounded-xl font-bold transition-all border cursor-pointer " + (drilldownFilter === 'missing_dose3' ? 'bg-purple-600 text-white border-purple-600' : 'bg-purple-50 hover:bg-purple-100/50 text-purple-700 border-purple-200')
+        }, "تلقى الثانية وفاتته الثالثة (" + grouped[activeTabGroup].filter(function(e){return hasDose2(e) && !hasDose3(e) && !isRefused(e);}).length + ")"),
+        React.createElement("button", {
+          onClick: function() { setDrilldownFilter('refused'); },
+          className: "px-4 py-2 text-xs rounded-xl font-bold transition-all border cursor-pointer " + (drilldownFilter === 'refused' ? 'bg-rose-600 text-white border-rose-600' : 'bg-rose-50 hover:bg-rose-100/50 text-rose-700 border-rose-200')
+        }, "الرافضين للتطعيم (" + grouped[activeTabGroup].filter(isRefused).length + ")")
+      ),
+
+      // Employee list for the chosen filter
+      React.createElement("div", { className: "overflow-x-auto" },
+        drilldownEmployees.length === 0 ? 
+          React.createElement("div", { className: "p-12 text-center text-slate-400 font-bold" },
+            React.createElement("i", { className: "fas fa-check-circle text-4xl text-emerald-500 mb-3" }),
+            React.createElement("div", { className: "text-slate-600 text-sm" }, "لا يوجد موظفون ينطبق عليهم هذا الفلتر حالياً")
+          ) :
+          React.createElement("table", { className: "min-w-full divide-y divide-slate-200 text-right text-xs" },
+            React.createElement("thead", { className: "bg-slate-50 text-slate-500 font-bold" },
+              React.createElement("tr", null,
+                React.createElement("th", { className: "px-4 py-3 text-right" }, "رقم الهوية / التعريف"),
+                React.createElement("th", { className: "px-4 py-3 text-right" }, "الاسم"),
+                React.createElement("th", { className: "px-4 py-3 text-right" }, "الوظيفة الفرعية"),
+                React.createElement("th", { className: "px-4 py-3 text-center" }, "الجرعة 1"),
+                React.createElement("th", { className: "px-4 py-3 text-center" }, "الجرعة 2"),
+                React.createElement("th", { className: "px-4 py-3 text-center" }, "الجرعة 3"),
+                React.createElement("th", { className: "px-4 py-3 text-right" }, "ملاحظات")
+              )
+            ),
+            React.createElement("tbody", { className: "divide-y divide-slate-150 text-slate-600 font-semibold bg-white text-right" },
+              drilldownEmployees.map(function (emp, idx) {
+                return React.createElement("tr", { key: emp.nationalId || idx, className: "hover:bg-slate-50/50 transition-colors text-right" },
+                  React.createElement("td", { className: "px-4 py-3 font-mono text-slate-500 text-right" }, emp.nationalId.startsWith('TEMP_') || emp.nationalId.startsWith('DUP_') ? "بدون" : emp.nationalId),
+                  React.createElement("td", { className: "px-4 py-3 text-slate-800 font-bold text-right" }, emp.name),
+                  React.createElement("td", { className: "px-4 py-3 text-right" }, emp.category || "-"),
+                  React.createElement("td", { className: "px-4 py-3 text-center" }, 
+                    hasDose1(emp) ? 
+                      React.createElement("span", { className: "bg-emerald-50 text-emerald-700 px-2 py-1 rounded-lg text-[10px] font-bold" }, 
+                        React.createElement("i", { className: "fas fa-check ml-1" }),
+                        emp.dose1 || "تم"
+                      ) : 
+                      isRefused(emp) ?
+                        React.createElement("span", { className: "bg-rose-50 text-rose-700 px-2 py-1 rounded-lg text-[10px] font-bold" }, "مرفوض") :
+                        React.createElement("span", { className: "bg-amber-50 text-amber-700 px-2 py-1 rounded-lg text-[10px] font-bold" }, "مستحق")
+                  ),
+                  React.createElement("td", { className: "px-4 py-3 text-center" }, 
+                    hasDose2(emp) ? 
+                      React.createElement("span", { className: "bg-emerald-50 text-emerald-700 px-2 py-1 rounded-lg text-[10px] font-bold" }, 
+                        React.createElement("i", { className: "fas fa-check ml-1" }),
+                        emp.dose2 || "تم"
+                      ) : 
+                      isRefused(emp) ?
+                        React.createElement("span", { className: "bg-rose-50 text-rose-700 px-2 py-1 rounded-lg text-[10px] font-bold" }, "مرفوض") :
+                        hasDose1(emp) ?
+                          React.createElement("span", { className: "bg-blue-50 text-blue-700 px-2 py-1 rounded-lg text-[10px] font-bold" }, "مستحق") :
+                          React.createElement("span", { className: "text-slate-300" }, "-")
+                  ),
+                  React.createElement("td", { className: "px-4 py-3 text-center" }, 
+                    hasDose3(emp) ? 
+                      React.createElement("span", { className: "bg-emerald-50 text-emerald-700 px-2 py-1 rounded-lg text-[10px] font-bold" }, 
+                        React.createElement("i", { className: "fas fa-check ml-1" }),
+                        emp.dose3 || "تم"
+                      ) : 
+                      isRefused(emp) ?
+                        React.createElement("span", { className: "bg-rose-50 text-rose-700 px-2 py-1 rounded-lg text-[10px] font-bold" }, "مرفوض") :
+                        hasDose2(emp) ?
+                          React.createElement("span", { className: "bg-purple-50 text-purple-700 px-2 py-1 rounded-lg text-[10px] font-bold" }, "مستحق") :
+                          React.createElement("span", { className: "text-slate-300" }, "-")
+                  ),
+                  React.createElement("td", { className: "px-4 py-3 text-slate-500 font-normal max-w-xs truncate text-right", title: emp.notes }, emp.notes || "-")
+                );
+              })
+            )
+          )
+      )
+    ),
+
+    // Sub-categories classification index card (no-print)
+    React.createElement("div", { className: "bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 no-print" },
+      React.createElement("h3", { className: "font-bold text-base text-slate-800 mb-3 flex items-center gap-2" },
+        React.createElement("i", { className: "fas fa-tags text-slate-500" }),
+        "دليل توزيع وتصنيف الفئات الفرعية"
+      ),
+      React.createElement("p", { className: "text-slate-500 text-xs font-semibold mb-4 leading-relaxed" },
+        "يتم فرز وتوزيع الموظفين تلقائياً إلى الفئات الثلاث الرئيسية بناءً على مسمى الفئة المدخلة. إليك تصنيف الفئات الفرعية المكتشفة في بياناتك حالياً:"
+      ),
+      React.createElement("div", { className: "grid grid-cols-1 md:grid-cols-3 gap-6" },
+        // Medical Card
+        React.createElement("div", { className: "bg-emerald-50/40 rounded-2xl p-4.5 border border-emerald-100" },
+          React.createElement("div", { className: "flex items-center gap-2 font-bold text-emerald-900 mb-3" },
+            React.createElement("i", { className: "fas fa-user-md text-emerald-600" }),
+            "مجموعات الطاقم الطبي (" + grouped.medical.length + " موظف)"
+          ),
+          React.createElement("div", { className: "flex flex-wrap gap-1.5" },
+            _toConsumableArray(new Set(grouped.medical.map(function(e){return e.category;}).filter(Boolean))).map(function(cat, i){
+              var count = grouped.medical.filter(function(e){return e.category === cat;}).length;
+              return React.createElement("span", { key: i, className: "bg-white text-emerald-800 border border-emerald-200/50 px-2.5 py-1 rounded-xl text-xs font-bold shadow-sm" }, cat + ": " + count);
+            })
+          )
+        ),
+        // Admin Card
+        React.createElement("div", { className: "bg-blue-50/40 rounded-2xl p-4.5 border border-blue-100" },
+          React.createElement("div", { className: "flex items-center gap-2 font-bold text-blue-900 mb-3" },
+            React.createElement("i", { className: "fas fa-briefcase text-blue-600" }),
+            "مجموعات الإداريين (" + grouped.admin.length + " موظف)"
+          ),
+          React.createElement("div", { className: "flex flex-wrap gap-1.5" },
+            _toConsumableArray(new Set(grouped.admin.map(function(e){return e.category;}).filter(Boolean))).map(function(cat, i){
+              var count = grouped.admin.filter(function(e){return e.category === cat;}).length;
+              return React.createElement("span", { key: i, className: "bg-white text-blue-800 border border-blue-200/50 px-2.5 py-1 rounded-xl text-xs font-bold shadow-sm" }, cat + ": " + count);
+            })
+          )
+        ),
+        // Workers Card
+        React.createElement("div", { className: "bg-amber-50/40 rounded-2xl p-4.5 border border-amber-100" },
+          React.createElement("div", { className: "flex items-center gap-2 font-bold text-amber-900 mb-3" },
+            React.createElement("i", { className: "fas fa-hands-helping text-amber-600" }),
+            "مجموعات عمال شركة النظافة (" + grouped.workers.length + " موظف)"
+          ),
+          React.createElement("div", { className: "flex flex-wrap gap-1.5" },
+            _toConsumableArray(new Set(grouped.workers.map(function(e){return e.category;}).filter(Boolean))).map(function(cat, i){
+              var count = grouped.workers.filter(function(e){return e.category === cat;}).length;
+              return React.createElement("span", { key: i, className: "bg-white text-amber-800 border border-amber-200/50 px-2.5 py-1 rounded-xl text-xs font-bold shadow-sm" }, cat + ": " + count);
+            })
+          )
+        )
+      )
+    ),
+
+    // Signature Area for print
+    React.createElement("div", {
+      className: "hidden w-full justify-between items-center mt-16 pt-8 px-12 text-black",
+      style: { pageBreakInside: 'avoid' }
+    },
+      React.createElement("div", { className: "font-bold text-base text-right w-1/3" }, "أعده الإحصائي"),
+      React.createElement("div", { className: "font-bold text-base text-center w-1/3" }, "مسؤول مكافحة العدوى"),
+      React.createElement("div", { className: "font-bold text-base text-left w-1/3" }, "يعتمد مدير المستشفى")
+    )
+  );
+};
+
+// ==========================================
+// مكون مواعيد التطعيمات (Schedule Component)
+// ==========================================
+var Schedule = function Schedule(_refS) {
+  var api = _refS.api;
+  var _useStateS1 = useState([]),
+    _useStateS2 = _slicedToArray(_useStateS1, 2),
+    employees = _useStateS2[0],
+    setEmployees = _useStateS2[1];
+  var _useStateS3 = useState(''),
+    _useStateS4 = _slicedToArray(_useStateS3, 2),
+    selectedMonth = _useStateS4[0],
+    setSelectedMonth = _useStateS4[1];
+  var _useStateS5 = useState(''),
+    _useStateS6 = _slicedToArray(_useStateS5, 2),
+    selectedCategory = _useStateS6[0],
+    setSelectedCategory = _useStateS6[1];
+  var _useStateS7 = useState(''),
+    _useStateS8 = _slicedToArray(_useStateS7, 2),
+    searchQuery = _useStateS8[0],
+    setSearchQuery = _useStateS8[1];
+  var _useStateS9 = useState('all'),
+    _useStateS10 = _slicedToArray(_useStateS9, 2),
+    doseFilter = _useStateS10[0],
+    setDoseFilter = _useStateS10[1]; // 'all', 'dose2', 'dose3'
+  var _useStateS11 = useState('all'),
+    _useStateS12 = _slicedToArray(_useStateS11, 2),
+    statusFilter = _useStateS12[0],
+    setStatusFilter = _useStateS12[1]; // 'all', 'due', 'overdue'
+  var _useStateS13 = useState(false),
+    _useStateS14 = _slicedToArray(_useStateS13, 2),
+    isLoading = _useStateS14[0],
+    setIsLoading = _useStateS14[1];
+
+  var loadScheduleData = function loadScheduleData() {
+    setIsLoading(true);
+    api.loadEmployees().then(function (data) {
+      if (data) {
+        setEmployees(data);
+      }
+      setIsLoading(false);
+    }).catch(function (err) {
+      console.error(err);
+      setIsLoading(false);
+    });
+  };
+
+  useEffect(function () {
+    var today = new Date();
+    var monthStr = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0');
+    setSelectedMonth(monthStr);
+    setIsLoading(true);
+    api.loadEmployees().then(function (data) {
+      if (data) {
+        setEmployees(data);
+      }
+      setIsLoading(false);
+    }).catch(function (err) {
+      console.error(err);
+      setIsLoading(false);
+    });
+  }, []);
+
+  var classifyEmployee = function classifyEmployee(emp) {
+    var rawCat = (emp.category || '').trim();
+    if (!rawCat) return 'others';
+
+    var normalize = function normalize(str) {
+      if (!str) return '';
+      return str.toLowerCase()
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ة/g, 'ه')
+        .replace(/ى/g, 'ي');
+    };
+
+    var cat = normalize(rawCat);
+    
+    // الطاقم الطبي
+    if (
+      cat.includes('طبيب') || cat.includes('اطباء') || cat.includes('دكتور') || 
+      cat.includes('تمريض') || cat.includes('ممرض') || cat.includes('ممرضه') || 
+      cat.includes('صيدل') || cat.includes('اسنان') || cat.includes('علاج طبيعي') || 
+      cat.includes('فني') || cat.includes('مختبر') || cat.includes('اشعه') || 
+      cat.includes('مساعد طب') || cat.includes('بشري') || cat.includes('طاقم طبي') || 
+      cat.includes('طبي') || cat.includes('فريق طبي') || cat.includes('الفريق الطبي') || 
+      cat.includes('صحي') || cat.includes('اخصائي') || cat.includes('استشاري') || 
+      cat.includes('ممارس') || cat.includes('امتياز') || cat.includes('زماله') || 
+      cat.includes('مسعف') || cat.includes('اسعاف') || cat.includes('عدوي') || 
+      cat.includes('تحاليل') || cat.includes('مختبرات') || cat.includes('كيميائي')
+    ) {
+      return 'medical';
+    }
+    
+    // الإداريين
+    if (
+      cat.includes('ادار') || cat.includes('كاتب') || cat.includes('امن') || 
+      cat.includes('حساب') || cat.includes('شئون') || cat.includes('شؤون') || 
+      cat.includes('شؤن') || cat.includes('سجلات') || cat.includes('نظم') || 
+      cat.includes('علاقات') || cat.includes('سكرت') || cat.includes('مدير') || 
+      cat.includes('رئيس') || cat.includes('رئس') || cat.includes('مشرف') || 
+      cat.includes('مشتريات') || cat.includes('مخزن') || cat.includes('مخازن') || 
+      cat.includes('مالي') || cat.includes('قانون') || cat.includes('محام') || 
+      cat.includes('مهندس') || cat.includes('موظف') || cat.includes('احصاء') || 
+      cat.includes('مراقب') || cat.includes('امين') || cat.includes('سنترال') || 
+      cat.includes('اتصالات') || cat.includes('تليغراف') || cat.includes('تليفون') || 
+      cat.includes('خزينه') || cat.includes('تخزين') || cat.includes('مطبعه')
+    ) {
+      return 'admin';
+    }
+    
+    // عمال شركة النظافة
+    if (
+      cat.includes('عامل') || cat.includes('خدمات') || cat.includes('معاون') || 
+      cat.includes('نظاف') || cat.includes('سائق') || cat.includes('سواق') || 
+      cat.includes('حرفي') || cat.includes('صيانه') || cat.includes('مطبخ') || 
+      cat.includes('غسيل') || cat.includes('مغسله') || cat.includes('بوفيه') || 
+      cat.includes('كهربائي') || cat.includes('كهربا') || cat.includes('سباك') || 
+      cat.includes('نجار') || cat.includes('جنايني') || cat.includes('حارس') || 
+      cat.includes('مشغل')
+    ) {
+      return 'workers';
+    }
+    
+    return 'others';
+  };
+
+  var formatDate = function formatDate(dateStr) {
+    if (!dateStr) return '-';
+    var d = dateStr.toString();
+    if (d.includes('T')) d = d.split('T')[0];
+    var parts = d.split('-');
+    if (parts.length === 3) {
+      return "".concat(parts[2], "/").concat(parts[1], "/").concat(parts[0]);
+    }
+    return d;
+  };
+
+  var scheduleItems = useMemo(function () {
+    if (!selectedMonth || !employees.length) return [];
+    var parts = selectedMonth.split('-');
+    var selYear = parseInt(parts[0], 10);
+    var selMonth = parseInt(parts[1], 10);
+
+    var items = [];
+
+    employees.forEach(function (emp) {
+      var notes = (emp.notes || '').trim();
+      if (notes.includes('تلقى جميع الجرعات خارج المستشفى') || notes.includes('رافض للتطعيم وتم عمل اقرار بالرفض')) {
+        return;
+      }
+
+      if (!emp.dose1 || emp.dose1.toString().trim() === '') {
+        items.push({
+          employee: emp,
+          doseType: 'dose1',
+          doseLabel: 'الجرعة الأولى',
+          dueDate: new Date(1970, 0, 1),
+          dueDateStr: '',
+          isOverdue: true,
+          isDueThisMonth: false
+        });
+        return;
+      }
+
+      var d1Str = emp.dose1.toString().trim();
+      if (d1Str.includes('T')) d1Str = d1Str.split('T')[0];
+      var unifiedDate = d1Str.replace(/\//g, '-');
+      var d1Parts = unifiedDate.split('-');
+      if (d1Parts.length !== 3) return;
+
+      var y, m, d;
+      if (d1Parts[0].length === 4) {
+        y = parseInt(d1Parts[0], 10);
+        m = parseInt(d1Parts[1], 10);
+        d = parseInt(d1Parts[2], 10);
+      } else if (d1Parts[2].length === 4) {
+        d = parseInt(d1Parts[0], 10);
+        m = parseInt(d1Parts[1], 10);
+        y = parseInt(d1Parts[2], 10);
+      } else {
+        return;
+      }
+
+      if (isNaN(y) || isNaN(m) || isNaN(d) || y < 1900 || m < 1 || m > 12 || d < 1 || d > 31) return;
+
+      var dose1Date = new Date(y, m - 1, d);
+
+      var dose2Date = new Date(dose1Date.getTime());
+      dose2Date.setDate(dose2Date.getDate() + 21);
+
+      var dose3Date = new Date(dose1Date.getTime());
+      dose3Date.setMonth(dose3Date.getMonth() + 6);
+
+      var hasD2 = emp.dose2 && emp.dose2.toString().trim() !== '';
+      if (!hasD2) {
+        var d2Year = dose2Date.getFullYear();
+        var d2Month = dose2Date.getMonth() + 1;
+
+        var isDueThisMonth = (d2Year === selYear && d2Month === selMonth);
+        var isOverdue = (d2Year < selYear) || (d2Year === selYear && d2Month < selMonth);
+
+        if (isDueThisMonth || isOverdue) {
+          items.push({
+            employee: emp,
+            doseType: 'dose2',
+            doseLabel: 'الجرعة الثانية',
+            dueDate: dose2Date,
+            dueDateStr: "".concat(d2Year, "-").concat(String(d2Month).padStart(2, '0'), "-").concat(String(dose2Date.getDate()).padStart(2, '0')),
+            isOverdue: isOverdue,
+            isDueThisMonth: isDueThisMonth
+          });
+        }
+      }
+
+      var hasD3 = emp.dose3 && emp.dose3.toString().trim() !== '';
+      if (!hasD3) {
+        var d3Year = dose3Date.getFullYear();
+        var d3Month = dose3Date.getMonth() + 1;
+
+        var isDueThisMonth = (d3Year === selYear && d3Month === selMonth);
+        var isOverdue = (d3Year < selYear) || (d3Year === selYear && d3Month < selMonth);
+
+        if (isDueThisMonth || isOverdue) {
+          items.push({
+            employee: emp,
+            doseType: 'dose3',
+            doseLabel: 'الجرعة الثالثة',
+            dueDate: dose3Date,
+            dueDateStr: "".concat(d3Year, "-").concat(String(d3Month).padStart(2, '0'), "-").concat(String(dose3Date.getDate()).padStart(2, '0')),
+            isOverdue: isOverdue,
+            isDueThisMonth: isDueThisMonth
+          });
+        }
+      }
+    });
+
+    var filtered = items.filter(function (item) {
+      if (searchQuery) {
+        var query = searchQuery.trim().toLowerCase();
+        var nameMatch = item.employee.name && item.employee.name.toLowerCase().includes(query);
+        var idMatch = item.employee.nationalId && item.employee.nationalId.toLowerCase().includes(query);
+        if (!nameMatch && !idMatch) return false;
+      }
+
+      if (selectedCategory) {
+        var group = classifyEmployee(item.employee);
+        if (group !== selectedCategory) return false;
+      }
+
+      if (doseFilter !== 'all') {
+        if (item.doseType !== doseFilter) return false;
+      }
+
+      if (statusFilter !== 'all') {
+        if (statusFilter === 'due' && !item.isDueThisMonth) return false;
+        if (statusFilter === 'overdue' && !item.isOverdue) return false;
+      }
+
+      return true;
+    });
+
+    return filtered.sort(function (a, b) {
+      return a.dueDate.getTime() - b.dueDate.getTime();
+    });
+  }, [employees, selectedMonth, searchQuery, selectedCategory, doseFilter, statusFilter]);
+
+  var stats = useMemo(function () {
+    var counts = {
+      total: scheduleItems.length,
+      dueThisMonth: 0,
+      overdue: 0,
+      dose1: 0,
+      dose2: 0,
+      dose3: 0
+    };
+
+    scheduleItems.forEach(function (item) {
+      if (item.isDueThisMonth) counts.dueThisMonth++;
+      if (item.isOverdue) counts.overdue++;
+      if (item.doseType === 'dose1') counts.dose1++;
+      if (item.doseType === 'dose2') counts.dose2++;
+      if (item.doseType === 'dose3') counts.dose3++;
+    });
+
+    return counts;
+  }, [scheduleItems]);
+
+  var handleExportScheduleToExcel = function handleExportScheduleToExcel() {
+    if (!window.XLSX) {
+      Swal.fire('خطأ', 'مكتبة إكسيل غير متوفرة حالياً، يرجى إعادة تحميل الصفحة', 'error');
+      return;
+    }
+    if (!filteredItems || filteredItems.length === 0) {
+      Swal.fire('تنبيه', 'لا توجد مواعيد تطعيم مستحقة لتصديرها لهذا الشهر', 'warning');
+      return;
+    }
+
+    var excelData = filteredItems.map(function(item, index) {
+      var emp = item.employee;
+      return {
+        'م': index + 1,
+        'الاسم': emp.name || '',
+        'الرقم التعريفي / القومي': emp.nationalId || '',
+        'الفئة': emp.category || '',
+        'تاريخ الجرعة الأولى': emp.dose1 ? formatDoseDate(emp.dose1) : '-',
+        'الجرعة المستحقة': item.doseLabel || '',
+        'تاريخ الاستحقاق': item.dueDateStr ? formatDoseDate(item.dueDateStr) : 'غير مسجل (لم يتلقَ الأولى)',
+        'الحالة': item.isOverdue ? 'متأخر' : 'مستحق هذا الشهر',
+        'رقم التليفون': emp.phone || ''
+      };
+    });
+
+    var worksheet = XLSX.utils.json_to_sheet(excelData);
+    worksheet['!cols'] = [
+      { wch: 6 },  // م
+      { wch: 28 }, // الاسم
+      { wch: 20 }, // الرقم القومي
+      { wch: 22 }, // الفئة
+      { wch: 18 }, // تاريخ الجرعة الأولى
+      { wch: 16 }, // الجرعة المستحقة
+      { wch: 20 }, // تاريخ الاستحقاق
+      { wch: 16 }, // الحالة
+      { wch: 16 }  // رقم التليفون
+    ];
+
+    var workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "مواعيد التطعيمات");
+
+    if (!workbook.Workbook) workbook.Workbook = {};
+    if (!workbook.Workbook.Views) workbook.Workbook.Views = [{}];
+    workbook.Workbook.Views[0].RTL = true;
+
+    var fileName = "جدول_المواعيد_المستحقة_" + selectedMonth + ".xlsx";
+    XLSX.writeFile(workbook, fileName);
+
+    Swal.fire({
+      title: 'تم التصدير بنجاح!',
+      text: 'تم حفظ شيت الإكسيل باسم: ' + fileName,
+      icon: 'success',
+      timer: 2500,
+      showConfirmButton: false
+    });
+  };
+
+  var handleRecordDose = function handleRecordDose(item) {
+    var emp = item.employee;
+    var doseType = item.doseType;
+    var todayStr = new Date().toISOString().split('T')[0];
+
+    Swal.fire({
+      title: "\u062A\u0633\u062C\u064A\u0644 " + item.doseLabel,
+      html: "\n        <div class=\"text-right mb-4\" dir=\"rtl\">\n          <p class=\"font-bold text-slate-800 mb-1\">\u0627\u0644\u0645\u0648\u0638\u0641: <span class=\"text-emerald-600\">" + emp.name + "</span></p>\n          <p class=\"text-sm text-slate-500 mb-2\">\u0627\u0644\u0641\u0626\u0629: " + emp.category + " | \u0627\u0644\u0631\u0642\u0645 \u0627\u0644\u062A\u0639\u0631\u064A\u0641\u064a: " + emp.nationalId + "</p>\n          <hr class=\"my-3 border-slate-100\" />\n          <label class=\"block text-sm font-bold text-slate-700 mb-2\">\u062A\u0627\u0631\u064A\u062E \u062A\u0644\u0642\u064A \u0627\u0644\u062C\u0631\u0639\u0629:</label>\n          <input type=\"date\" id=\"swal-record-date\" class=\"w-full p-2.5 border border-slate-200 rounded-xl focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 focus:outline-none font-sans\" value=\"" + todayStr + "\">\n        </div>\n      ",
+      showCancelButton: true,
+      confirmButtonText: 'حفظ وتحديث',
+      cancelButtonText: 'إلغاء',
+      confirmButtonColor: '#10b981',
+      cancelButtonColor: '#ef4444',
+      preConfirm: function preConfirm() {
+        var inputVal = document.getElementById('swal-record-date').value;
+        if (!inputVal) {
+          Swal.showValidationMessage('يرجى اختيار تاريخ تلقي الجرعة');
+          return false;
+        }
+        return inputVal;
+      }
+    }).then(function (result) {
+      if (result.isConfirmed && result.value) {
+        setIsLoading(true);
+        var updatedEmp = _objectSpread(_objectSpread({}, emp), {}, _defineProperty({}, doseType, result.value));
+        api.saveEmployee(updatedEmp).then(function (res) {
+          if (res) {
+            Swal.fire({
+              icon: 'success',
+              title: 'تم التسجيل بنجاح',
+              text: "\u062A\u0645 \u062A\u062D\u062F\u064a\u062B \u062A\u0627\u0631\u064A\u062E " + item.doseLabel + " \u0644\u0644\u0645\u0648\u0638\u0641 " + emp.name,
+              timer: 2000,
+              showConfirmButton: false
+            });
+            setEmployees(function (prev) {
+              return prev.map(function (e) {
+                return e.nationalId === emp.nationalId ? Object.assign({}, e, updatedEmp) : e;
+              });
+            });
+            setIsLoading(false);
+          } else {
+            Swal.fire('خطأ', 'فشل حفظ تاريخ الجرعة', 'error');
+            setIsLoading(false);
+          }
+        }).catch(function (err) {
+          console.error(err);
+          Swal.fire('خطأ', 'حدث خطأ غير متوقع أثناء الحفظ', 'error');
+          setIsLoading(false);
+        });
+      }
+    });
+  };
+
+  var getSelectedMonthNameArabic = function getSelectedMonthNameArabic() {
+    if (!selectedMonth) return '';
+    var parts = selectedMonth.split('-');
+    var months = [
+      'يناير / كانون الثاني', 'فبراير / شباط', 'مارس / آذار', 'أبريل / نيسان',
+      'مايو / أيار', 'يونيو / حزيران', 'يوليو / تموز', 'أغسطس / آب',
+      'سبتمبر / أيلول', 'أكتوبر / تشرين الأول', 'نوفمبر / تشرين الثاني', 'ديسمبر / كانون الأول'
+    ];
+    var mIdx = parseInt(parts[1], 10) - 1;
+    return (months[mIdx] || '') + ' ' + parts[0];
+  };
+
+  return React.createElement("div", { className: "space-y-8 pb-8 animate-fadeIn" },
+    isLoading && React.createElement("div", {
+      className: "fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[9999] flex flex-col items-center justify-center"
+    }, React.createElement("div", {
+      className: "bg-white p-8 rounded-2xl shadow-xl flex flex-col items-center"
+    }, React.createElement("div", {
+      className: "animate-spin rounded-full h-14 w-14 border-4 border-slate-100 border-t-emerald-500 mb-4"
+    }), React.createElement("p", {
+      className: "text-slate-800 font-bold text-lg"
+    }, "\u062C\u0627\u0631\u064a \u062A\u062D\u062F\u064a\u062B \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A..."))),
+
+    React.createElement("div", { className: "bg-white rounded-3xl p-6 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.05)] border border-slate-100 relative overflow-hidden" },
+      React.createElement("div", { className: "absolute -left-6 -top-6 w-24 h-24 bg-amber-500/5 rounded-full blur-xl" }),
+      React.createElement("div", { className: "absolute -right-6 -bottom-6 w-32 h-32 bg-emerald-500/5 rounded-full blur-xl" }),
+      React.createElement("div", { className: "flex flex-col md:flex-row justify-between items-start md:items-center gap-4 relative z-10" },
+        React.createElement("div", null,
+          React.createElement("span", { className: "bg-amber-100 text-amber-800 text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider mb-2 inline-block shadow-sm" },
+            "\u0627\u0644\u062A\u062E\u0637\u064A\u0637 \u0648\u0627\u0644\u0645\u062A\u0627\u062E\u0631"
+          ),
+          React.createElement("h2", { className: "text-2xl font-black text-slate-800 flex items-center gap-2.5" },
+            React.createElement("div", { className: "bg-amber-100 p-2 rounded-xl text-amber-600" },
+              React.createElement("i", { className: "fas fa-calendar-alt text-xl" })
+            ),
+            "\u0645\u0648\u0627\u0639\u064A\u062F \u0627\u0644\u062A\u0637\u0639\u064A\u0645\u0627\u062A"
+          ),
+          React.createElement("p", { className: "text-slate-500 text-xs font-bold mt-1.5" },
+            "\u0639\u0631\u0636 \u0627\u0644\u0645\u0648\u0636\u0641\u064A\u0646 \u0627\u0644\u0645\u0633\u062A\u062D\u0642\u064A\u0646 \u0644\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u062B\u0627\u0646\u064A\u0629 \u0648\u0627\u0644\u062B\u0627\u0644\u062B\u0629 \u062A\u0644\u0642\u0627\u0626\u064A\u0627\u064B \u0637\u0628\u0642\u0627\u064B \u0644\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u0623\u0648\u0644\u0649"
+          )
+        ),
+        React.createElement("div", { className: "flex items-center gap-3 w-full md:w-auto no-print" },
+          React.createElement("div", { className: "flex flex-col text-right" },
+            React.createElement("span", { className: "text-xs font-bold text-slate-400 mb-1" }, "\u0627\u062E\u062A\u064A\u0627\u0631 \u0627\u0644\u0634\u0647\u0631"),
+            React.createElement("input", {
+              type: "month",
+              value: selectedMonth,
+              onChange: function onChange(e) { return setSelectedMonth(e.target.value); },
+              className: "p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none font-bold text-slate-700 bg-white shadow-sm cursor-pointer"
+            })
+          ),
+          React.createElement("button", {
+            onClick: handleExportScheduleToExcel,
+            className: "self-end h-11 text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 px-5 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+          }, React.createElement("i", { className: "fas fa-file-excel text-emerald-600 text-base" }), "\u062A\u0635\u062F\u064A\u0631 Excel"),
+          React.createElement("button", {
+            onClick: function onClick() { return window.print(); },
+            className: "self-end h-11 text-amber-700 bg-amber-50 border border-amber-100 hover:bg-amber-100 hover:text-amber-800 px-5 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+          }, React.createElement("i", { className: "fas fa-print" }), "\u0637\u0628\u0627\u0639\u0629 \u0627\u0644\u0643\u0634\u0641")
+        )
+      )
+    ),
+
+    React.createElement("div", { className: "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 no-print" },
+      React.createElement("div", { className: "bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4" },
+        React.createElement("div", { className: "bg-blue-50 text-blue-600 p-3 rounded-xl" }, React.createElement("i", { className: "fas fa-users text-lg" })),
+        React.createElement("div", { className: "text-right" },
+          React.createElement("div", { className: "text-xs text-slate-400 font-bold" }, "\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0645\u0633\u062A\u062D\u0642\u0629"),
+          React.createElement("div", { className: "text-xl font-black text-slate-800" }, stats.total)
+        )
+      ),
+      React.createElement("div", { className: "bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4" },
+        React.createElement("div", { className: "bg-emerald-50 text-emerald-600 p-3 rounded-xl" }, React.createElement("i", { className: "fas fa-calendar-day text-lg" })),
+        React.createElement("div", { className: "text-right" },
+          React.createElement("div", { className: "text-xs text-slate-400 font-bold" }, "\u0645\u0633\u062A\u062D\u0642 \u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631"),
+          React.createElement("div", { className: "text-xl font-black text-emerald-600" }, stats.dueThisMonth)
+        )
+      ),
+      React.createElement("div", { className: "bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4" },
+        React.createElement("div", { className: "bg-rose-50 text-rose-600 p-3 rounded-xl" }, React.createElement("i", { className: "fas fa-exclamation-circle text-lg" })),
+        React.createElement("div", { className: "text-right" },
+          React.createElement("div", { className: "text-xs text-slate-400 font-bold" }, "\u0645\u062A\u0623\u062E\u0631\u064A\u0646"),
+          React.createElement("div", { className: "text-xl font-black text-rose-600" }, stats.overdue)
+        )
+      ),
+      React.createElement("div", { className: "bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4" },
+        React.createElement("div", { className: "bg-pink-50 text-pink-600 p-3 rounded-xl" }, React.createElement("i", { className: "fas fa-syringe text-lg" })),
+        React.createElement("div", { className: "text-right" },
+          React.createElement("div", { className: "text-xs text-slate-400 font-bold" }, "\u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u0623\u0648\u0644\u0649"),
+          React.createElement("div", { className: "text-xl font-black text-pink-600" }, stats.dose1)
+        )
+      ),
+      React.createElement("div", { className: "bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4" },
+        React.createElement("div", { className: "bg-purple-50 text-purple-600 p-3 rounded-xl" }, React.createElement("i", { className: "fas fa-vial text-lg" })),
+        React.createElement("div", { className: "text-right" },
+          React.createElement("div", { className: "text-xs text-slate-400 font-bold" }, "\u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u062B\u0627\u0646\u064A\u0629"),
+          React.createElement("div", { className: "text-xl font-black text-purple-600" }, stats.dose2)
+        )
+      ),
+      React.createElement("div", { className: "bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4" },
+        React.createElement("div", { className: "bg-amber-50 text-amber-600 p-3 rounded-xl" }, React.createElement("i", { className: "fas fa-shield-virus text-lg" })),
+        React.createElement("div", { className: "text-right" },
+          React.createElement("div", { className: "text-xs text-slate-400 font-bold" }, "\u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u062B\u0627\u0644\u062B\u0629"),
+          React.createElement("div", { className: "text-xl font-black text-amber-600" }, stats.dose3)
+        )
+      )
+    ),
+
+    React.createElement("div", { className: "grid grid-cols-1 md:grid-cols-4 gap-4 no-print bg-slate-100/60 p-4 rounded-2xl border border-slate-200/50" },
+      React.createElement("div", { className: "relative" },
+        React.createElement("i", { className: "fas fa-search absolute right-4 top-1/2 -translate-y-1/2 text-slate-400" }),
+        React.createElement("input", {
+          type: "text",
+          value: searchQuery,
+          onChange: function onChange(e) { return setSearchQuery(e.target.value); },
+          placeholder: "\u0628\u062D\u062B \u0628\u0627\u0644\u0627\u0633\u0645 \u0623\u0648 \u0627\u0644\u0631\u0642\u0645...",
+          className: "w-full py-3 pr-11 pl-4 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none font-semibold transition-all bg-white shadow-sm"
+        })
+      ),
+      React.createElement("div", { className: "relative" },
+        React.createElement("i", { className: "fas fa-filter absolute right-4 top-1/2 -translate-y-1/2 text-emerald-500" }),
+        React.createElement("select", {
+          value: selectedCategory,
+          onChange: function onChange(e) { return setSelectedCategory(e.target.value); },
+          className: "w-full py-3 pr-11 pl-4 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none font-bold text-slate-700 appearance-none bg-white shadow-sm cursor-pointer"
+        },
+          React.createElement("option", { value: "" }, "\u062C\u0645\u064A\u0639 \u0627\u0644\u0641\u0626\u0627\u062A"),
+          React.createElement("option", { value: "medical" }, "\u0627\u0644\u0637\u0627\u0642\u0645 \u0627\u0644\u0637\u0628\u064A"),
+          React.createElement("option", { value: "admin" }, "\u0627\u0644\u0625\u062F\u0627\u0631\u064A\u064A\u0646"),
+          React.createElement("option", { value: "workers" }, "\u0639\u0645\u0627\u0644 \u0634\u0631\u0643\u0629 \u0627\u0644\u0646\u0638\u0627\u0641\u0629"),
+          React.createElement("option", { value: "others" }, "\u0641\u0626\u0627\u062E\u0631\u0649 \u063A\u064A\u0631 \u0645\u0635\u0646\u0641\u0629")
+        )
+      ),
+      React.createElement("div", { className: "relative" },
+        React.createElement("i", { className: "fas fa-shield-virus absolute right-4 top-1/2 -translate-y-1/2 text-purple-500" }),
+        React.createElement("select", {
+          value: doseFilter,
+          onChange: function onChange(e) { return setDoseFilter(e.target.value); },
+          className: "w-full py-3 pr-11 pl-4 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none font-bold text-slate-700 appearance-none bg-white shadow-sm cursor-pointer"
+        },
+          React.createElement("option", { value: "all" }, "\u062C\u0645\u064A\u0639 \u0627\u0644\u062C\u0631\u0639\u0627\u062A \u0627\u0644\u0645\u0633\u062E\u0642\u0629"),
+          React.createElement("option", { value: "dose1" }, "\u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u0623\u0648\u0644\u0649 \u0641\u0642\u0637"),
+          React.createElement("option", { value: "dose2" }, "\u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u062B\u0627\u0646\u064A\u0629 \u0641\u0642\u0637"),
+          React.createElement("option", { value: "dose3" }, "\u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u062B\u0627\u0644\u062B\u0629 \u0641\u0642\u0637")
+        )
+      ),
+      React.createElement("div", { className: "relative" },
+        React.createElement("i", { className: "fas fa-exclamation-circle absolute right-4 top-1/2 -translate-y-1/2 text-rose-500" }),
+        React.createElement("select", {
+          value: statusFilter,
+          onChange: function onChange(e) { return setStatusFilter(e.target.value); },
+          className: "w-full py-3 pr-11 pl-4 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none font-bold text-slate-700 appearance-none bg-white shadow-sm cursor-pointer"
+        },
+          React.createElement("option", { value: "all" }, "\u062C\u0645\u064A\u0639 \u0627\u0644\u062D\u0627\u0644\u0627\u062A"),
+          React.createElement("option", { value: "due" }, "\u0645\u0633\u062A\u062D\u0642\u0629 \u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631"),
+          React.createElement("option", { value: "overdue" }, "\u0645\u062A\u0623\u062E\u0631\u0629 \u0645\u0646 \u0623\u0634\u0647\u0631 \u0633\u0627\u0628\u0642\u0629")
+        )
+      )
+    ),
+
+    React.createElement("div", { className: "hidden print:block text-center space-y-2 mb-6" },
+      React.createElement("div", { className: "flex justify-between items-start text-black text-xs font-bold px-4" },
+        React.createElement("div", { className: "text-right space-y-1" },
+          React.createElement("span", { className: "block" }, "\u0645\u0633\u062A\u0634\u0641\u0649 \u0627\u0644\u0645\u0646\u064A\u0627 \u0627\u0644\u062C\u0627\u0645\u0639\u064A \u0644\u0644\u0639\u064A\u0648\u0646"),
+          React.createElement("span", { className: "block" }, "\u0648\u062D\u062F\u0629 \u0645\u0643\u0627\u0641\u062D\u0629 \u0627\u0644\u0639\u062F\u0648\u0649")
+        ),
+        React.createElement("div", { className: "text-left" },
+          React.createElement("span", { className: "block" }, "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0637\u0628\u0627\u0639\u0629: " + formatDate(new Date().toISOString().split('T')[0]))
+        )
+      ),
+      React.createElement("h2", { className: "text-lg font-bold text-black border-b-2 border-black pb-2 mx-auto max-w-lg" },
+        "\u0643\u0634\u0641 \u0645\u0648\u0629\u0639\u064A\u062F \u0627\u0644\u062A\u0637\u0639\u064A\u0645\u0627\u062A \u0627\u0644\u0645\u0633\u062A\u062D\u0642\u0629 \u0644\u0634\u0647\u0631: " + getSelectedMonthNameArabic()
+      )
+    ),
+
+    React.createElement("div", { className: "bg-white rounded-3xl border border-slate-150 shadow-xl overflow-hidden" },
+      React.createElement("div", { className: "overflow-x-auto" },
+        React.createElement("table", { className: "w-full text-right border-collapse" },
+          React.createElement("thead", { className: "bg-slate-50 border-b border-slate-200" },
+            React.createElement("tr", null,
+              React.createElement("th", { className: "p-4 text-sm font-black text-slate-700 text-right w-[20%]" }, "\u0627\u0644\u0627\u0633\u0645"),
+              React.createElement("th", { className: "p-4 text-sm font-black text-slate-700 text-center w-[12%]" }, "\u0627\u0644\u0631\u0642\u0645 \u0627\u0644\u062A\u0639\u0631\u064A\u0641\u064A"),
+              React.createElement("th", { className: "p-4 text-sm font-black text-slate-700 text-right w-[15%]" }, "\u0627\u0644\u0641\u0626\u0629"),
+              React.createElement("th", { className: "p-4 text-sm font-black text-slate-700 text-center w-[12%]" }, "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u0623\u0648\u0644\u0649"),
+              React.createElement("th", { className: "p-4 text-sm font-black text-slate-700 text-center w-[12%]" }, "\u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u0645\u0633\u062A\u062D\u0642\u0629"),
+              React.createElement("th", { className: "p-4 text-sm font-black text-slate-700 text-center w-[12%]" }, "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0627\u0633\u062A\u062D\u0627\u0642"),
+              React.createElement("th", { className: "p-4 text-sm font-black text-slate-700 text-center w-[10%]" }, "\u0627\u0644\u062D\u0627\u0644\u0629"),
+              React.createElement("th", { className: "p-4 text-sm font-black text-slate-700 text-center w-[12%] no-print" }, "\u0625\u062C\u0631\u0627\u0621")
+            )
+          ),
+          React.createElement("tbody", { className: "divide-y divide-slate-100" },
+            scheduleItems.length === 0 ? React.createElement("tr", null,
+              React.createElement("td", { colSpan: 8, className: "p-12 text-center text-slate-400 font-bold" },
+                React.createElement("div", { className: "flex flex-col items-center gap-3" },
+                  React.createElement("i", { className: "fas fa-calendar-check text-4xl text-slate-300" }),
+                  React.createElement("p", null, "\u0644\u0627 \u062A\u0648\u062C\u062F \u0645\u0648\u0627\u0639\u064A\u062F \u062A\u0637\u0639\u064A\u0645\u0627\u062A \u0645\u0633\u062A\u062D\u0642\u0629")
+                )
+              )
+            ) : scheduleItems.map(function (item, idx) {
+              var emp = item.employee;
+              var isOverdue = item.isOverdue;
+
+              return React.createElement("tr", { key: emp.nationalId + '-' + item.doseType, className: "hover:bg-slate-50/50 transition-colors" },
+                React.createElement("td", { className: "p-4" },
+                  React.createElement("div", { className: "font-bold text-slate-800 text-sm" }, emp.name),
+                  emp.phone && React.createElement("div", { className: "text-slate-400 text-xs mt-1 font-mono no-print" }, React.createElement("i", { className: "fas fa-phone-alt ml-1 text-[10px]" }), emp.phone)
+                ),
+                React.createElement("td", { className: "p-4 text-center font-mono text-slate-600 text-sm font-bold" }, emp.nationalId),
+                React.createElement("td", { className: "p-4 text-right font-medium text-slate-600 text-sm" }, emp.category),
+                React.createElement("td", { className: "p-4 text-center font-mono text-slate-600 text-sm" }, formatDate(emp.dose1)),
+                React.createElement("td", { className: "p-4 text-center" },
+                  React.createElement("span", { className: "inline-block bg-slate-100 text-slate-700 font-bold text-xs px-2.5 py-1 rounded-lg border border-slate-200" },
+                    item.doseLabel
+                  )
+                ),
+                React.createElement("td", { className: "p-4 text-center font-mono font-bold text-sm " + (isOverdue ? 'text-rose-600' : 'text-slate-600') },
+                  formatDate(item.dueDateStr)
+                ),
+                React.createElement("td", { className: "p-4 text-center" },
+                  isOverdue ? React.createElement("span", { className: "inline-flex items-center gap-1 bg-rose-50 text-rose-700 px-2.5 py-1 rounded-full text-xs font-bold border border-rose-100" },
+                    React.createElement("i", { className: "fas fa-exclamation-triangle" }), "\u0645\u062A\u0623\u062E\u0631"
+                  ) : React.createElement("span", { className: "inline-flex items-center gap-1 bg-amber-50 text-amber-700 px-2.5 py-1 rounded-full text-xs font-bold border border-amber-100" },
+                    React.createElement("i", { className: "fas fa-clock" }), "\u0645\u0633\u062A\u062D\u0642"
+                  )
+                ),
+                React.createElement("td", { className: "p-4 text-center no-print" },
+                  React.createElement("button", {
+                    onClick: function onClick() { return handleRecordDose(item); },
+                    className: "bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3 py-1.5 rounded-xl transition-all shadow-sm flex items-center justify-center gap-1 mx-auto cursor-pointer"
+                  },
+                    React.createElement("i", { className: "fas fa-plus-circle" }), "\u062A\u0633\u062C\u064A\u0644"
+                  )
+                )
+              );
+            })
+          )
+        )
+      )
+    ),
+
+    React.createElement("div", {
+      className: "hidden print:flex w-full justify-between items-center mt-16 pt-8 px-12 text-black",
+      style: { pageBreakInside: 'avoid' }
+    },
+      React.createElement("div", { className: "font-bold text-base text-right w-1/3" }, "أعده الإحصائي"),
+      React.createElement("div", { className: "font-bold text-base text-center w-1/3" }, "مسؤول مكافحة العدوى"),
+      React.createElement("div", { className: "font-bold text-base text-left w-1/3" }, "يعتمد مدير المستشفى")
+    )
+  );
+};
+
+// ==========================================
+// مكون التقاط الأخطاء (Error Boundary)
+// ==========================================
+var ErrorBoundary = /*#__PURE__*/function (_React$Component) {
+  function ErrorBoundary(props) {
+    var _this;
+    _classCallCheck(this, ErrorBoundary);
+    _this = _callSuper(this, ErrorBoundary, [props]);
+    _this.state = {
+      hasError: false,
+      error: null
+    };
+    return _this;
+  }
+  _inherits(ErrorBoundary, _React$Component);
+  return _createClass(ErrorBoundary, [{
+    key: "componentDidCatch",
+    value: function componentDidCatch(error, errorInfo) {
+      console.error("App Error:", error, errorInfo);
+    }
+  }, {
+    key: "render",
+    value: function render() {
+      if (this.state.hasError) {
+        var _this$state$error;
+        return /*#__PURE__*/React.createElement("div", {
+          className: "min-h-screen bg-rose-50 flex flex-col items-center justify-center p-8 text-center"
+        }, /*#__PURE__*/React.createElement("div", {
+          className: "bg-white p-6 rounded-2xl shadow-xl max-w-lg border border-rose-100"
+        }, /*#__PURE__*/React.createElement("i", {
+          className: "fas fa-exclamation-triangle text-4xl text-rose-500 mb-4"
+        }), /*#__PURE__*/React.createElement("h2", {
+          className: "text-xl font-bold text-slate-800 mb-2"
+        }, "\u0639\u0630\u0631\u0627\u064B\u060C \u062D\u062F\u062B \u062E\u0637\u0623 \u063A\u064A\u0631 \u0645\u062A\u0648\u0642\u0639"), /*#__PURE__*/React.createElement("p", {
+          className: "text-slate-600 font-semibold mb-4 text-sm"
+        }, (_this$state$error = this.state.error) === null || _this$state$error === void 0 ? void 0 : _this$state$error.toString()), /*#__PURE__*/React.createElement("button", {
+          onClick: function onClick() {
+            return window.location.reload();
+          },
+          className: "bg-rose-600 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-rose-700 transition-colors"
+        }, /*#__PURE__*/React.createElement("i", {
+          className: "fas fa-sync-alt ml-2"
+        }), " \u0625\u0639\u0627\u062F\u0629 \u062A\u062D\u0645\u064A\u0644 \u0627\u0644\u0635\u0641\u062D\u0629")));
+      }
+      return this.props.children;
+    }
+  }], [{
+    key: "getDerivedStateFromError",
+    value: function getDerivedStateFromError(error) {
+      return {
+        hasError: true,
+        error: error
+      };
+    }
+  }]);
+}(React.Component);
+var root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(/*#__PURE__*/React.createElement(ErrorBoundary, null, /*#__PURE__*/React.createElement(App, null)));
+</script>
+</body>
+</html>

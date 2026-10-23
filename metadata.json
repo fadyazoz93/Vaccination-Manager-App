@@ -1,0 +1,6 @@
+{
+  "name": "برنامج التطعيمات",
+  "description": "تطبيق لإدارة تطعيمات العاملين وحالات الوخز مع دعم إدخال البيانات من الإكسيل.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
