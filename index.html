@@ -15,8 +15,8 @@
     <!-- FontAwesome Icons -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <!-- Google Fonts: IBM Plex Sans Arabic & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     
     <!-- SweetAlert2 -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -32,20 +32,186 @@
     
 
     <style>
-        body { font-family: 'Cairo', sans-serif; background-color: #f8fafc; overflow-x: hidden; }
+        :root {
+            --bg-canvas: #F8FAFC;
+            --bg-surface: #FFFFFF;
+            --border-surface: #E2E8F0;
+            --color-primary: #0D9488;
+            --color-primary-hover: #0F766E;
+            --color-secondary: #0284C7;
+            --badge-compliant-bg: #DCFCE7;
+            --badge-compliant-fg: #10B981;
+            --badge-warning-bg: #FEF3C7;
+            --badge-warning-fg: #F59E0B;
+            --badge-critical-bg: #FEE2E2;
+            --badge-critical-fg: #EF4444;
+        }
+        body {
+            font-family: 'IBM Plex Sans Arabic', 'Inter', sans-serif;
+            background-color: var(--bg-canvas);
+            overflow-x: hidden;
+        }
+        .tabular-nums-metric {
+            font-family: 'Inter', 'IBM Plex Sans Arabic', sans-serif;
+            font-variant-numeric: tabular-nums;
+        }
         .pb-safe { padding-bottom: env(safe-area-inset-bottom, 1rem); }
-        .animate-fadeIn { animation: fadeIn 0.4s ease-out; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #f1f5f9; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        ::-webkit-scrollbar-track { background: #F1F5F9; }
+        ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+        /* Semantic Soft Pill Badges */
+        .badge-compliant { background-color: #DCFCE7; color: #10B981; }
+        .badge-warning { background-color: #FEF3C7; color: #F59E0B; }
+        .badge-critical { background-color: #FEE2E2; color: #EF4444; }
+
+        @media screen {
+            .animate-fadeIn { animation: fadeIn 0.25s ease-out; }
+            @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+            /* Clinical Calm Bento Card */
+            .bento-card {
+                background-color: #FFFFFF;
+                border: 1px solid #E2E8F0;
+                border-radius: 16px;
+                box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+                transition: box-shadow 250ms ease-out, border-color 250ms ease-out, transform 250ms ease-out;
+            }
+            .bento-card-interactive:hover {
+                box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+                border-color: #CBD5E1;
+            }
+
+            /* Sticky Backdrop Blur Navigation */
+            .clinical-glass-header {
+                background-color: rgba(255, 255, 255, 0.85);
+                backdrop-filter: blur(12px);
+                -webkit-backdrop-filter: blur(12px);
+            }
+
+            /* Rounded Pill Search Bar */
+            .clinical-pill-search {
+                background-color: #F1F5F9;
+                border: 1px solid #E2E8F0;
+                border-radius: 9999px;
+                transition: background-color 250ms ease-out, border-color 250ms ease-out, box-shadow 250ms ease-out;
+            }
+            .clinical-pill-search:focus {
+                background-color: #FFFFFF;
+                border-color: #0D9488;
+                box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+                outline: none;
+            }
+
+            /* 1. Checklist & Status Completion Micro-Interaction */
+            .check-circle-morph {
+                transition: background-color 250ms ease-out, border-color 250ms ease-out, transform 250ms ease-out;
+            }
+            .check-circle-morph.is-checked {
+                background-color: #10B981;
+                border-color: #10B981;
+                animation: checkSpringBounce 250ms ease-out forwards;
+            }
+            @keyframes checkSpringBounce {
+                0% { transform: scale(0.85); }
+                55% { transform: scale(1.12); }
+                100% { transform: scale(1); }
+            }
+            .animated-check-path {
+                stroke-dasharray: 24;
+                stroke-dashoffset: 24;
+                animation: drawCheckPath 250ms ease-out forwards;
+            }
+            @keyframes drawCheckPath {
+                from { stroke-dashoffset: 24; }
+                to { stroke-dashoffset: 0; }
+            }
+
+            /* 2. Notification & Alert Bell Concentric Pulse Ring */
+            .alert-pulse-ring {
+                position: absolute;
+                inset: -3px;
+                border-radius: 9999px;
+                border: 2px solid #EF4444;
+                animation: alertPulseRing 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+                pointer-events: none;
+            }
+            .alert-pulse-ring-amber {
+                position: absolute;
+                inset: -3px;
+                border-radius: 9999px;
+                border: 2px solid #F59E0B;
+                animation: alertPulseRing 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+                pointer-events: none;
+            }
+            @keyframes alertPulseRing {
+                0% { transform: scale(0.95); opacity: 0.75; }
+                75% { transform: scale(1.55); opacity: 0; }
+                100% { transform: scale(1.55); opacity: 0; }
+            }
+
+            /* 3. Navigation & Action Icon Lift */
+            .nav-item-btn .nav-icon {
+                transition: color 250ms ease-out, transform 250ms ease-out;
+            }
+            .nav-item-btn:hover .nav-icon,
+            .nav-item-btn.is-active .nav-icon {
+                color: #0D9488;
+                transform: translateY(-2px);
+            }
+            .action-icon-btn .action-icon {
+                transition: transform 250ms ease-out;
+            }
+            .action-icon-btn:hover .action-icon {
+                transform: translateY(-2px);
+            }
+
+            /* 4. Data & Sparkline Loading */
+            .sparkline-path {
+                stroke-dasharray: 240;
+                stroke-dashoffset: 240;
+                animation: drawSparkline 600ms ease-out forwards;
+            }
+            @keyframes drawSparkline {
+                from { stroke-dashoffset: 240; }
+                to { stroke-dashoffset: 0; }
+            }
+
+            /* 5. Medical Loading State (ECG + Shield Stroke) */
+            .ecg-pulse-path {
+                stroke-dasharray: 160;
+                stroke-dashoffset: 160;
+                animation: ecgPulseDraw 1.6s ease-in-out infinite;
+            }
+            @keyframes ecgPulseDraw {
+                0% { stroke-dashoffset: 160; opacity: 0.35; }
+                50% { stroke-dashoffset: 0; opacity: 1; }
+                100% { stroke-dashoffset: -160; opacity: 0.35; }
+            }
+            .shield-pulse-stroke {
+                animation: shieldBreathe 2s ease-in-out infinite;
+            }
+            @keyframes shieldBreathe {
+                0%, 100% { stroke-opacity: 0.45; transform: scale(1); }
+                50% { stroke-opacity: 1; transform: scale(1.03); }
+            }
+        }
+
         @media print {
             @page { size: landscape; margin: 8mm; }
+            *, *::before, *::after {
+                animation: none !important;
+                transition: none !important;
+                transform: none !important;
+            }
             .no-print, aside, nav, header, footer { display: none !important; }
             body { background-color: white !important; font-size: 9pt !important; line-height: 1.1 !important; color: black !important; }
             .print-only { display: block !important; }
-            #root, main, .bg-white, .rounded-3xl, .overflow-hidden { background: transparent !important; box-shadow: none !important; border: none !important; margin: 0 auto !important; padding: 0 !important; width: 100% !important; max-width: 100% !important; overflow: visible !important; }
+            #root, main, .bg-white, .rounded-3xl, .overflow-hidden, .bento-card { background: transparent !important; box-shadow: none !important; border: none !important; border-radius: 0 !important; margin: 0 auto !important; padding: 0 !important; width: 100% !important; max-width: 100% !important; overflow: visible !important; }
+            .clinical-glass-header { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: transparent !important; }
+            .bento-card, tr, .print-avoid-break { break-inside: avoid !important; page-break-inside: avoid !important; }
+            .badge-compliant, .badge-warning, .badge-critical { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             .overflow-x-auto { overflow: visible !important; width: 100% !important; }
             .space-y-8 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem !important; }
             .pb-8 { padding-bottom: 0 !important; }
@@ -63,7 +229,7 @@
         }
     </style>
 </head>
-<body class="text-slate-800">
+<body class="text-slate-800 bg-[#F8FAFC]">
 
     <div id="root"></div>
 
@@ -109,11 +275,229 @@ var _React = React,
 var GOOGLE_SCRIPT_URL = '/api';
 
 // ==========================================
+// مكونات واجهة الجودة الطبية (Clinical Calm UI Components)
+// ==========================================
+var MedicalLoadingOverlay = function MedicalLoadingOverlay(_refM) {
+  var message = (_refM && _refM.message) || "جاري تحميل البيانات...";
+  return React.createElement("div", {
+    className: "fixed inset-0 bg-slate-900/35 backdrop-blur-sm z-[120] flex flex-col items-center justify-center p-4 no-print"
+  }, React.createElement("div", {
+    className: "bento-card p-7 flex flex-col items-center gap-4 max-w-xs w-full text-center shadow-xl"
+  }, React.createElement("div", {
+    className: "relative w-16 h-16 flex items-center justify-center rounded-2xl bg-[#0D9488]/10 text-[#0D9488]"
+  }, React.createElement("svg", {
+    viewBox: "0 0 48 48",
+    className: "w-11 h-11",
+    fill: "none"
+  }, React.createElement("path", {
+    d: "M24 4L8 10.5V22.5C8 33.1 14.8 42.3 24 45C33.2 42.3 40 33.1 40 22.5V10.5L24 4Z",
+    stroke: "#0D9488",
+    strokeWidth: "2.2",
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    className: "shield-pulse-stroke"
+  }), React.createElement("path", {
+    d: "M12 24H17.5L20.5 17.5L24.5 30.5L27.5 21.5L30 24H36",
+    stroke: "#0284C7",
+    strokeWidth: "2.4",
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    className: "ecg-pulse-path"
+  }))), React.createElement("div", {
+    className: "space-y-1"
+  }, React.createElement("p", {
+    className: "text-sm font-bold text-slate-800"
+  }, message), React.createElement("p", {
+    className: "text-[11px] font-semibold text-slate-400"
+  }, "مراقبة الجودة ومكافحة العدوى"))));
+};
+
+var AnimatedCheckToggle = function AnimatedCheckToggle(_refC) {
+  var checked = !!_refC.checked,
+    onChange = _refC.onChange,
+    ariaLabel = _refC.ariaLabel || "تحديد";
+  return React.createElement("button", {
+    type: "button",
+    role: "checkbox",
+    "aria-checked": checked,
+    "aria-label": ariaLabel,
+    onClick: function onClick(e) {
+      e.stopPropagation();
+      if (onChange) onChange();
+    },
+    className: "w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-[#0D9488]/30 check-circle-morph ".concat(checked ? "is-checked text-white shadow-sm" : "border-slate-300 bg-white hover:border-[#0D9488]")
+  }, checked && React.createElement("svg", {
+    viewBox: "0 0 16 16",
+    className: "w-3 h-3",
+    fill: "none"
+  }, React.createElement("path", {
+    d: "M3.5 8.2L6.6 11.2L12.5 4.8",
+    stroke: "#FFFFFF",
+    strokeWidth: "2.3",
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    className: "animated-check-path"
+  })));
+};
+
+var AnimatedStatusCheckIcon = function AnimatedStatusCheckIcon(_refS) {
+  var className = (_refS && _refS.className) || "w-3.5 h-3.5";
+  return React.createElement("svg", {
+    viewBox: "0 0 16 16",
+    className: className + " print:hidden flex-shrink-0",
+    fill: "none"
+  }, React.createElement("circle", {
+    cx: "8",
+    cy: "8",
+    r: "7",
+    fill: "#10B981",
+    fillOpacity: "0.16"
+  }), React.createElement("path", {
+    d: "M4.5 8.2L7 10.6L11.5 5.6",
+    stroke: "#10B981",
+    strokeWidth: "2",
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    className: "animated-check-path"
+  }));
+};
+
+var ClinicalSparkline = function ClinicalSparkline(_refSp) {
+  var points = _refSp.points || [35, 52, 48, 66, 74, 82, 91],
+    color = _refSp.color || "#0284C7",
+    height = _refSp.height || 28;
+  var width = 100;
+  var min = Math.min.apply(null, points);
+  var max = Math.max.apply(null, points);
+  var range = max - min || 1;
+  var coords = points.map(function (val, idx) {
+    var x = points.length === 1 ? width / 2 : idx / (points.length - 1) * (width - 4) + 2;
+    var y = height - 3 - (val - min) / range * (height - 7);
+    return x.toFixed(1) + "," + y.toFixed(1);
+  }).join(" ");
+  return React.createElement("svg", {
+    viewBox: "0 0 " + width + " " + height,
+    className: "w-full h-7 overflow-visible no-print",
+    preserveAspectRatio: "none"
+  }, React.createElement("polyline", {
+    fill: "none",
+    stroke: color,
+    strokeWidth: "2.2",
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    points: coords,
+    className: "sparkline-path"
+  }));
+};
+
+var ClinicalProgressBar = function ClinicalProgressBar(_refP) {
+  var percent = Math.max(0, Math.min(100, Number(_refP.percent) || 0)),
+    barColor = _refP.color || "#0D9488",
+    label = _refP.label;
+  return React.createElement("div", {
+    className: "w-full space-y-1.5"
+  }, label && React.createElement("div", {
+    className: "flex items-center justify-between text-[11px] font-semibold text-slate-500"
+  }, React.createElement("span", null, label), React.createElement("span", {
+    className: "tabular-nums-metric font-bold text-slate-700"
+  }, percent + "%")), React.createElement("div", {
+    className: "w-full h-2 bg-slate-100 rounded-full overflow-hidden"
+  }, React.createElement("div", {
+    className: "h-full rounded-full transition-all duration-500 ease-out",
+    style: {
+      width: percent + "%",
+      backgroundColor: barColor
+    }
+  })));
+};
+
+var AlertBellButton = function AlertBellButton(_refB) {
+  var alertSummary = _refB.alertSummary || { overdueCount: 0, dueCount: 0 },
+    onGoToSchedule = _refB.onGoToSchedule;
+  var overdueCount = alertSummary.overdueCount || 0;
+  var dueCount = alertSummary.dueCount || 0;
+  var totalAlerts = overdueCount + dueCount;
+
+  var _useStateB = useState(false),
+    _useStateB2 = _slicedToArray(_useStateB, 2),
+    acknowledged = _useStateB2[0],
+    setAcknowledged = _useStateB2[1];
+  var _useStateB3 = useState(false),
+    _useStateB4 = _slicedToArray(_useStateB3, 2),
+    open = _useStateB4[0],
+    setOpen = _useStateB4[1];
+
+  useEffect(function () {
+    if (totalAlerts > 0) {
+      setAcknowledged(false);
+    }
+  }, [overdueCount, dueCount]);
+
+  var handleToggle = function handleToggle() {
+    setAcknowledged(true);
+    setOpen(function (prev) {
+      return !prev;
+    });
+  };
+
+  return React.createElement("div", {
+    className: "relative print:hidden"
+  }, React.createElement("button", {
+    type: "button",
+    onClick: handleToggle,
+    title: totalAlerts > 0 ? "تنبيهات مواعيد التطعيم" : "لا توجد تنبيهات نشطة",
+    className: "action-icon-btn relative w-10 h-10 rounded-full bg-[#F1F5F9] hover:bg-slate-200/80 border border-[#E2E8F0] flex items-center justify-center text-slate-600 transition-colors"
+  }, totalAlerts > 0 && !acknowledged && React.createElement("span", {
+    className: overdueCount > 0 ? "alert-pulse-ring" : "alert-pulse-ring-amber"
+  }), React.createElement("i", {
+    className: "fas fa-bell action-icon text-sm ".concat(overdueCount > 0 ? "text-[#EF4444]" : dueCount > 0 ? "text-[#F59E0B]" : "text-slate-500")
+  }), totalAlerts > 0 && React.createElement("span", {
+    className: "absolute -top-1 -left-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center tabular-nums-metric shadow-sm ".concat(overdueCount > 0 ? "bg-[#EF4444] text-white" : "bg-[#F59E0B] text-white")
+  }, totalAlerts)), open && React.createElement("div", {
+    className: "absolute left-0 mt-2 w-72 bento-card p-4 shadow-xl z-50 animate-fadeIn text-right"
+  }, React.createElement("div", {
+    className: "flex items-center justify-between border-b border-slate-100 pb-2.5 mb-3"
+  }, React.createElement("span", {
+    className: "text-xs font-bold text-slate-800"
+  }, "تنبيهات مواعيد الجرعات"), React.createElement("button", {
+    type: "button",
+    onClick: function onClick() {
+      return setOpen(false);
+    },
+    className: "text-slate-400 hover:text-slate-600 text-xs"
+  }, React.createElement("i", {
+    className: "fas fa-times"
+  }))), totalAlerts === 0 ? React.createElement("div", {
+    className: "py-2 text-xs font-semibold text-[#10B981] flex items-center gap-2"
+  }, React.createElement(AnimatedStatusCheckIcon, null), "جميع الجرعات المستحقة مكتملة حتى تاريخه") : React.createElement("div", {
+    className: "space-y-2.5"
+  }, overdueCount > 0 && React.createElement("div", {
+    className: "flex items-center justify-between px-3 py-2 rounded-xl badge-critical text-xs font-bold"
+  }, React.createElement("span", null, "جرعات متأخرة"), React.createElement("span", {
+    className: "tabular-nums-metric"
+  }, overdueCount)), dueCount > 0 && React.createElement("div", {
+    className: "flex items-center justify-between px-3 py-2 rounded-xl badge-warning text-xs font-bold"
+  }, React.createElement("span", null, "جرعات مستحقة حالياً"), React.createElement("span", {
+    className: "tabular-nums-metric"
+  }, dueCount)), React.createElement("button", {
+    type: "button",
+    onClick: function onClick() {
+      setOpen(false);
+      if (onGoToSchedule) onGoToSchedule();
+    },
+    className: "w-full mt-1 py-2 px-3 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-bold transition-colors flex items-center justify-center gap-2"
+  }, React.createElement("i", {
+    className: "fas fa-calendar-check"
+  }), "عرض جدول المواعيد"))));
+};
+
+// ==========================================
 // مكون تخطيط الصفحة (Layout Component)
 // ==========================================
 var Layout = function Layout(_ref) {
   var currentTab = _ref.currentTab,
     setCurrentTab = _ref.setCurrentTab,
+    alertSummary = _ref.alertSummary || { overdueCount: 0, dueCount: 0 },
     children = _ref.children;
   var navItems = [{
     id: 'vaccinations',
@@ -132,10 +516,14 @@ var Layout = function Layout(_ref) {
     icon: 'fa-rotate',
     label: 'المزامنة والإعدادات'
   }];
+  var currentItem = navItems.find(function (i) {
+    return i.id === currentTab;
+  }) || navItems[0];
+
   return React.createElement("div", {
-    className: "min-h-screen bg-slate-50 flex flex-col md:flex-row print:bg-white print:min-h-0"
+    className: "min-h-screen bg-[#F8FAFC] flex flex-col md:flex-row print:bg-white print:min-h-0"
   }, React.createElement("aside", {
-    className: "hidden md:flex flex-col w-64 bg-white border-l border-slate-200 shadow-sm h-screen sticky top-0 flex-shrink-0 print:hidden"
+    className: "hidden md:flex flex-col w-64 bg-white border-l border-[#E2E8F0] h-screen sticky top-0 flex-shrink-0 print:hidden"
   }, React.createElement("div", {
     className: "p-5 flex items-center gap-3 border-b border-slate-100"
   }, React.createElement("img", {
@@ -147,45 +535,72 @@ var Layout = function Layout(_ref) {
   }, React.createElement("h1", {
     className: "font-bold text-base text-slate-800 leading-tight"
   }, "برنامج التطعيمات"), React.createElement("span", {
-    className: "text-[11px] font-semibold text-emerald-600"
-  }, "مكافحة العدوى"))), React.createElement("nav", {
+    className: "text-[11px] font-semibold text-[#0D9488]"
+  }, "مكافحة العدوى والجودة"))), React.createElement("nav", {
     className: "p-4 space-y-2 flex-1"
   }, navItems.map(function (item) {
+    var isActive = currentTab === item.id;
     return React.createElement("button", {
       key: item.id,
       onClick: function onClick() {
         return setCurrentTab(item.id);
       },
-      className: "w-full flex items-center gap-3 p-3.5 rounded-xl transition-all text-right font-bold ".concat(currentTab === item.id ? 'bg-emerald-50 text-emerald-700 shadow-sm border border-emerald-100' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900 border border-transparent')
+      className: "nav-item-btn w-full flex items-center gap-3 p-3.5 rounded-2xl transition-all duration-200 text-right font-semibold ".concat(isActive ? 'is-active bg-[#0D9488]/10 text-[#0D9488] border border-[#0D9488]/20 shadow-sm font-bold' : 'text-slate-500 hover:bg-slate-50 hover:text-[#0D9488] border border-transparent')
     }, React.createElement("i", {
-      className: "fas ".concat(item.icon, " w-5 text-center text-lg")
-    }), item.label);
-  }))), React.createElement("header", {
-    className: "md:hidden bg-white border-b border-slate-200 p-4 sticky top-0 z-10 flex items-center gap-3 shadow-sm print:hidden"
+      className: "fas ".concat(item.icon, " nav-icon w-5 text-center text-lg")
+    }), React.createElement("span", {
+      className: "flex-1"
+    }, item.label), item.id === 'schedule' && (alertSummary.overdueCount + alertSummary.dueCount) > 0 && React.createElement("span", {
+      className: "px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums-metric ".concat(alertSummary.overdueCount > 0 ? "badge-critical" : "badge-warning")
+    }, alertSummary.overdueCount + alertSummary.dueCount));
+  }))), React.createElement("div", {
+    className: "flex-1 flex flex-col min-w-0 min-h-screen print:min-h-0 print:block"
+  }, React.createElement("header", {
+    className: "clinical-glass-header border-b border-[#E2E8F0] px-4 md:px-8 py-3 sticky top-0 z-30 flex items-center justify-between gap-3 print:hidden"
+  }, React.createElement("div", {
+    className: "flex items-center gap-3 min-w-0"
   }, React.createElement("img", {
     src: "/favicon.svg",
     alt: "شعار البرنامج",
-    className: "w-8 h-8 rounded-lg shadow-sm object-cover flex-shrink-0"
-  }), React.createElement("h1", {
-    className: "font-bold text-lg text-slate-800"
-  }, "برنامج التطعيمات")), React.createElement("main", {
-    className: "flex-1 p-4 pb-24 md:p-8 overflow-y-auto w-full flex flex-col min-h-screen print:p-0 print:overflow-visible print:block"
+    className: "md:hidden w-8 h-8 rounded-lg shadow-sm object-cover flex-shrink-0"
+  }), React.createElement("div", {
+    className: "flex items-center gap-2.5 min-w-0"
+  }, React.createElement("span", {
+    className: "hidden md:inline-flex w-8 h-8 rounded-xl bg-[#0D9488]/10 text-[#0D9488] items-center justify-center flex-shrink-0"
+  }, React.createElement("i", {
+    className: "fas ".concat(currentItem.icon, " text-sm")
+  })), React.createElement("div", {
+    className: "min-w-0"
+  }, React.createElement("h2", {
+    className: "font-bold text-sm md:text-base text-slate-800 truncate"
+  }, currentItem.label), React.createElement("p", {
+    className: "hidden md:block text-[11px] font-semibold text-slate-400"
+  }, "نظام إدارة تطعيمات العاملين ومتابعة الجرعات")))), React.createElement("div", {
+    className: "flex items-center gap-3 flex-shrink-0"
+  }, React.createElement(AlertBellButton, {
+    alertSummary: alertSummary,
+    onGoToSchedule: function onGoToSchedule() {
+      return setCurrentTab('schedule');
+    }
+  }))), React.createElement("main", {
+    className: "flex-1 p-3 pb-24 md:p-8 overflow-y-auto w-full flex flex-col print:p-0 print:overflow-visible print:block"
   }, React.createElement("div", {
     className: "max-w-5xl mx-auto w-full flex-1"
   }, children), React.createElement("footer", {
     className: "mt-12 text-center text-sm font-semibold text-slate-400 pb-4 print:hidden",
     dir: "ltr"
-  }, "\xA9 2026 Dr. Fady Ezzat. All Rights Reserved")), React.createElement("nav", {
-    className: "md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-around items-center p-2 pb-safe z-50 shadow-[0_-4px_10px_-1px_rgba(0,0,0,0.05)] print:hidden"
+  }, "\xA9 2026 Dr. Fady Ezzat. All Rights Reserved"))), React.createElement("nav", {
+    className: "md:hidden fixed bottom-0 left-0 right-0 clinical-glass-header border-t border-[#E2E8F0] flex justify-around items-center p-2 pb-safe z-50 shadow-[0_-4px_12px_-1px_rgba(15,23,42,0.06)] print:hidden"
   }, navItems.map(function (item) {
+    var isActive = currentTab === item.id;
     return /*#__PURE__*/React.createElement("button", {
       key: item.id,
       onClick: function onClick() {
         return setCurrentTab(item.id);
       },
-      className: "flex flex-col items-center justify-center gap-1 p-2 w-full transition-colors rounded-xl ".concat(currentTab === item.id ? 'text-emerald-600 bg-emerald-50' : 'text-slate-400 hover:text-slate-700')
+      className: "nav-item-btn flex flex-col items-center justify-center gap-1 p-2 w-full transition-colors rounded-xl ".concat(isActive ? 'is-active text-[#0D9488] bg-[#0D9488]/10' : 'text-slate-400 hover:text-[#0D9488]')
     }, /*#__PURE__*/React.createElement("i", {
-      className: "fas ".concat(item.icon, " text-xl mb-0.5")
+      className: "fas ".concat(item.icon, " nav-icon text-lg mb-0.5")
     }), /*#__PURE__*/React.createElement("span", {
       className: "text-[11px] font-bold"
     }, item.label));
@@ -490,10 +905,8 @@ var Vaccinations = function Vaccinations(_ref2) {
       displayDose = "".concat(parts[2], "/").concat(parts[1], "/").concat(parts[0]);
     }
     return /*#__PURE__*/React.createElement("span", {
-      className: "inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-lg font-bold text-xs border border-emerald-100 print:bg-transparent print:border-none print:px-0 print:py-0 print:text-black"
-    }, /*#__PURE__*/React.createElement("i", {
-      className: "fas fa-check-circle print:hidden"
-    }), " ", displayDose);
+      className: "inline-flex items-center gap-1.5 badge-compliant px-3 py-1 rounded-full font-bold text-xs tabular-nums-metric print:bg-transparent print:border-none print:px-0 print:py-0 print:text-black"
+    }, React.createElement(AnimatedStatusCheckIcon, null), " ", displayDose);
   };
 
   var formatDoseDate = function formatDoseDate(dose) {
@@ -665,12 +1078,113 @@ var Vaccinations = function Vaccinations(_ref2) {
       return _ref4.apply(this, arguments);
     };
   }();
+  var vacSummary = useMemo(function () {
+    var total = employees.length;
+    var full = 0;
+    var partial = 0;
+    var noneOrRefused = 0;
+    employees.forEach(function (e) {
+      var hasD1 = !!(e.dose1 && e.dose1.toString().trim() !== '');
+      var hasD2 = !!(e.dose2 && e.dose2.toString().trim() !== '');
+      var hasD3 = !!(e.dose3 && e.dose3.toString().trim() !== '');
+      if (hasD1 && hasD2 && hasD3) {
+        full++;
+      } else if (hasD1 || hasD2 || hasD3) {
+        partial++;
+      } else {
+        noneOrRefused++;
+      }
+    });
+    var fullPct = total > 0 ? Math.round(full / total * 100) : 0;
+    return {
+      total: total,
+      full: full,
+      partial: partial,
+      noneOrRefused: noneOrRefused,
+      fullPct: fullPct
+    };
+  }, [employees]);
+
   return /*#__PURE__*/React.createElement("div", {
-    className: "space-y-6 animate-fadeIn"
+    className: "space-y-4 md:space-y-5 animate-fadeIn"
+  }, React.createElement("div", {
+    className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 no-print"
+  }, React.createElement("div", {
+    className: "bento-card p-4 flex flex-col justify-between gap-3"
+  }, React.createElement("div", {
+    className: "flex items-center justify-between"
+  }, React.createElement("span", {
+    className: "text-xs font-semibold text-slate-500"
+  }, "إجمالي الكوادر المسجلة"), React.createElement("span", {
+    className: "w-9 h-9 rounded-xl bg-[#0284C7]/10 text-[#0284C7] flex items-center justify-center"
+  }, React.createElement("i", {
+    className: "fas fa-users text-sm"
+  }))), React.createElement("div", {
+    className: "flex items-end justify-between gap-3"
+  }, React.createElement("span", {
+    className: "text-2xl font-bold text-slate-800 tabular-nums-metric"
+  }, vacSummary.total), React.createElement("div", {
+    className: "w-20"
+  }, React.createElement(ClinicalSparkline, {
+    points: [Math.max(1, vacSummary.noneOrRefused), Math.max(1, vacSummary.partial), Math.max(1, vacSummary.full), Math.max(1, vacSummary.total)],
+    color: "#0284C7"
+  })))), React.createElement("div", {
+    className: "bento-card p-4 flex flex-col justify-between gap-3"
+  }, React.createElement("div", {
+    className: "flex items-center justify-between"
+  }, React.createElement("span", {
+    className: "text-xs font-semibold text-slate-500"
+  }, "مكتمل التطعيم (3 جرعات)"), React.createElement("span", {
+    className: "w-9 h-9 rounded-xl badge-compliant flex items-center justify-center"
+  }, React.createElement(AnimatedStatusCheckIcon, {
+    className: "w-4 h-4"
+  }))), React.createElement("div", {
+    className: "space-y-2"
+  }, React.createElement("div", {
+    className: "flex items-baseline justify-between"
+  }, React.createElement("span", {
+    className: "text-2xl font-bold text-slate-800 tabular-nums-metric"
+  }, vacSummary.full), React.createElement("span", {
+    className: "badge-compliant px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums-metric"
+  }, vacSummary.fullPct, "%")), React.createElement(ClinicalProgressBar, {
+    percent: vacSummary.fullPct,
+    color: "#0D9488"
+  }))), React.createElement("div", {
+    className: "bento-card p-4 flex flex-col justify-between gap-3"
+  }, React.createElement("div", {
+    className: "flex items-center justify-between"
+  }, React.createElement("span", {
+    className: "text-xs font-semibold text-slate-500"
+  }, "قيد الاستكمال (جرعة/جرعتان)"), React.createElement("span", {
+    className: "w-9 h-9 rounded-xl badge-warning flex items-center justify-center"
+  }, React.createElement("i", {
+    className: "fas fa-hourglass-half text-sm"
+  }))), React.createElement("div", {
+    className: "flex items-end justify-between gap-3"
+  }, React.createElement("span", {
+    className: "text-2xl font-bold text-slate-800 tabular-nums-metric"
+  }, vacSummary.partial), React.createElement("span", {
+    className: "badge-warning px-2.5 py-0.5 rounded-full text-[11px] font-bold"
+  }, "تحت المتابعة"))), React.createElement("div", {
+    className: "bento-card p-4 flex flex-col justify-between gap-3"
+  }, React.createElement("div", {
+    className: "flex items-center justify-between"
+  }, React.createElement("span", {
+    className: "text-xs font-semibold text-slate-500"
+  }, "لم يبدأ / رافض التطعيم"), React.createElement("span", {
+    className: "w-9 h-9 rounded-xl badge-critical flex items-center justify-center"
+  }, React.createElement("i", {
+    className: "fas fa-shield-alt text-sm"
+  }))), React.createElement("div", {
+    className: "flex items-end justify-between gap-3"
+  }, React.createElement("span", {
+    className: "text-2xl font-bold text-slate-800 tabular-nums-metric"
+  }, vacSummary.noneOrRefused), React.createElement("span", {
+    className: "text-xs font-semibold text-slate-400 tabular-nums-metric"
+  }, "نتائج البحث: ", filteredEmployees.length)))), /*#__PURE__*/React.createElement("div", {
+    className: "bento-card overflow-hidden print:border-none print:shadow-none print:rounded-none print:bg-transparent"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "p-6 border-b border-slate-100 bg-slate-50/50"
+    className: "p-4 md:p-6 border-b border-slate-100 bg-white print:p-0 print:border-none print:bg-transparent"
   }, /*#__PURE__*/React.createElement("div", {
     className: "hidden print:flex flex-col items-center justify-center w-full text-center mb-2 font-bold text-[11px] leading-tight pb-2 border-b border-black"
   }, /*#__PURE__*/React.createElement("span", {
@@ -678,38 +1192,42 @@ var Vaccinations = function Vaccinations(_ref2) {
   }, "\u0645\u0633\u062A\u0634\u0641\u0649 \u0627\u0644\u0645\u0646\u064A\u0627 \u0627\u0644\u062C\u0627\u0645\u0639\u0649 \u0644\u0644\u0639\u064A\u0648\u0646"), /*#__PURE__*/React.createElement("span", {
     className: "mb-0.5"
   }, "\u0648\u062D\u062F\u0629 \u0645\u0643\u0627\u0641\u062D\u0629 \u0627\u0644\u0639\u062F\u0648\u0649"), /*#__PURE__*/React.createElement("span", null, "\u0643\u0634\u0641 \u062A\u0637\u0639\u064A\u0645\u0627\u062A \u0641\u064A\u0631\u0648\u0633 \u0628\u0649")), /*#__PURE__*/React.createElement("div", {
-    className: "flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 no-print"
-  }, /*#__PURE__*/React.createElement("h2", {
-    className: "text-xl font-bold text-slate-800 flex items-center gap-2"
+    className: "flex flex-col md:flex-row justify-between items-start md:items-center gap-3 md:gap-4 mb-5 no-print"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "bg-emerald-100 p-2 rounded-lg text-emerald-600"
+    className: "flex items-center gap-3"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "w-10 h-10 rounded-xl bg-[#0D9488]/10 text-[#0D9488] flex items-center justify-center flex-shrink-0"
   }, /*#__PURE__*/React.createElement("i", {
-    className: "fas fa-syringe"
-  })), "\u0643\u0634\u0641 \u0627\u0644\u062A\u0637\u0639\u064A\u0645\u0627\u062A"), /*#__PURE__*/React.createElement("div", {
-    className: "flex flex-wrap gap-2 w-full md:w-auto no-print"
+    className: "fas fa-syringe text-base"
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h2", {
+    className: "text-lg md:text-xl font-bold text-slate-800"
+  }, "\u0643\u0634\u0641 \u0627\u0644\u062A\u0637\u0639\u064A\u0645\u0627\u062A"), /*#__PURE__*/React.createElement("p", {
+    className: "text-xs font-semibold text-slate-400"
+  }, "إدارة السجلات وتحديث الجرعات الثلاث"))), /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-wrap gap-2.5 w-full md:w-auto no-print"
   }, /*#__PURE__*/React.createElement("button", {
     onClick: handleAddNewWorker,
-    className: "flex-1 md:flex-none text-white bg-slate-800 hover:bg-slate-900 px-5 py-2.5 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2 shadow-sm"
+    className: "action-icon-btn flex-1 md:flex-none text-white bg-[#0D9488] hover:bg-[#0F766E] px-5 py-2.5 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2 shadow-sm cursor-pointer"
   }, /*#__PURE__*/React.createElement("i", {
-    className: "fas fa-user-plus"
+    className: "fas fa-user-plus action-icon"
   }), " \u0625\u0636\u0627\u0641\u0629 \u0645\u0648\u0638\u0641"), /*#__PURE__*/React.createElement("button", {
     onClick: handleExportToExcel,
-    className: "flex-1 md:flex-none text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 px-5 py-2.5 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+    className: "action-icon-btn flex-1 md:flex-none text-[#0D9488] bg-[#0D9488]/10 border border-[#0D9488]/20 hover:bg-[#0D9488]/15 px-4 py-2.5 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
   }, /*#__PURE__*/React.createElement("i", {
-    className: "fas fa-file-excel text-emerald-600 text-base"
+    className: "fas fa-file-excel action-icon text-base"
   }), " \u062A\u0635\u062F\u064A\u0631 Excel"), /*#__PURE__*/React.createElement("button", {
     onClick: function onClick() {
       return window.print();
     },
-    className: "flex-1 md:flex-none text-rose-600 bg-rose-50 border border-rose-100 hover:bg-rose-100 hover:text-rose-700 px-5 py-2.5 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2 shadow-sm"
+    className: "action-icon-btn flex-1 md:flex-none text-slate-700 bg-slate-100 border border-[#E2E8F0] hover:bg-slate-200/70 px-4 py-2.5 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
   }, /*#__PURE__*/React.createElement("i", {
-    className: "fas fa-file-pdf"
+    className: "fas fa-file-pdf action-icon text-[#0284C7]"
   }), " \u062D\u0641\u0638 PDF"))), /*#__PURE__*/React.createElement("div", {
-    className: "grid grid-cols-1 md:grid-cols-3 gap-4 no-print"
+    className: "grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4 no-print"
   }, /*#__PURE__*/React.createElement("div", {
     className: "relative"
   }, /*#__PURE__*/React.createElement("i", {
-    className: "fas fa-search absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
+    className: "fas fa-search absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm"
   }), /*#__PURE__*/React.createElement("input", {
     type: "text",
     value: searchName,
@@ -717,17 +1235,17 @@ var Vaccinations = function Vaccinations(_ref2) {
       return setSearchName(e.target.value);
     },
     placeholder: "\u0628\u062D\u062B \u0628\u0627\u0644\u0627\u0633\u0645 \u0623\u0648 \u0627\u0644\u0631\u0642\u0645 \u0627\u0644\u0642\u0648\u0645\u064A...",
-    className: "w-full py-3.5 pr-11 pl-4 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none font-semibold transition-all bg-white shadow-sm"
+    className: "clinical-pill-search w-full py-3 pr-11 pl-4 text-sm font-semibold text-slate-800 placeholder-slate-400"
   })), /*#__PURE__*/React.createElement("div", {
     className: "relative"
   }, /*#__PURE__*/React.createElement("i", {
-    className: "fas fa-filter absolute right-4 top-1/2 -translate-y-1/2 text-emerald-500"
+    className: "fas fa-filter absolute right-4 top-1/2 -translate-y-1/2 text-[#0D9488] text-sm"
   }), /*#__PURE__*/React.createElement("select", {
     value: selectedCategory,
     onChange: function onChange(e) {
       return setSelectedCategory(e.target.value);
     },
-    className: "w-full py-3.5 pr-11 pl-4 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none font-bold text-slate-700 appearance-none bg-white shadow-sm cursor-pointer"
+    className: "w-full py-3 pr-11 pl-4 border border-[#E2E8F0] rounded-2xl focus:ring-2 focus:ring-[#0D9488]/20 focus:border-[#0D9488] outline-none font-semibold text-sm text-slate-700 appearance-none bg-white cursor-pointer transition-all"
   }, /*#__PURE__*/React.createElement("option", {
     value: ""
   }, "\u062C\u0645\u064A\u0639 \u0627\u0644\u0641\u0626\u0627\u062A"), categories.map(function (cat) {
@@ -738,13 +1256,13 @@ var Vaccinations = function Vaccinations(_ref2) {
   }))), /*#__PURE__*/React.createElement("div", {
     className: "relative"
   }, /*#__PURE__*/React.createElement("i", {
-    className: "fas fa-shield-virus absolute right-4 top-1/2 -translate-y-1/2 text-emerald-500"
+    className: "fas fa-shield-virus absolute right-4 top-1/2 -translate-y-1/2 text-[#0284C7] text-sm"
   }), /*#__PURE__*/React.createElement("select", {
     value: selectedDoseStatus,
     onChange: function onChange(e) {
       return setSelectedDoseStatus(e.target.value);
     },
-    className: "w-full py-3.5 pr-11 pl-4 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none font-bold text-slate-700 appearance-none bg-white shadow-sm cursor-pointer"
+    className: "w-full py-3 pr-11 pl-4 border border-[#E2E8F0] rounded-2xl focus:ring-2 focus:ring-[#0D9488]/20 focus:border-[#0D9488] outline-none font-semibold text-sm text-slate-700 appearance-none bg-white cursor-pointer transition-all"
   }, /*#__PURE__*/React.createElement("option", {
     value: ""
   }, "\u062D\u0627\u0644\u0629 \u0627\u0644\u062A\u0637\u0639\u064A\u0645 (\u0627\u0644\u0643\u0644)"), /*#__PURE__*/React.createElement("option", {
@@ -763,14 +1281,16 @@ var Vaccinations = function Vaccinations(_ref2) {
     value: "outside"
   }, "\u062A\u0644\u0642\u0649 \u062C\u0645\u064A\u0639 \u0627\u0644\u062C\u0631\u0639\u0627\u062A \u062E\u0627\u0631\u062C \u0627\u0644\u0645\u0633\u062A\u0634\u0641\u0649"), /*#__PURE__*/React.createElement("option", {
     value: "refused"
-  }, "\u0631\u0627\u0641\u0636 \u0644\u0644\u062A\u0637\u0639\u064A\u0645 \u0648\u062A\u0645 \u0639\u0645\u0644 \u0627\u0642\u0631\u0627\u0631 \u0628\u0627\u0644\u0631\u0641\u0636"))))), 
+  }, "\u0631\u0627\u0641\u0636 \u0644\u0644\u062A\u0637\u0639\u064A\u0645 \u0648\u062A\u0645 \u0639\u0645\u0644 \u0627\u0642\u0631\u0627\u0631 \u0628\u0627\u0644\u0631\u0641\u0636"))))),
   selectedIds.length > 0 && /*#__PURE__*/React.createElement("div", {
-    className: "bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-col sm:flex-row justify-between items-center gap-4 mb-4 mt-2 animate-fadeIn no-print"
+    className: "mx-4 md:mx-6 mt-4 bento-card border-[#0D9488]/30 bg-[#0D9488]/5 p-4 flex flex-col sm:flex-row justify-between items-center gap-3 animate-fadeIn no-print"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-2 font-bold text-emerald-800"
-  }, /*#__PURE__*/React.createElement("i", {
-    className: "fas fa-check-double text-lg animate-bounce"
-  }), /*#__PURE__*/React.createElement("span", null, "تم تحديد (", selectedIds.length, ") موظفين للتعديل")), /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-2.5 font-bold text-[#0D9488] text-sm"
+  }, /*#__PURE__*/React.createElement(AnimatedStatusCheckIcon, {
+    className: "w-5 h-5"
+  }), /*#__PURE__*/React.createElement("span", null, "تم تحديد (", /*#__PURE__*/React.createElement("span", {
+    className: "tabular-nums-metric"
+  }, selectedIds.length), ") موظفين للتعديل")), /*#__PURE__*/React.createElement("div", {
     className: "flex gap-2 w-full sm:w-auto"
   }, /*#__PURE__*/React.createElement("button", {
     onClick: function onClick() {
@@ -779,9 +1299,9 @@ var Vaccinations = function Vaccinations(_ref2) {
         window.print();
       }, 150);
     },
-    className: "flex-1 sm:flex-none text-white bg-emerald-600 hover:bg-emerald-700 px-4 py-2 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+    className: "action-icon-btn flex-1 sm:flex-none text-white bg-[#0D9488] hover:bg-[#0F766E] px-4 py-2 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2 shadow-sm cursor-pointer"
   }, /*#__PURE__*/React.createElement("i", {
-    className: "fas fa-print"
+    className: "fas fa-print action-icon"
   }), "\u0637\u0628\u0627\u0639\u0629 \u0627\u0644\u0645\u062D\u062F\u062F"), /*#__PURE__*/React.createElement("button", {
     onClick: /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _calleeBulkDelete() {
       var confirm, success;
@@ -818,27 +1338,27 @@ var Vaccinations = function Vaccinations(_ref2) {
         }
       }, _calleeBulkDelete);
     })),
-    className: "flex-1 sm:flex-none text-white bg-rose-600 hover:bg-rose-700 px-4 py-2 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+    className: "action-icon-btn flex-1 sm:flex-none text-white bg-[#EF4444] hover:bg-red-600 px-4 py-2 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2 shadow-sm cursor-pointer"
   }, /*#__PURE__*/React.createElement("i", {
-    className: "fas fa-trash-alt"
+    className: "fas fa-trash-alt action-icon"
   }), "\u062D\u0630\u0641 \u0627\u0644\u0645\u062D\u062F\u062F"), /*#__PURE__*/React.createElement("button", {
     onClick: function onClick() {
       return setSelectedIds([]);
     },
-    className: "flex-1 sm:flex-none text-slate-500 hover:text-slate-700 hover:bg-slate-100 px-4 py-2 rounded-xl font-bold text-sm transition-all flex items-center justify-center cursor-pointer"
+    className: "flex-1 sm:flex-none text-slate-600 hover:text-slate-800 hover:bg-white px-4 py-2 rounded-xl font-bold text-sm transition-colors flex items-center justify-center cursor-pointer border border-transparent hover:border-[#E2E8F0]"
   }, "إلغاء التحديد"))),
   printOnlySelected && /*#__PURE__*/React.createElement("div", {
-    className: "bg-amber-50 border border-amber-200 rounded-2xl p-4 flex justify-between items-center mb-4 mt-2 animate-fadeIn no-print font-bold text-amber-800"
+    className: "mx-4 md:mx-6 mt-4 badge-warning border border-[#F59E0B]/30 rounded-2xl p-4 flex justify-between items-center animate-fadeIn no-print font-bold"
   }, /*#__PURE__*/React.createElement("span", null, "\u062A\u0645 \u062A\u0635\u0641\u064A\u0629 \u0627\u0644\u0643\u0634\u0641 \u0644\u0637\u0628\u0627\u0639\u0629 \u0627\u0644\u0645\u062D\u062F\u062F\u064A\u0646 \u0641\u0642\u0637."), /*#__PURE__*/React.createElement("button", {
     onClick: function onClick() {
       return setPrintOnlySelected(false);
     },
-    className: "bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-lg text-xs cursor-pointer transition-colors"
+    className: "bg-[#F59E0B] hover:bg-amber-600 text-white px-3 py-1.5 rounded-lg text-xs cursor-pointer transition-colors"
   }, "\u0639\u0631\u0636 \u0627\u0644\u0643\u0644")),
   /*#__PURE__*/React.createElement("div", {
-    className: "space-y-8 pb-8"
+    className: "p-4 md:p-6 space-y-6 print:p-0 print:space-y-8"
   }, Object.keys(groupedEmployees).length === 0 ? /*#__PURE__*/React.createElement("div", {
-    className: "p-12 text-center bg-white"
+    className: "p-12 text-center bg-white rounded-2xl"
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex flex-col items-center justify-center text-slate-400"
   }, /*#__PURE__*/React.createElement("i", {
@@ -849,6 +1369,31 @@ var Vaccinations = function Vaccinations(_ref2) {
     var _ref6 = _slicedToArray(_ref5, 2),
       cat = _ref6[0],
       emps = _ref6[1];
+    var allGroupSelected = emps.length > 0 && emps.every(function (emp) {
+      return selectedIds.includes(emp.nationalId);
+    });
+    var toggleGroupSelection = function toggleGroupSelection() {
+      var groupIds = emps.map(function (emp) {
+        return emp.nationalId;
+      });
+      if (!allGroupSelected) {
+        setSelectedIds(function (prev) {
+          var newIds = _toConsumableArray(prev);
+          groupIds.forEach(function (id) {
+            if (!newIds.includes(id)) {
+              newIds.push(id);
+            }
+          });
+          return newIds;
+        });
+      } else {
+        setSelectedIds(function (prev) {
+          return prev.filter(function (id) {
+            return !groupIds.includes(id);
+          });
+        });
+      }
+    };
     return /*#__PURE__*/React.createElement("div", {
       key: cat + "-group-wrapper",
       className: "w-full"
@@ -868,32 +1413,8 @@ var Vaccinations = function Vaccinations(_ref2) {
     }, /*#__PURE__*/React.createElement("input", {
       type: "checkbox",
       className: "w-4 h-4 text-emerald-600 border-slate-300 rounded focus:ring-emerald-500 cursor-pointer",
-      checked: emps.length > 0 && emps.every(function (emp) {
-        return selectedIds.includes(emp.nationalId);
-      }),
-      onChange: function onChange(e) {
-        var checked = e.target.checked;
-        var groupIds = emps.map(function (emp) {
-          return emp.nationalId;
-        });
-        if (checked) {
-          setSelectedIds(function (prev) {
-            var newIds = _toConsumableArray(prev);
-            groupIds.forEach(function (id) {
-              if (!newIds.includes(id)) {
-                newIds.push(id);
-              }
-            });
-            return newIds;
-          });
-        } else {
-          setSelectedIds(function (prev) {
-            return prev.filter(function (id) {
-              return !groupIds.includes(id);
-            });
-          });
-        }
-      }
+      checked: allGroupSelected,
+      onChange: toggleGroupSelection
     })), /*#__PURE__*/React.createElement("th", {
       className: "p-5 font-bold text-slate-500 text-sm text-right print:text-black print:p-1"
     }, "\u0627\u0644\u0627\u0633\u0645"), /*#__PURE__*/React.createElement("th", {
@@ -967,167 +1488,134 @@ var Vaccinations = function Vaccinations(_ref2) {
       }), " \u062D\u0630\u0641"))));
     })))), /*#__PURE__*/React.createElement("div", {
       key: cat + "-cards-view",
-      className: "no-print block mb-8"
+      className: "no-print block mb-6"
     }, /*#__PURE__*/React.createElement("div", {
-      className: "bg-emerald-50/50 p-4 border border-emerald-100 rounded-2xl mb-4 flex justify-between items-center"
-    }, /*#__PURE__*/React.createElement("h3", {
-      className: "text-lg font-black text-emerald-800 text-right"
-    }, cat, " (", emps.length, ")"), /*#__PURE__*/React.createElement("div", {
-      className: "flex items-center gap-2"
-    }, /*#__PURE__*/React.createElement("input", {
-      type: "checkbox",
-      className: "w-4 h-4 text-emerald-600 border-slate-300 rounded focus:ring-emerald-500 cursor-pointer",
-      checked: emps.length > 0 && emps.every(function (emp) {
-        return selectedIds.includes(emp.nationalId);
-      }),
-      onChange: function onChange(e) {
-        var checked = e.target.checked;
-        var groupIds = emps.map(function (emp) {
-          return emp.nationalId;
-        });
-        if (checked) {
-          setSelectedIds(function (prev) {
-            var newIds = _toConsumableArray(prev);
-            groupIds.forEach(function (id) {
-              if (!newIds.includes(id)) {
-                newIds.push(id);
-              }
-            });
-            return newIds;
-          });
-        } else {
-          setSelectedIds(function (prev) {
-            return prev.filter(function (id) {
-              return !groupIds.includes(id);
-            });
-          });
-        }
-      }
+      className: "bg-[#F8FAFC] p-3.5 md:p-4 border border-[#E2E8F0] rounded-2xl mb-4 flex justify-between items-center"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center gap-2.5"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "w-2.5 h-2.5 rounded-full bg-[#0D9488]"
+    }), /*#__PURE__*/React.createElement("h3", {
+      className: "text-base md:text-lg font-bold text-slate-800 text-right"
+    }, cat), /*#__PURE__*/React.createElement("span", {
+      className: "px-2.5 py-0.5 rounded-full bg-[#0D9488]/10 text-[#0D9488] text-xs font-bold tabular-nums-metric"
+    }, emps.length)), /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center gap-2.5 cursor-pointer select-none",
+      onClick: toggleGroupSelection
+    }, React.createElement(AnimatedCheckToggle, {
+      checked: allGroupSelected,
+      onChange: toggleGroupSelection,
+      ariaLabel: "تحديد الكل في " + cat
     }), /*#__PURE__*/React.createElement("span", {
-      className: "text-xs font-bold text-slate-500 cursor-pointer select-none",
-      onClick: function onClick() {
-        var allSelected = emps.every(function (emp) {
-          return selectedIds.includes(emp.nationalId);
-        });
-        var groupIds = emps.map(function (emp) {
-          return emp.nationalId;
-        });
-        if (!allSelected) {
-          setSelectedIds(function (prev) {
-            var newIds = _toConsumableArray(prev);
-            groupIds.forEach(function (id) {
-              if (!newIds.includes(id)) {
-                newIds.push(id);
-              }
-            });
-            return newIds;
-          });
-        } else {
-          setSelectedIds(function (prev) {
-            return prev.filter(function (id) {
-              return !groupIds.includes(id);
-            });
-          });
-        }
-      }
+      className: "text-xs font-semibold text-slate-600"
     }, "\u062A\u062D\u062F\u064A\u062F \u0627\u0644\u0643\u0644"))), /*#__PURE__*/React.createElement("div", {
-      className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+      className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4"
     }, emps.map(function (emp, eidx) {
       var isExpanded = expandedCards[emp.nationalId];
+      var isSelected = selectedIds.includes(emp.nationalId);
+      var toggleEmpSelect = function toggleEmpSelect() {
+        if (!isSelected) {
+          setSelectedIds(function (prev) {
+            return [].concat(_toConsumableArray(prev), [emp.nationalId]);
+          });
+        } else {
+          setSelectedIds(function (prev) {
+            return prev.filter(function (id) {
+              return id !== emp.nationalId;
+            });
+          });
+        }
+      };
       return /*#__PURE__*/React.createElement("div", {
         key: emp.nationalId + "-card-" + eidx,
-        className: "bg-white border " + (isExpanded ? "border-emerald-500 ring-2 ring-emerald-100" : "border-slate-200/80 hover:border-slate-300 hover:shadow-md") + " rounded-2xl p-5 transition-all duration-200 flex flex-col relative text-right"
+        className: "bento-card bento-card-interactive p-5 flex flex-col relative text-right ".concat(isExpanded ? "border-[#0D9488] ring-2 ring-[#0D9488]/15" : isSelected ? "border-[#0D9488]/50 bg-[#0D9488]/[0.02]" : "")
       }, /*#__PURE__*/React.createElement("div", {
-        className: "flex justify-between items-start gap-3 mb-3"
+        className: "flex justify-between items-start gap-3 mb-3.5"
       }, /*#__PURE__*/React.createElement("div", {
-        className: "flex items-start gap-2.5 flex-1 cursor-pointer",
+        className: "flex items-start gap-2.5 flex-1 cursor-pointer min-w-0",
         onClick: function onClick() { return toggleCard(emp.nationalId); }
       }, /*#__PURE__*/React.createElement("div", {
-        className: "bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-emerald-600 p-2.5 rounded-xl transition-colors flex-shrink-0 flex items-center justify-center w-10 h-10"
+        className: "bg-[#0D9488]/10 text-[#0D9488] p-2.5 rounded-xl flex-shrink-0 flex items-center justify-center w-10 h-10"
       }, /*#__PURE__*/React.createElement("i", {
-        className: "fas fa-user text-sm"
-      })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h4", {
-        className: "font-bold text-slate-800 text-sm leading-snug hover:text-emerald-700 transition-colors text-right"
-      }, emp.name), /*#__PURE__*/React.createElement("p", {
-        className: "text-xs font-mono text-slate-400 mt-1 font-semibold text-right"
-      }, emp.nationalId))), /*#__PURE__*/React.createElement("input", {
-        type: "checkbox",
-        className: "w-4 h-4 text-emerald-600 border-slate-300 rounded focus:ring-emerald-500 cursor-pointer mt-1 flex-shrink-0",
-        checked: selectedIds.includes(emp.nationalId),
-        onChange: function onChange(e) {
-          var checked = e.target.checked;
-          if (checked) {
-            setSelectedIds(function (prev) {
-              return [].concat(_toConsumableArray(prev), [emp.nationalId]);
-            });
-          } else {
-            setSelectedIds(function (prev) {
-              return prev.filter(function (id) {
-                return id !== emp.nationalId;
-              });
-            });
-          }
-        }
+        className: "fas fa-user-nurse text-sm"
       })), /*#__PURE__*/React.createElement("div", {
+        className: "min-w-0 flex-1"
+      }, /*#__PURE__*/React.createElement("h4", {
+        className: "font-bold text-slate-800 text-sm leading-snug hover:text-[#0D9488] transition-colors text-right truncate"
+      }, emp.name), /*#__PURE__*/React.createElement("p", {
+        className: "text-xs tabular-nums-metric text-slate-400 mt-1 font-semibold text-right"
+      }, emp.nationalId))), React.createElement("div", {
+        className: "mt-1 flex-shrink-0"
+      }, React.createElement(AnimatedCheckToggle, {
+        checked: isSelected,
+        onChange: toggleEmpSelect,
+        ariaLabel: "تحديد " + emp.name
+      }))), /*#__PURE__*/React.createElement("div", {
         className: "grid grid-cols-3 gap-2 border-t border-slate-100 pt-3.5 mt-auto cursor-pointer",
         onClick: function onClick() { return toggleCard(emp.nationalId); }
       }, /*#__PURE__*/React.createElement("div", {
-        className: "flex flex-col items-center justify-center p-1.5 rounded-xl bg-slate-50 border border-slate-100"
+        className: "flex flex-col items-center justify-center p-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]/70"
       }, /*#__PURE__*/React.createElement("span", {
-        className: "text-[10px] font-bold text-slate-500 mb-1"
+        className: "text-[10px] font-semibold text-slate-500 mb-1.5"
       }, "\u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u0623\u0648\u0644\u0649"), emp.dose1 ? /*#__PURE__*/React.createElement("span", {
-        className: "text-[9px] sm:text-[10px] font-mono font-black text-emerald-700 bg-emerald-50 border border-emerald-100 px-1 py-0.5 rounded-lg"
-      }, formatDoseDate(emp.dose1)) : /*#__PURE__*/React.createElement("span", {
+        className: "inline-flex items-center gap-1 text-[9px] sm:text-[10px] tabular-nums-metric font-bold badge-compliant px-1.5 py-0.5 rounded-full"
+      }, React.createElement(AnimatedStatusCheckIcon, {
+        className: "w-3 h-3"
+      }), formatDoseDate(emp.dose1)) : /*#__PURE__*/React.createElement("span", {
         className: "text-slate-300 font-bold text-xs"
       }, "-")), /*#__PURE__*/React.createElement("div", {
-        className: "flex flex-col items-center justify-center p-1.5 rounded-xl bg-slate-50 border border-slate-100"
+        className: "flex flex-col items-center justify-center p-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]/70"
       }, /*#__PURE__*/React.createElement("span", {
-        className: "text-[10px] font-bold text-slate-500 mb-1"
+        className: "text-[10px] font-semibold text-slate-500 mb-1.5"
       }, "\u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u062B\u0627\u0646\u064a\u0629"), emp.dose2 ? /*#__PURE__*/React.createElement("span", {
-        className: "text-[9px] sm:text-[10px] font-mono font-black text-blue-700 bg-blue-50 border border-blue-100 px-1 py-0.5 rounded-lg"
-      }, formatDoseDate(emp.dose2)) : /*#__PURE__*/React.createElement("span", {
+        className: "inline-flex items-center gap-1 text-[9px] sm:text-[10px] tabular-nums-metric font-bold badge-compliant px-1.5 py-0.5 rounded-full"
+      }, React.createElement(AnimatedStatusCheckIcon, {
+        className: "w-3 h-3"
+      }), formatDoseDate(emp.dose2)) : /*#__PURE__*/React.createElement("span", {
         className: "text-slate-300 font-bold text-xs"
       }, "-")), /*#__PURE__*/React.createElement("div", {
-        className: "flex flex-col items-center justify-center p-1.5 rounded-xl bg-slate-50 border border-slate-100"
+        className: "flex flex-col items-center justify-center p-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]/70"
       }, /*#__PURE__*/React.createElement("span", {
-        className: "text-[10px] font-bold text-slate-500 mb-1"
+        className: "text-[10px] font-semibold text-slate-500 mb-1.5"
       }, "\u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u062B\u0627\u0644\u062b\u0629"), emp.dose3 ? /*#__PURE__*/React.createElement("span", {
-        className: "text-[9px] sm:text-[10px] font-mono font-black text-purple-700 bg-purple-50 border border-purple-100 px-1 py-0.5 rounded-lg"
-      }, formatDoseDate(emp.dose3)) : /*#__PURE__*/React.createElement("span", {
+        className: "inline-flex items-center gap-1 text-[9px] sm:text-[10px] tabular-nums-metric font-bold badge-compliant px-1.5 py-0.5 rounded-full"
+      }, React.createElement(AnimatedStatusCheckIcon, {
+        className: "w-3 h-3"
+      }), formatDoseDate(emp.dose3)) : /*#__PURE__*/React.createElement("span", {
         className: "text-slate-300 font-bold text-xs"
       }, "-"))), /*#__PURE__*/React.createElement("div", {
-        className: "text-center mt-3 border-t border-slate-100 pt-2 cursor-pointer",
+        className: "text-center mt-3 border-t border-slate-100 pt-2.5 cursor-pointer",
         onClick: function onClick() { return toggleCard(emp.nationalId); }
       }, /*#__PURE__*/React.createElement("span", {
-        className: "text-[11px] font-bold text-slate-400 hover:text-emerald-600 transition-colors inline-flex items-center gap-1"
+        className: "text-[11px] font-semibold text-slate-400 hover:text-[#0D9488] transition-colors inline-flex items-center gap-1.5"
       }, isExpanded ? "\u0625\u0631\u062C\u0627\u0639 \u0627\u0644\u062A\u0641\u0627\u0635\u064A\u0644" : "\u0639\u0631\u0636 \u0627\u0644\u062A\u0641\u0627\u0635\u064A\u0644 \u0648ا\u0644\u0639\u0645\u0644\u064A\u0627\u062A", /*#__PURE__*/React.createElement("i", {
-        className: "fas " + (isExpanded ? "fa-chevron-up" : "fa-chevron-down") + " text-[8px]"
+        className: "fas " + (isExpanded ? "fa-chevron-up" : "fa-chevron-down") + " text-[9px]"
       }))), isExpanded && /*#__PURE__*/React.createElement("div", {
-        className: "mt-4 pt-4 border-t border-dashed border-slate-200 text-right space-y-3.5 animate-fadeIn"
+        className: "mt-4 pt-4 border-t border-dashed border-[#E2E8F0] text-right space-y-3 animate-fadeIn"
       }, emp.phone && /*#__PURE__*/React.createElement("div", {
         className: "flex items-center gap-2 text-slate-600 text-xs font-semibold justify-end"
       }, /*#__PURE__*/React.createElement("span", {
-        className: "font-mono font-bold text-slate-700"
+        className: "tabular-nums-metric font-bold text-slate-700"
       }, emp.phone), /*#__PURE__*/React.createElement("span", null, " :\u0631\u0642\u0645 \u0627\u0644\u062A\u0644\u064Aف\u0648\u0646"), /*#__PURE__*/React.createElement("i", {
-        className: "fas fa-phone text-slate-400 w-4 text-center"
+        className: "fas fa-phone text-[#0284C7] w-4 text-center"
       })), emp.notes && /*#__PURE__*/React.createElement("div", {
         className: "flex items-start gap-2 text-slate-600 text-xs font-semibold justify-end"
       }, /*#__PURE__*/React.createElement("span", {
-        className: "text-slate-700 flex-1 break-words leading-relaxed font-bold text-right"
+        className: "text-slate-700 flex-1 break-words leading-relaxed font-semibold text-right"
       }, emp.notes), /*#__PURE__*/React.createElement("span", null, " :\u0627ل\u0645\u0644\u0627\u062D\u0638\u0627\u062A"), /*#__PURE__*/React.createElement("i", {
-        className: "fas fa-info-circle text-slate-400 w-4 text-center mt-0.5"
+        className: "fas fa-info-circle text-[#0D9488] w-4 text-center mt-0.5"
       })), /*#__PURE__*/React.createElement("div", {
         className: "flex gap-2.5 pt-1"
       }, /*#__PURE__*/React.createElement("button", {
         onClick: function onClick() { return handleEditEmployee(emp); },
-        className: "flex-1 text-emerald-600 border border-emerald-200 bg-emerald-50 hover:bg-emerald-600 hover:text-white px-3 py-2 rounded-xl font-bold text-xs transition-all focus:outline-none shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
+        className: "action-icon-btn flex-1 text-[#0D9488] border border-[#0D9488]/25 bg-[#0D9488]/10 hover:bg-[#0D9488] hover:text-white px-3 py-2 rounded-xl font-bold text-xs transition-all focus:outline-none flex items-center justify-center gap-1.5 cursor-pointer"
       }, /*#__PURE__*/React.createElement("i", {
-        className: "fas fa-edit"
+        className: "fas fa-edit action-icon"
       }), "\u0625\u0636\u0627\u0641\u0629 / \u062A\u0639\u062F\u064A\u0645"), /*#__PURE__*/React.createElement("button", {
         onClick: function onClick() { return handleDeleteEmployee(emp); },
-        className: "flex-1 text-rose-600 border border-rose-200 bg-rose-50 hover:bg-rose-600 hover:text-white px-3 py-2 rounded-xl font-bold text-xs transition-all focus:outline-none shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
+        className: "action-icon-btn flex-1 text-[#EF4444] border border-[#EF4444]/25 bg-[#FEE2E2]/60 hover:bg-[#EF4444] hover:text-white px-3 py-2 rounded-xl font-bold text-xs transition-all focus:outline-none flex items-center justify-center gap-1.5 cursor-pointer"
       }, /*#__PURE__*/React.createElement("i", {
-        className: "fas fa-trash-alt"
+        className: "fas fa-trash-alt action-icon"
       }), "\u062D\u0630\u0641 \u0627\u0644\u0645\u0648\u0638\u0641"))))
     }))))
   }), Object.keys(groupedEmployees).length > 0 && /*#__PURE__*/React.createElement("div", {
@@ -1152,6 +1640,58 @@ var clientAppCache = {
   ttl: 5 * 60 * 1000 // 5 minutes client cache
 };
 
+var computeScheduleAlertSummary = function computeScheduleAlertSummary(employeesList) {
+  if (!Array.isArray(employeesList) || employeesList.length === 0) {
+    return { overdueCount: 0, dueCount: 0 };
+  }
+  var today = new Date();
+  var selYear = today.getFullYear();
+  var selMonth = today.getMonth() + 1;
+  var overdueCount = 0;
+  var dueCount = 0;
+
+  employeesList.forEach(function (emp) {
+    var notes = (emp.notes || '').trim();
+    if (notes.includes('تلقى جميع الجرعات خارج المستشفى') || notes.includes('رافض للتطعيم وتم عمل اقرار بالرفض')) {
+      return;
+    }
+    if (!emp.dose1 || emp.dose1.toString().trim() === '') {
+      overdueCount++;
+      return;
+    }
+    var d1Str = emp.dose1.toString().trim();
+    if (d1Str.includes('T')) d1Str = d1Str.split('T')[0];
+    var d1Parts = d1Str.replace(/\//g, '-').split('-');
+    if (d1Parts.length !== 3) return;
+    var y, m, d;
+    if (d1Parts[0].length === 4) {
+      y = parseInt(d1Parts[0], 10); m = parseInt(d1Parts[1], 10); d = parseInt(d1Parts[2], 10);
+    } else if (d1Parts[2].length === 4) {
+      d = parseInt(d1Parts[0], 10); m = parseInt(d1Parts[1], 10); y = parseInt(d1Parts[2], 10);
+    } else {
+      return;
+    }
+    if (isNaN(y) || isNaN(m) || isNaN(d) || y < 1900 || m < 1 || m > 12 || d < 1 || d > 31) return;
+    var dose1Date = new Date(y, m - 1, d);
+    var dose2Date = new Date(dose1Date.getTime());
+    dose2Date.setDate(dose2Date.getDate() + 21);
+    var dose3Date = new Date(dose1Date.getTime());
+    dose3Date.setMonth(dose3Date.getMonth() + 6);
+
+    if (!emp.dose2 || emp.dose2.toString().trim() === '') {
+      var d2Y = dose2Date.getFullYear(), d2M = dose2Date.getMonth() + 1;
+      if (d2Y === selYear && d2M === selMonth) dueCount++;
+      else if (d2Y < selYear || (d2Y === selYear && d2M < selMonth)) overdueCount++;
+    }
+    if (!emp.dose3 || emp.dose3.toString().trim() === '') {
+      var d3Y = dose3Date.getFullYear(), d3M = dose3Date.getMonth() + 1;
+      if (d3Y === selYear && d3M === selMonth) dueCount++;
+      else if (d3Y < selYear || (d3Y === selYear && d3M < selMonth)) overdueCount++;
+    }
+  });
+  return { overdueCount: overdueCount, dueCount: dueCount };
+};
+
 var App = function App() {
   var _useState23 = useState('vaccinations'),
     _useState24 = _slicedToArray(_useState23, 2),
@@ -1161,6 +1701,15 @@ var App = function App() {
     _useState26 = _slicedToArray(_useState25, 2),
     isLoading = _useState26[0],
     setIsLoading = _useState26[1];
+  var _useStateAlerts = useState({ overdueCount: 0, dueCount: 0 }),
+    _useStateAlerts2 = _slicedToArray(_useStateAlerts, 2),
+    alertSummary = _useStateAlerts2[0],
+    setAlertSummary = _useStateAlerts2[1];
+  var syncAlertSummaryFromCache = function syncAlertSummaryFromCache() {
+    if (clientAppCache.employees) {
+      setAlertSummary(computeScheduleAlertSummary(clientAppCache.employees));
+    }
+  };
   var api = {
     fetchEmployee: function () {
       var _fetchEmployee = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee9(nationalId) {
@@ -1240,6 +1789,7 @@ var App = function App() {
               }
               clientAppCache.employees = data.employees || [];
               clientAppCache.timestamp = Date.now();
+              syncAlertSummaryFromCache();
               return _context1.a(2, data.employees);
             case 4:
               _context1.n = 6;
@@ -1304,6 +1854,7 @@ var App = function App() {
                 } else {
                   clientAppCache.employees.unshift(params);
                 }
+                syncAlertSummaryFromCache();
               }
               Swal.fire({
                 icon: 'success',
@@ -1340,6 +1891,7 @@ var App = function App() {
                 } else {
                   clientAppCache.employees.unshift(params);
                 }
+                syncAlertSummaryFromCache();
               }
               Swal.fire({
                 icon: 'success',
@@ -1405,6 +1957,7 @@ var App = function App() {
                 clientAppCache.employees = clientAppCache.employees.map(function(e) {
                   return map.has(e.nationalId) ? Object.assign({}, e, map.get(e.nationalId)) : e;
                 });
+                syncAlertSummaryFromCache();
               }
               Swal.fire({
                 icon: 'success',
@@ -1466,6 +2019,7 @@ var App = function App() {
               }
               if (clientAppCache.employees) {
                 clientAppCache.employees = clientAppCache.employees.filter(function(e) { return e.nationalId !== nationalId; });
+                syncAlertSummaryFromCache();
               }
               Swal.fire({
                 icon: 'success',
@@ -1528,6 +2082,7 @@ var App = function App() {
               if (clientAppCache.employees && Array.isArray(nationalIds)) {
                 var set = new Set(nationalIds);
                 clientAppCache.employees = clientAppCache.employees.filter(function(e) { return !set.has(e.nationalId); });
+                syncAlertSummaryFromCache();
               }
               Swal.fire({
                 icon: 'success',
@@ -1561,16 +2116,11 @@ var App = function App() {
   };
   return /*#__PURE__*/React.createElement(Layout, {
     currentTab: currentTab,
-    setCurrentTab: setCurrentTab
-  }, isLoading && /*#__PURE__*/React.createElement("div", {
-    className: "fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[9999] flex flex-col items-center justify-center animate-fadeIn"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "bg-white p-8 rounded-2xl shadow-xl flex flex-col items-center"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "animate-spin rounded-full h-14 w-14 border-4 border-slate-100 border-t-emerald-500 mb-4"
-  }), /*#__PURE__*/React.createElement("p", {
-    className: "text-slate-800 font-bold text-lg"
-  }, "\u062C\u0627\u0631\u064A \u0645\u0639\u0627\u0644\u062C\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A..."))), currentTab === 'vaccinations' && /*#__PURE__*/React.createElement(Vaccinations, {
+    setCurrentTab: setCurrentTab,
+    alertSummary: alertSummary
+  }, isLoading && React.createElement(MedicalLoadingOverlay, {
+    message: "جاري معالجة البيانات..."
+  }), currentTab === 'vaccinations' && /*#__PURE__*/React.createElement(Vaccinations, {
     api: api
   }), currentTab === 'stats' && /*#__PURE__*/React.createElement(Stats, {
     api: api
@@ -1861,58 +2411,67 @@ var SyncSettings = function SyncSettings() {
     });
   };
 
-  return React.createElement("div", { className: "space-y-6 animate-fadeIn text-right", dir: "rtl" },
-    React.createElement("div", { className: "bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden p-6" },
-      React.createElement("div", { className: "flex items-center gap-3 mb-6" },
-        React.createElement("div", { className: "bg-emerald-100 p-2.5 rounded-xl text-emerald-600" },
-          React.createElement("i", { className: "fas fa-paste text-2xl" })
+  return React.createElement("div", { className: "space-y-4 md:space-y-5 animate-fadeIn text-right", dir: "rtl" },
+    isSaving && React.createElement(MedicalLoadingOverlay, { message: "جاري استيراد وحفظ بيانات الموظفين..." }),
+    React.createElement("div", { className: "bento-card overflow-hidden p-5 md:p-6" },
+      React.createElement("div", { className: "flex items-center gap-3.5 mb-5" },
+        React.createElement("div", { className: "w-11 h-11 rounded-xl bg-[#0D9488]/10 text-[#0D9488] flex items-center justify-center flex-shrink-0" },
+          React.createElement("i", { className: "fas fa-paste text-xl" })
         ),
-        React.createElement("h2", { className: "font-bold text-xl text-slate-800" }, "استيراد بيانات الموظفين بالنسخ واللصق من Google Sheets / Excel")
+        React.createElement("div", null,
+          React.createElement("h2", { className: "font-bold text-lg md:text-xl text-slate-800" }, "استيراد بيانات الموظفين بالنسخ واللصق من Google Sheets / Excel"),
+          React.createElement("p", { className: "text-slate-400 text-xs font-semibold mt-0.5" }, "مزامنة سريعة مباشرة من الجداول المنسوخة")
+        )
       ),
-      React.createElement("p", { className: "text-slate-600 mb-6 text-sm leading-relaxed font-semibold" },
+      React.createElement("p", { className: "text-slate-600 mb-5 text-sm leading-relaxed font-normal" },
         "يمكنك الآن استيراد البيانات بسهولة دون الحاجة لتغيير إعدادات مشاركة الرابط أو مواجهة مشاكل الاتصال. فقط انسخ الخلايا من جدول البيانات (Google Sheets أو Excel) والصقها هنا مباشرة لتحديث قاعدة البيانات."
       ),
       React.createElement("div", { className: "space-y-4" },
-        React.createElement("div", { className: "bg-amber-50 border border-amber-200 rounded-2xl p-4 text-amber-800 text-sm leading-relaxed font-medium" },
-          React.createElement("i", { className: "fas fa-info-circle ml-2" }),
-          "الترتيب المطلوب للأعمدة من اليمين إلى اليسار (أو من اليسار لليمين):",
-          React.createElement("strong", null, " رقم البطاقة، الاسم، الفئة، رقم التليفون، الجرعة الأولى، الجرعة الثانية، الجرعة الثالثة، ملاحظات.")
+        React.createElement("div", { className: "badge-warning border border-[#F59E0B]/30 rounded-2xl p-4 text-sm leading-relaxed font-semibold flex items-start gap-2.5" },
+          React.createElement("i", { className: "fas fa-info-circle mt-1 flex-shrink-0" }),
+          React.createElement("div", null,
+            "الترتيب المطلوب للأعمدة من اليمين إلى اليسار (أو من اليسار لليمين):",
+            React.createElement("strong", { className: "font-bold text-slate-800" }, " رقم البطاقة، الاسم، الفئة، رقم التليفون، الجرعة الأولى، الجرعة الثانية، الجرعة الثالثة، ملاحظات.")
+          )
         ),
         React.createElement("textarea", {
           rows: 8,
           value: employeesText,
           onChange: function(e) { setEmployeesText(e.target.value); },
           placeholder: "قم بنسخ الخلايا من Google Sheets (الصفوف والأعمدة) ثم الصقها هنا...",
-          className: "block w-full px-4 py-3 border border-slate-300 rounded-2xl focus:ring-emerald-500 focus:border-emerald-500 bg-slate-50 font-mono text-xs text-left",
+          className: "block w-full px-4 py-3 border border-[#E2E8F0] rounded-2xl focus:ring-2 focus:ring-[#0D9488]/20 focus:border-[#0D9488] outline-none bg-[#F8FAFC] focus:bg-white font-mono text-xs text-left transition-all",
           dir: "ltr"
         }),
-        parsedEmployees.length > 0 && React.createElement("div", { className: "bg-slate-50 rounded-2xl p-4 border border-slate-200" },
-          React.createElement("h3", { className: "font-bold text-sm text-slate-700 mb-3" }, "معاينة البيانات المكتشفة (" + parsedEmployees.length + " موظف):"),
-          React.createElement("div", { className: "overflow-x-auto rounded-xl border border-slate-200" },
-            React.createElement("table", { className: "min-w-full divide-y divide-slate-200 text-sm text-right" },
-              React.createElement("thead", { className: "bg-slate-100 text-slate-700 font-bold" },
+        parsedEmployees.length > 0 && React.createElement("div", { className: "bg-[#F8FAFC] rounded-2xl p-4 border border-[#E2E8F0]" },
+          React.createElement("div", { className: "flex items-center justify-between mb-3" },
+            React.createElement("h3", { className: "font-bold text-sm text-slate-700" }, "معاينة البيانات المكتشفة"),
+            React.createElement("span", { className: "badge-compliant px-3 py-1 rounded-full text-xs font-bold tabular-nums-metric" }, parsedEmployees.length + " موظف")
+          ),
+          React.createElement("div", { className: "overflow-x-auto rounded-xl border border-[#E2E8F0]" },
+            React.createElement("table", { className: "min-w-full divide-y divide-[#E2E8F0] text-sm text-right" },
+              React.createElement("thead", { className: "bg-slate-100/80 text-slate-700 font-bold" },
                 React.createElement("tr", null,
-                  React.createElement("th", { className: "px-4 py-2" }, "رقم البطاقة"),
-                  React.createElement("th", { className: "px-4 py-2" }, "الاسم"),
-                  React.createElement("th", { className: "px-4 py-2" }, "الفئة"),
-                  React.createElement("th", { className: "px-4 py-2" }, "الجرعة 1"),
-                  React.createElement("th", { className: "px-4 py-2" }, "الجرعة 2"),
-                  React.createElement("th", { className: "px-4 py-2" }, "الجرعة 3")
+                  React.createElement("th", { className: "px-4 py-2.5" }, "رقم البطاقة"),
+                  React.createElement("th", { className: "px-4 py-2.5" }, "الاسم"),
+                  React.createElement("th", { className: "px-4 py-2.5" }, "الفئة"),
+                  React.createElement("th", { className: "px-4 py-2.5 text-center" }, "الجرعة 1"),
+                  React.createElement("th", { className: "px-4 py-2.5 text-center" }, "الجرعة 2"),
+                  React.createElement("th", { className: "px-4 py-2.5 text-center" }, "الجرعة 3")
                 )
               ),
-              React.createElement("tbody", { className: "divide-y divide-slate-200 text-slate-600 font-semibold bg-white" },
+              React.createElement("tbody", { className: "divide-y divide-[#E2E8F0] text-slate-600 font-semibold bg-white" },
                 parsedEmployees.slice(0, 5).map(function(emp, idx) {
-                  return React.createElement("tr", { key: idx },
-                    React.createElement("td", { className: "px-4 py-2 font-mono text-xs" }, emp.nationalId),
-                    React.createElement("td", { className: "px-4 py-2" }, emp.name),
-                    React.createElement("td", { className: "px-4 py-2" }, emp.category),
-                    React.createElement("td", { className: "px-4 py-2" }, emp.dose1 || "-"),
-                    React.createElement("td", { className: "px-4 py-2" }, emp.dose2 || "-"),
-                    React.createElement("td", { className: "px-4 py-2" }, emp.dose3 || "-")
+                  return React.createElement("tr", { key: idx, className: "hover:bg-[#F8FAFC]" },
+                    React.createElement("td", { className: "px-4 py-2.5 tabular-nums-metric text-xs text-slate-500" }, emp.nationalId),
+                    React.createElement("td", { className: "px-4 py-2.5 font-bold text-slate-800" }, emp.name),
+                    React.createElement("td", { className: "px-4 py-2.5" }, emp.category),
+                    React.createElement("td", { className: "px-4 py-2.5 text-center tabular-nums-metric text-xs" }, emp.dose1 || "-"),
+                    React.createElement("td", { className: "px-4 py-2.5 text-center tabular-nums-metric text-xs" }, emp.dose2 || "-"),
+                    React.createElement("td", { className: "px-4 py-2.5 text-center tabular-nums-metric text-xs" }, emp.dose3 || "-")
                   );
                 }),
                 parsedEmployees.length > 5 && React.createElement("tr", null,
-                  React.createElement("td", { colSpan: 6, className: "px-4 py-2 text-center text-xs text-slate-400 font-bold" }, "...و " + (parsedEmployees.length - 5) + " موظف آخرين ...")
+                  React.createElement("td", { colSpan: 6, className: "px-4 py-2.5 text-center text-xs text-slate-400 font-bold tabular-nums-metric" }, "...و " + (parsedEmployees.length - 5) + " موظف آخرين ...")
                 )
               )
             )
@@ -1922,8 +2481,8 @@ var SyncSettings = function SyncSettings() {
           React.createElement("button", {
             onClick: handleImportEmployees,
             disabled: isSaving || parsedEmployees.length === 0,
-            className: "bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white px-8 py-3 rounded-xl font-bold text-sm transition-colors flex items-center gap-2 cursor-pointer shadow-sm"
-          }, React.createElement("i", { className: "fas fa-cloud-upload-alt" }), isSaving ? "جاري الاستيراد..." : "حفظ الموظفين في قاعدة البيانات")
+            className: "action-icon-btn bg-[#0D9488] hover:bg-[#0F766E] disabled:opacity-50 text-white px-8 py-3 rounded-xl font-bold text-sm transition-colors flex items-center gap-2 cursor-pointer shadow-sm"
+          }, React.createElement("i", { className: "fas fa-cloud-upload-alt action-icon" }), isSaving ? "جاري الاستيراد..." : "حفظ الموظفين في قاعدة البيانات")
         )
       )
     )
@@ -2226,31 +2785,31 @@ var Stats = function Stats(_refX) {
     });
   };
 
-  return React.createElement("div", { className: "space-y-6" },
+  return React.createElement("div", { className: "space-y-4 md:space-y-5 animate-fadeIn print:space-y-6" },
     // Page Header
-    React.createElement("div", { className: "flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm no-print" },
-      React.createElement("div", { className: "flex items-center gap-4.5" },
-        React.createElement("div", { className: "bg-emerald-100 p-3 rounded-2xl text-emerald-600 shadow-sm" },
-          React.createElement("i", { className: "fas fa-chart-pie text-2xl" })
+    React.createElement("div", { className: "bento-card flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-5 md:p-6 no-print" },
+      React.createElement("div", { className: "flex items-center gap-3.5" },
+        React.createElement("div", { className: "w-11 h-11 rounded-xl bg-[#0D9488]/10 text-[#0D9488] flex items-center justify-center flex-shrink-0" },
+          React.createElement("i", { className: "fas fa-chart-pie text-xl" })
         ),
         React.createElement("div", null,
-          React.createElement("h2", { className: "font-bold text-xl text-slate-800" }, "احصائية التطعيمات للعاملين"),
-          React.createElement("p", { className: "text-slate-500 text-xs font-semibold mt-1" }, "متابعة نسب التغطية والمستهدف والجرعات للفئات المختلفة")
+          React.createElement("h2", { className: "font-bold text-lg md:text-xl text-slate-800" }, "احصائية التطعيمات للعاملين"),
+          React.createElement("p", { className: "text-slate-400 text-xs font-semibold mt-0.5" }, "متابعة نسب التغطية والمستهدف والجرعات للفئات المختلفة")
         )
       ),
-      React.createElement("div", { className: "flex flex-wrap gap-2 w-full sm:w-auto" },
+      React.createElement("div", { className: "flex flex-wrap gap-2.5 w-full sm:w-auto" },
         React.createElement("button", {
           onClick: handleExportStatsToExcel,
-          className: "bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-5 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2 cursor-pointer shadow-sm flex-1 sm:flex-none justify-center"
+          className: "action-icon-btn bg-[#0D9488]/10 hover:bg-[#0D9488]/15 text-[#0D9488] border border-[#0D9488]/20 px-4 py-2.5 rounded-xl font-bold text-sm transition-colors flex items-center gap-2 cursor-pointer flex-1 sm:flex-none justify-center"
         },
-          React.createElement("i", { className: "fas fa-file-excel text-emerald-600 text-base" }),
+          React.createElement("i", { className: "fas fa-file-excel action-icon text-base" }),
           "تصدير Excel"
         ),
         React.createElement("button", {
           onClick: handlePrint,
-          className: "bg-slate-800 hover:bg-slate-900 text-white px-5 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2 cursor-pointer shadow-sm flex-1 sm:flex-none justify-center"
+          className: "action-icon-btn bg-[#0D9488] hover:bg-[#0F766E] text-white px-5 py-2.5 rounded-xl font-bold text-sm transition-colors flex items-center gap-2 cursor-pointer shadow-sm flex-1 sm:flex-none justify-center"
         },
-          React.createElement("i", { className: "fas fa-print" }),
+          React.createElement("i", { className: "fas fa-print action-icon" }),
           "طباعة الإحصائية الرسمية"
         )
       )
@@ -2268,164 +2827,193 @@ var Stats = function Stats(_refX) {
     ),
 
     // KPI Summary Cards (no-print)
-    React.createElement("div", { className: "grid grid-cols-2 lg:grid-cols-4 gap-4 no-print" },
+    React.createElement("div", { className: "grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 no-print" },
       // Card 1
-      React.createElement("div", { className: "bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-4" },
-        React.createElement("div", { className: "bg-slate-100 text-slate-700 p-3 rounded-xl" },
-          React.createElement("i", { className: "fas fa-users text-xl" })
+      React.createElement("div", { className: "bento-card p-5 flex flex-col justify-between gap-3" },
+        React.createElement("div", { className: "flex items-center justify-between" },
+          React.createElement("div", { className: "text-slate-500 text-xs font-semibold" }, "قوة المستشفى المستهدفة"),
+          React.createElement("div", { className: "w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center" },
+            React.createElement("i", { className: "fas fa-users text-sm" })
+          )
         ),
-        React.createElement("div", null,
-          React.createElement("div", { className: "text-slate-400 text-[11px] font-bold" }, "قوة المستشفى المستهدفة"),
-          React.createElement("div", { className: "text-2xl font-extrabold text-slate-800 mt-0.5" }, statsTotal.total),
-          React.createElement("div", { className: "text-xs text-slate-500 font-semibold mt-0.5" }, "إجمالي العاملين")
+        React.createElement("div", { className: "flex items-end justify-between gap-2" },
+          React.createElement("div", null,
+            React.createElement("div", { className: "text-2xl font-bold text-slate-800 tabular-nums-metric" }, statsTotal.total),
+            React.createElement("div", { className: "text-[11px] text-slate-400 font-semibold mt-0.5" }, "إجمالي العاملين")
+          ),
+          React.createElement("div", { className: "w-20" },
+            React.createElement(ClinicalSparkline, {
+              points: [Number(statsTotal.p3) || 0, Number(statsTotal.p2) || 0, Number(statsTotal.p1) || 0, 100],
+              color: "#0284C7"
+            })
+          )
         )
       ),
       // Card 2
-      React.createElement("div", { className: "bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-4" },
-        React.createElement("div", { className: "bg-emerald-50 text-emerald-600 p-3 rounded-xl" },
-          React.createElement("i", { className: "fas fa-syringe text-xl" })
+      React.createElement("div", { className: "bento-card p-5 flex flex-col justify-between gap-3" },
+        React.createElement("div", { className: "flex items-center justify-between" },
+          React.createElement("div", { className: "text-slate-500 text-xs font-semibold" }, "تغطية الجرعة الأولى"),
+          React.createElement("div", { className: "w-9 h-9 rounded-xl bg-[#0D9488]/10 text-[#0D9488] flex items-center justify-center" },
+            React.createElement("i", { className: "fas fa-syringe text-sm" })
+          )
         ),
-        React.createElement("div", null,
-          React.createElement("div", { className: "text-slate-400 text-[11px] font-bold" }, "تغطية الجرعة الأولى"),
-          React.createElement("div", { className: "text-2xl font-extrabold text-emerald-600 mt-0.5" }, statsTotal.dose1),
-          React.createElement("div", { className: "text-xs text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.5 rounded-md inline-block mt-1" }, statsTotal.p1 + "%")
+        React.createElement("div", { className: "space-y-2" },
+          React.createElement("div", { className: "flex items-baseline justify-between" },
+            React.createElement("span", { className: "text-2xl font-bold text-slate-800 tabular-nums-metric" }, statsTotal.dose1),
+            React.createElement("span", { className: "badge-compliant text-xs font-bold px-2.5 py-0.5 rounded-full tabular-nums-metric" }, statsTotal.p1 + "%")
+          ),
+          React.createElement(ClinicalProgressBar, { percent: statsTotal.p1, color: "#0D9488" })
         )
       ),
       // Card 3
-      React.createElement("div", { className: "bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-4" },
-        React.createElement("div", { className: "bg-blue-50 text-blue-600 p-3 rounded-xl" },
-          React.createElement("i", { className: "fas fa-shield-virus text-xl" })
+      React.createElement("div", { className: "bento-card p-5 flex flex-col justify-between gap-3" },
+        React.createElement("div", { className: "flex items-center justify-between" },
+          React.createElement("div", { className: "text-slate-500 text-xs font-semibold" }, "تغطية الجرعة الثانية"),
+          React.createElement("div", { className: "w-9 h-9 rounded-xl bg-[#0284C7]/10 text-[#0284C7] flex items-center justify-center" },
+            React.createElement("i", { className: "fas fa-shield-virus text-sm" })
+          )
         ),
-        React.createElement("div", null,
-          React.createElement("div", { className: "text-slate-400 text-[11px] font-bold" }, "تغطية الجرعة الثانية"),
-          React.createElement("div", { className: "text-2xl font-extrabold text-blue-600 mt-0.5" }, statsTotal.dose2),
-          React.createElement("div", { className: "text-xs text-blue-700 font-bold bg-blue-50 px-1.5 py-0.5 rounded-md inline-block mt-1" }, statsTotal.p2 + "%")
+        React.createElement("div", { className: "space-y-2" },
+          React.createElement("div", { className: "flex items-baseline justify-between" },
+            React.createElement("span", { className: "text-2xl font-bold text-slate-800 tabular-nums-metric" }, statsTotal.dose2),
+            React.createElement("span", { className: "bg-[#0284C7]/10 text-[#0284C7] text-xs font-bold px-2.5 py-0.5 rounded-full tabular-nums-metric" }, statsTotal.p2 + "%")
+          ),
+          React.createElement(ClinicalProgressBar, { percent: statsTotal.p2, color: "#0284C7" })
         )
       ),
       // Card 4
-      React.createElement("div", { className: "bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-4" },
-        React.createElement("div", { className: "bg-purple-50 text-purple-600 p-3 rounded-xl" },
-          React.createElement("i", { className: "fas fa-virus-slash text-xl" })
+      React.createElement("div", { className: "bento-card p-5 flex flex-col justify-between gap-3" },
+        React.createElement("div", { className: "flex items-center justify-between" },
+          React.createElement("div", { className: "text-slate-500 text-xs font-semibold" }, "تغطية الجرعة الثالثة"),
+          React.createElement("div", { className: "w-9 h-9 rounded-xl badge-compliant flex items-center justify-center" },
+            React.createElement(AnimatedStatusCheckIcon, { className: "w-4 h-4" })
+          )
         ),
-        React.createElement("div", null,
-          React.createElement("div", { className: "text-slate-400 text-[11px] font-bold" }, "تغطية الجرعة الثالثة"),
-          React.createElement("div", { className: "text-2xl font-extrabold text-purple-600 mt-0.5" }, statsTotal.dose3),
-          React.createElement("div", { className: "text-xs text-purple-700 font-bold bg-purple-50 px-1.5 py-0.5 rounded-md inline-block mt-1" }, statsTotal.p3 + "%")
+        React.createElement("div", { className: "space-y-2" },
+          React.createElement("div", { className: "flex items-baseline justify-between" },
+            React.createElement("span", { className: "text-2xl font-bold text-slate-800 tabular-nums-metric" }, statsTotal.dose3),
+            React.createElement("span", { className: "badge-compliant text-xs font-bold px-2.5 py-0.5 rounded-full tabular-nums-metric" }, statsTotal.p3 + "%")
+          ),
+          React.createElement(ClinicalProgressBar, { percent: statsTotal.p3, color: "#10B981" })
         )
       )
     ),
 
     // Main Statistics Table Card
-    React.createElement("div", { className: "bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden" },
-      React.createElement("div", { className: "p-6 border-b border-slate-100 bg-slate-50/50 no-print" },
-        React.createElement("h3", { className: "font-bold text-base text-slate-800" }, "جدول نسب التغطية التفصيلي بحسب الفئة")
+    React.createElement("div", { className: "bento-card overflow-hidden" },
+      React.createElement("div", { className: "p-5 md:p-6 border-b border-slate-100 bg-white flex items-center justify-between no-print" },
+        React.createElement("div", { className: "flex items-center gap-2.5" },
+          React.createElement("span", { className: "w-2.5 h-2.5 rounded-full bg-[#0D9488]" }),
+          React.createElement("h3", { className: "font-bold text-base text-slate-800" }, "جدول نسب التغطية التفصيلي بحسب الفئة")
+        ),
+        React.createElement("span", { className: "text-xs font-semibold text-slate-400" }, "اضغط على أي فئة لعرض التفاصيل")
       ),
       React.createElement("div", { className: "overflow-x-auto" },
-        React.createElement("table", { className: "min-w-full divide-y divide-slate-200 text-right" },
-          React.createElement("thead", { className: "bg-slate-100 text-slate-700 font-bold" },
+        React.createElement("table", { className: "min-w-full divide-y divide-[#E2E8F0] text-right" },
+          React.createElement("thead", { className: "bg-[#F8FAFC] text-slate-700 font-bold" },
             React.createElement("tr", null,
               React.createElement("th", { className: "px-4 py-3.5 text-sm text-right" }, "الفئة الرئيسية"),
               React.createElement("th", { className: "px-4 py-3.5 text-sm text-center" }, "المستهدف (العدد الإجمالي)"),
-              React.createElement("th", { className: "px-4 py-3.5 text-sm text-center bg-emerald-50/50" }, "الجرعة الأولى (المتطعم)"),
-              React.createElement("th", { className: "px-4 py-3.5 text-sm text-center bg-emerald-100/30" }, "نسبة التغطية (الأولى)"),
-              React.createElement("th", { className: "px-4 py-3.5 text-sm text-center bg-blue-50/50" }, "الجرعة الثانية (المتطعم)"),
-              React.createElement("th", { className: "px-4 py-3.5 text-sm text-center bg-blue-100/30" }, "نسبة التغطية (الثانية)"),
-              React.createElement("th", { className: "px-4 py-3.5 text-sm text-center bg-purple-50/50" }, "الجرعة الثالثة (المتطعم)"),
-              React.createElement("th", { className: "px-4 py-3.5 text-sm text-center bg-purple-100/30" }, "نسبة التغطية (الثالثة)"),
-              React.createElement("th", { className: "px-4 py-3.5 text-sm text-center text-rose-700 bg-rose-50/50 no-print" }, "الرافضين للتطعيم")
+              React.createElement("th", { className: "px-4 py-3.5 text-sm text-center bg-[#0D9488]/[0.06]" }, "الجرعة الأولى (المتطعم)"),
+              React.createElement("th", { className: "px-4 py-3.5 text-sm text-center bg-[#0D9488]/[0.10]" }, "نسبة التغطية (الأولى)"),
+              React.createElement("th", { className: "px-4 py-3.5 text-sm text-center bg-[#0284C7]/[0.06]" }, "الجرعة الثانية (المتطعم)"),
+              React.createElement("th", { className: "px-4 py-3.5 text-sm text-center bg-[#0284C7]/[0.10]" }, "نسبة التغطية (الثانية)"),
+              React.createElement("th", { className: "px-4 py-3.5 text-sm text-center bg-emerald-50/70" }, "الجرعة الثالثة (المتطعم)"),
+              React.createElement("th", { className: "px-4 py-3.5 text-sm text-center bg-emerald-100/50" }, "نسبة التغطية (الثالثة)"),
+              React.createElement("th", { className: "px-4 py-3.5 text-sm text-center text-[#EF4444] bg-[#FEE2E2]/50 no-print" }, "الرافضين للتطعيم")
             )
           ),
-          React.createElement("tbody", { className: "divide-y divide-slate-200 text-slate-700 font-semibold text-sm bg-white" },
+          React.createElement("tbody", { className: "divide-y divide-[#E2E8F0] text-slate-700 font-semibold text-sm bg-white" },
             // Row 1: Medical Staff
             React.createElement("tr", { 
               onClick: function() { setActiveTabGroup(activeTabGroup === 'medical' ? null : 'medical'); setDrilldownFilter('all'); },
-              className: "hover:bg-slate-50 cursor-pointer transition-colors " + (activeTabGroup === 'medical' ? 'bg-slate-50/80 border-r-4 border-r-emerald-500' : '')
+              className: "hover:bg-[#F8FAFC] cursor-pointer transition-colors " + (activeTabGroup === 'medical' ? 'bg-[#0D9488]/[0.04] border-r-4 border-r-[#0D9488]' : '')
             },
-              React.createElement("td", { className: "px-4 py-3.5 flex items-center gap-2 font-bold text-slate-950 text-right" },
-                React.createElement("i", { className: "fas fa-user-md text-emerald-500 w-5" }),
+              React.createElement("td", { className: "px-4 py-3.5 flex items-center gap-2 font-bold text-slate-900 text-right" },
+                React.createElement("i", { className: "fas fa-user-md text-[#0D9488] w-5" }),
                 "الطاقم الطبي",
                 React.createElement("span", { className: "text-xs text-slate-400 font-normal no-print" }, " (انقر للتفاصيل)")
               ),
-              React.createElement("td", { className: "px-4 py-3.5 text-center font-bold text-slate-900" }, statsMedical.total),
-              React.createElement("td", { className: "px-4 py-3.5 text-center text-emerald-700 bg-emerald-50/30 font-bold" }, statsMedical.dose1),
-              React.createElement("td", { className: "px-4 py-3.5 text-center text-emerald-800 bg-emerald-100/20 font-extrabold" }, statsMedical.p1 + "%"),
-              React.createElement("td", { className: "px-4 py-3.5 text-center text-blue-700 bg-blue-50/30 font-bold" }, statsMedical.dose2),
-              React.createElement("td", { className: "px-4 py-3.5 text-center text-blue-800 bg-blue-100/20 font-extrabold" }, statsMedical.p2 + "%"),
-              React.createElement("td", { className: "px-4 py-3.5 text-center text-purple-700 bg-purple-50/30 font-bold" }, statsMedical.dose3),
-              React.createElement("td", { className: "px-4 py-3.5 text-center text-purple-800 bg-purple-100/20 font-extrabold" }, statsMedical.p3 + "%"),
-              React.createElement("td", { className: "px-4 py-3.5 text-center text-rose-700 bg-rose-50/30 font-bold no-print" }, statsMedical.refused + " (" + statsMedical.prefused + "%)")
+              React.createElement("td", { className: "px-4 py-3.5 text-center font-bold text-slate-900 tabular-nums-metric" }, statsMedical.total),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-[#0D9488] bg-[#0D9488]/[0.03] font-bold tabular-nums-metric" }, statsMedical.dose1),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-[#0F766E] bg-[#0D9488]/[0.07] font-bold tabular-nums-metric" }, statsMedical.p1 + "%"),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-[#0284C7] bg-[#0284C7]/[0.03] font-bold tabular-nums-metric" }, statsMedical.dose2),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-[#0284C7] bg-[#0284C7]/[0.07] font-bold tabular-nums-metric" }, statsMedical.p2 + "%"),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-emerald-700 bg-emerald-50/40 font-bold tabular-nums-metric" }, statsMedical.dose3),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-emerald-800 bg-emerald-100/30 font-bold tabular-nums-metric" }, statsMedical.p3 + "%"),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-[#EF4444] bg-[#FEE2E2]/30 font-bold tabular-nums-metric no-print" }, statsMedical.refused + " (" + statsMedical.prefused + "%)")
             ),
             // Row 2: Admin Staff
             React.createElement("tr", { 
               onClick: function() { setActiveTabGroup(activeTabGroup === 'admin' ? null : 'admin'); setDrilldownFilter('all'); },
-              className: "hover:bg-slate-50 cursor-pointer transition-colors " + (activeTabGroup === 'admin' ? 'bg-slate-50/80 border-r-4 border-r-blue-500' : '')
+              className: "hover:bg-[#F8FAFC] cursor-pointer transition-colors " + (activeTabGroup === 'admin' ? 'bg-[#0284C7]/[0.04] border-r-4 border-r-[#0284C7]' : '')
             },
-              React.createElement("td", { className: "px-4 py-3.5 flex items-center gap-2 font-bold text-slate-950 text-right" },
-                React.createElement("i", { className: "fas fa-briefcase text-blue-500 w-5" }),
+              React.createElement("td", { className: "px-4 py-3.5 flex items-center gap-2 font-bold text-slate-900 text-right" },
+                React.createElement("i", { className: "fas fa-briefcase text-[#0284C7] w-5" }),
                 "الإداريين",
                 React.createElement("span", { className: "text-xs text-slate-400 font-normal no-print" }, " (انقر للتفاصيل)")
               ),
-              React.createElement("td", { className: "px-4 py-3.5 text-center font-bold text-slate-900" }, statsAdmin.total),
-              React.createElement("td", { className: "px-4 py-3.5 text-center text-emerald-700 bg-emerald-50/30 font-bold" }, statsAdmin.dose1),
-              React.createElement("td", { className: "px-4 py-3.5 text-center text-emerald-800 bg-emerald-100/20 font-extrabold" }, statsAdmin.p1 + "%"),
-              React.createElement("td", { className: "px-4 py-3.5 text-center text-blue-700 bg-blue-50/30 font-bold" }, statsAdmin.dose2),
-              React.createElement("td", { className: "px-4 py-3.5 text-center text-blue-800 bg-blue-100/20 font-extrabold" }, statsAdmin.p2 + "%"),
-              React.createElement("td", { className: "px-4 py-3.5 text-center text-purple-700 bg-purple-50/30 font-bold" }, statsAdmin.dose3),
-              React.createElement("td", { className: "px-4 py-3.5 text-center text-purple-800 bg-purple-100/20 font-extrabold" }, statsAdmin.p3 + "%"),
-              React.createElement("td", { className: "px-4 py-3.5 text-center text-rose-700 bg-rose-50/30 font-bold no-print" }, statsAdmin.refused + " (" + statsAdmin.prefused + "%)")
+              React.createElement("td", { className: "px-4 py-3.5 text-center font-bold text-slate-900 tabular-nums-metric" }, statsAdmin.total),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-[#0D9488] bg-[#0D9488]/[0.03] font-bold tabular-nums-metric" }, statsAdmin.dose1),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-[#0F766E] bg-[#0D9488]/[0.07] font-bold tabular-nums-metric" }, statsAdmin.p1 + "%"),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-[#0284C7] bg-[#0284C7]/[0.03] font-bold tabular-nums-metric" }, statsAdmin.dose2),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-[#0284C7] bg-[#0284C7]/[0.07] font-bold tabular-nums-metric" }, statsAdmin.p2 + "%"),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-emerald-700 bg-emerald-50/40 font-bold tabular-nums-metric" }, statsAdmin.dose3),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-emerald-800 bg-emerald-100/30 font-bold tabular-nums-metric" }, statsAdmin.p3 + "%"),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-[#EF4444] bg-[#FEE2E2]/30 font-bold tabular-nums-metric no-print" }, statsAdmin.refused + " (" + statsAdmin.prefused + "%)")
             ),
             // Row 3: Workers
             React.createElement("tr", { 
               onClick: function() { setActiveTabGroup(activeTabGroup === 'workers' ? null : 'workers'); setDrilldownFilter('all'); },
-              className: "hover:bg-slate-50 cursor-pointer transition-colors " + (activeTabGroup === 'workers' ? 'bg-slate-50/80 border-r-4 border-r-amber-500' : '')
+              className: "hover:bg-[#F8FAFC] cursor-pointer transition-colors " + (activeTabGroup === 'workers' ? 'bg-[#F59E0B]/[0.05] border-r-4 border-r-[#F59E0B]' : '')
             },
-              React.createElement("td", { className: "px-4 py-3.5 flex items-center gap-2 font-bold text-slate-950 text-right" },
-                React.createElement("i", { className: "fas fa-hands-helping text-amber-500 w-5" }),
+              React.createElement("td", { className: "px-4 py-3.5 flex items-center gap-2 font-bold text-slate-900 text-right" },
+                React.createElement("i", { className: "fas fa-hands-helping text-[#F59E0B] w-5" }),
                 "عمال شركة النظافة",
                 React.createElement("span", { className: "text-xs text-slate-400 font-normal no-print" }, " (انقر للتفاصيل)")
               ),
-              React.createElement("td", { className: "px-4 py-3.5 text-center font-bold text-slate-900" }, statsWorkers.total),
-              React.createElement("td", { className: "px-4 py-3.5 text-center text-emerald-700 bg-emerald-50/30 font-bold" }, statsWorkers.dose1),
-              React.createElement("td", { className: "px-4 py-3.5 text-center text-emerald-800 bg-emerald-100/20 font-extrabold" }, statsWorkers.p1 + "%"),
-              React.createElement("td", { className: "px-4 py-3.5 text-center text-blue-700 bg-blue-50/30 font-bold" }, statsWorkers.dose2),
-              React.createElement("td", { className: "px-4 py-3.5 text-center text-blue-800 bg-blue-100/20 font-extrabold" }, statsWorkers.p2 + "%"),
-              React.createElement("td", { className: "px-4 py-3.5 text-center text-purple-700 bg-purple-50/30 font-bold" }, statsWorkers.dose3),
-              React.createElement("td", { className: "px-4 py-3.5 text-center text-purple-800 bg-purple-100/20 font-extrabold" }, statsWorkers.p3 + "%"),
-              React.createElement("td", { className: "px-4 py-3.5 text-center text-rose-700 bg-rose-50/30 font-bold no-print" }, statsWorkers.refused + " (" + statsWorkers.prefused + "%)")
+              React.createElement("td", { className: "px-4 py-3.5 text-center font-bold text-slate-900 tabular-nums-metric" }, statsWorkers.total),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-[#0D9488] bg-[#0D9488]/[0.03] font-bold tabular-nums-metric" }, statsWorkers.dose1),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-[#0F766E] bg-[#0D9488]/[0.07] font-bold tabular-nums-metric" }, statsWorkers.p1 + "%"),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-[#0284C7] bg-[#0284C7]/[0.03] font-bold tabular-nums-metric" }, statsWorkers.dose2),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-[#0284C7] bg-[#0284C7]/[0.07] font-bold tabular-nums-metric" }, statsWorkers.p2 + "%"),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-emerald-700 bg-emerald-50/40 font-bold tabular-nums-metric" }, statsWorkers.dose3),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-emerald-800 bg-emerald-100/30 font-bold tabular-nums-metric" }, statsWorkers.p3 + "%"),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-[#EF4444] bg-[#FEE2E2]/30 font-bold tabular-nums-metric no-print" }, statsWorkers.refused + " (" + statsWorkers.prefused + "%)")
             ),
             // Row 4: Others (if any)
             statsOthers.total > 0 && React.createElement("tr", { 
               onClick: function() { setActiveTabGroup(activeTabGroup === 'others' ? null : 'others'); setDrilldownFilter('all'); },
-              className: "hover:bg-slate-50 cursor-pointer transition-colors " + (activeTabGroup === 'others' ? 'bg-slate-50/80 border-r-4 border-r-slate-400' : '')
+              className: "hover:bg-[#F8FAFC] cursor-pointer transition-colors " + (activeTabGroup === 'others' ? 'bg-slate-100/70 border-r-4 border-r-slate-400' : '')
             },
-              React.createElement("td", { className: "px-4 py-3.5 flex items-center gap-2 font-bold text-slate-950 text-right" },
+              React.createElement("td", { className: "px-4 py-3.5 flex items-center gap-2 font-bold text-slate-900 text-right" },
                 React.createElement("i", { className: "fas fa-question-circle text-slate-400 w-5" }),
                 "فئات أخرى غير مصنفة",
                 React.createElement("span", { className: "text-xs text-slate-400 font-normal no-print" }, " (انقر للتفاصيل)")
               ),
-              React.createElement("td", { className: "px-4 py-3.5 text-center font-bold text-slate-900" }, statsOthers.total),
-              React.createElement("td", { className: "px-4 py-3.5 text-center text-emerald-700 bg-emerald-50/30 font-bold" }, statsOthers.dose1),
-              React.createElement("td", { className: "px-4 py-3.5 text-center text-emerald-800 bg-emerald-100/20 font-extrabold" }, statsOthers.p1 + "%"),
-              React.createElement("td", { className: "px-4 py-3.5 text-center text-blue-700 bg-blue-50/30 font-bold" }, statsOthers.dose2),
-              React.createElement("td", { className: "px-4 py-3.5 text-center text-blue-800 bg-blue-100/20 font-extrabold" }, statsOthers.p2 + "%"),
-              React.createElement("td", { className: "px-4 py-3.5 text-center text-purple-700 bg-purple-50/30 font-bold" }, statsOthers.dose3),
-              React.createElement("td", { className: "px-4 py-3.5 text-center text-purple-800 bg-purple-100/20 font-extrabold" }, statsOthers.p3 + "%"),
-              React.createElement("td", { className: "px-4 py-3.5 text-center text-rose-700 bg-rose-50/30 font-bold no-print" }, statsOthers.refused + " (" + statsOthers.prefused + "%)")
+              React.createElement("td", { className: "px-4 py-3.5 text-center font-bold text-slate-900 tabular-nums-metric" }, statsOthers.total),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-[#0D9488] bg-[#0D9488]/[0.03] font-bold tabular-nums-metric" }, statsOthers.dose1),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-[#0F766E] bg-[#0D9488]/[0.07] font-bold tabular-nums-metric" }, statsOthers.p1 + "%"),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-[#0284C7] bg-[#0284C7]/[0.03] font-bold tabular-nums-metric" }, statsOthers.dose2),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-[#0284C7] bg-[#0284C7]/[0.07] font-bold tabular-nums-metric" }, statsOthers.p2 + "%"),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-emerald-700 bg-emerald-50/40 font-bold tabular-nums-metric" }, statsOthers.dose3),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-emerald-800 bg-emerald-100/30 font-bold tabular-nums-metric" }, statsOthers.p3 + "%"),
+              React.createElement("td", { className: "px-4 py-3.5 text-center text-[#EF4444] bg-[#FEE2E2]/30 font-bold tabular-nums-metric no-print" }, statsOthers.refused + " (" + statsOthers.prefused + "%)")
             ),
             // Row 5: Total
-            React.createElement("tr", { className: "bg-slate-50 border-t-2 border-slate-300 text-slate-950 font-bold" },
+            React.createElement("tr", { className: "bg-[#F8FAFC] border-t-2 border-slate-300 text-slate-950 font-bold" },
               React.createElement("td", { className: "px-4 py-4 flex items-center gap-2 text-base font-extrabold text-right" },
-                React.createElement("i", { className: "fas fa-calculator text-slate-700 w-5" }),
+                React.createElement("i", { className: "fas fa-calculator text-[#0D9488] w-5" }),
                 "الإجمالي العام للمستشفى"
               ),
-              React.createElement("td", { className: "px-4 py-4 text-center text-base font-extrabold text-slate-950" }, statsTotal.total),
-              React.createElement("td", { className: "px-4 py-4 text-center text-base font-extrabold text-emerald-800 bg-emerald-50/40" }, statsTotal.dose1),
-              React.createElement("td", { className: "px-4 py-4 text-center text-base font-extrabold text-emerald-900 bg-emerald-100/40" }, statsTotal.p1 + "%"),
-              React.createElement("td", { className: "px-4 py-4 text-center text-base font-extrabold text-blue-800 bg-blue-50/40" }, statsTotal.dose2),
-              React.createElement("td", { className: "px-4 py-4 text-center text-base font-extrabold text-blue-900 bg-blue-100/40" }, statsTotal.p2 + "%"),
-              React.createElement("td", { className: "px-4 py-4 text-center text-base font-extrabold text-purple-800 bg-purple-50/40" }, statsTotal.dose3),
-              React.createElement("td", { className: "px-4 py-4 text-center text-base font-extrabold text-purple-900 bg-purple-100/40" }, statsTotal.p3 + "%"),
-              React.createElement("td", { className: "px-4 py-4 text-center text-base font-extrabold text-rose-800 bg-rose-50/40 no-print" }, statsTotal.refused + " (" + statsTotal.prefused + "%)")
+              React.createElement("td", { className: "px-4 py-4 text-center text-base font-extrabold text-slate-950 tabular-nums-metric" }, statsTotal.total),
+              React.createElement("td", { className: "px-4 py-4 text-center text-base font-extrabold text-[#0D9488] bg-[#0D9488]/[0.06] tabular-nums-metric" }, statsTotal.dose1),
+              React.createElement("td", { className: "px-4 py-4 text-center text-base font-extrabold text-[#0F766E] bg-[#0D9488]/[0.12] tabular-nums-metric" }, statsTotal.p1 + "%"),
+              React.createElement("td", { className: "px-4 py-4 text-center text-base font-extrabold text-[#0284C7] bg-[#0284C7]/[0.06] tabular-nums-metric" }, statsTotal.dose2),
+              React.createElement("td", { className: "px-4 py-4 text-center text-base font-extrabold text-[#0284C7] bg-[#0284C7]/[0.12] tabular-nums-metric" }, statsTotal.p2 + "%"),
+              React.createElement("td", { className: "px-4 py-4 text-center text-base font-extrabold text-emerald-800 bg-emerald-50/60 tabular-nums-metric" }, statsTotal.dose3),
+              React.createElement("td", { className: "px-4 py-4 text-center text-base font-extrabold text-emerald-900 bg-emerald-100/60 tabular-nums-metric" }, statsTotal.p3 + "%"),
+              React.createElement("td", { className: "px-4 py-4 text-center text-base font-extrabold text-[#EF4444] bg-[#FEE2E2]/50 tabular-nums-metric no-print" }, statsTotal.refused + " (" + statsTotal.prefused + "%)")
             )
           )
         )
@@ -2433,19 +3021,19 @@ var Stats = function Stats(_refX) {
     ),
 
     // Interactive drill-down section (no-print)
-    activeTabGroup && React.createElement("div", { className: "bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden animate-fadeIn no-print" },
-      React.createElement("div", { className: "p-6 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4" },
+    activeTabGroup && React.createElement("div", { className: "bento-card overflow-hidden animate-fadeIn no-print" },
+      React.createElement("div", { className: "p-5 md:p-6 border-b border-slate-100 bg-[#F8FAFC] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4" },
         React.createElement("div", null,
           React.createElement("h3", { className: "font-bold text-base text-slate-800 flex items-center gap-2" },
-            React.createElement("i", { className: "fas fa-search-dollar text-emerald-600" }),
+            React.createElement("i", { className: "fas fa-search-dollar text-[#0D9488]" }),
             "قائمة فحص الموظفين للفئة: ",
-            React.createElement("span", { className: "text-emerald-700 font-extrabold" }, getGroupLabel(activeTabGroup))
+            React.createElement("span", { className: "text-[#0D9488] font-bold" }, getGroupLabel(activeTabGroup))
           ),
           React.createElement("p", { className: "text-slate-500 text-xs font-semibold mt-1" }, "اضغط على الأزرار أدناه لتصفية الموظفين حسب حالة الجرعات واستخراج القوائم.")
         ),
         React.createElement("button", {
           onClick: function() { setActiveTabGroup(null); },
-          className: "text-slate-400 hover:text-slate-600 font-bold text-xs flex items-center gap-1 border border-slate-200 px-3 py-1.5 rounded-lg hover:bg-slate-100 transition-all cursor-pointer"
+          className: "text-slate-500 hover:text-slate-700 font-bold text-xs flex items-center gap-1.5 border border-[#E2E8F0] bg-white px-3.5 py-2 rounded-xl hover:bg-slate-50 transition-all cursor-pointer"
         },
           React.createElement("i", { className: "fas fa-times" }),
           "إغلاق التفاصيل"
@@ -2453,26 +3041,26 @@ var Stats = function Stats(_refX) {
       ),
 
       // Filter tabs inside drill-down
-      React.createElement("div", { className: "p-6 bg-white border-b border-slate-100 flex flex-wrap gap-2" },
+      React.createElement("div", { className: "p-4 md:p-5 bg-white border-b border-slate-100 flex flex-wrap gap-2" },
         React.createElement("button", {
           onClick: function() { setDrilldownFilter('all'); },
-          className: "px-4 py-2 text-xs rounded-xl font-bold transition-all border cursor-pointer " + (drilldownFilter === 'all' ? 'bg-slate-800 text-white border-slate-800' : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border-slate-200')
+          className: "px-4 py-2 text-xs rounded-full font-bold transition-all border cursor-pointer tabular-nums-metric " + (drilldownFilter === 'all' ? 'bg-[#0D9488] text-white border-[#0D9488]' : 'bg-[#F8FAFC] hover:bg-slate-100 text-slate-600 border-[#E2E8F0]')
         }, "الكل (" + grouped[activeTabGroup].length + ")"),
         React.createElement("button", {
           onClick: function() { setDrilldownFilter('missing_dose1'); },
-          className: "px-4 py-2 text-xs rounded-xl font-bold transition-all border cursor-pointer " + (drilldownFilter === 'missing_dose1' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-emerald-50 hover:bg-emerald-100/50 text-emerald-700 border-emerald-200')
+          className: "px-4 py-2 text-xs rounded-full font-bold transition-all border cursor-pointer tabular-nums-metric " + (drilldownFilter === 'missing_dose1' ? 'bg-[#0D9488] text-white border-[#0D9488]' : 'bg-[#0D9488]/10 hover:bg-[#0D9488]/15 text-[#0D9488] border-[#0D9488]/20')
         }, "لم يتلقَ الجرعة الأولى (" + grouped[activeTabGroup].filter(function(e){return !hasDose1(e) && !isRefused(e);}).length + ")"),
         React.createElement("button", {
           onClick: function() { setDrilldownFilter('missing_dose2'); },
-          className: "px-4 py-2 text-xs rounded-xl font-bold transition-all border cursor-pointer " + (drilldownFilter === 'missing_dose2' ? 'bg-blue-600 text-white border-blue-600' : 'bg-blue-50 hover:bg-blue-100/50 text-blue-700 border-blue-200')
+          className: "px-4 py-2 text-xs rounded-full font-bold transition-all border cursor-pointer tabular-nums-metric " + (drilldownFilter === 'missing_dose2' ? 'bg-[#0284C7] text-white border-[#0284C7]' : 'bg-[#0284C7]/10 hover:bg-[#0284C7]/15 text-[#0284C7] border-[#0284C7]/20')
         }, "تلقى الأولى وفاتته الثانية (" + grouped[activeTabGroup].filter(function(e){return hasDose1(e) && !hasDose2(e) && !isRefused(e);}).length + ")"),
         React.createElement("button", {
           onClick: function() { setDrilldownFilter('missing_dose3'); },
-          className: "px-4 py-2 text-xs rounded-xl font-bold transition-all border cursor-pointer " + (drilldownFilter === 'missing_dose3' ? 'bg-purple-600 text-white border-purple-600' : 'bg-purple-50 hover:bg-purple-100/50 text-purple-700 border-purple-200')
+          className: "px-4 py-2 text-xs rounded-full font-bold transition-all border cursor-pointer tabular-nums-metric " + (drilldownFilter === 'missing_dose3' ? 'bg-[#F59E0B] text-white border-[#F59E0B]' : 'badge-warning border-[#F59E0B]/25')
         }, "تلقى الثانية وفاتته الثالثة (" + grouped[activeTabGroup].filter(function(e){return hasDose2(e) && !hasDose3(e) && !isRefused(e);}).length + ")"),
         React.createElement("button", {
           onClick: function() { setDrilldownFilter('refused'); },
-          className: "px-4 py-2 text-xs rounded-xl font-bold transition-all border cursor-pointer " + (drilldownFilter === 'refused' ? 'bg-rose-600 text-white border-rose-600' : 'bg-rose-50 hover:bg-rose-100/50 text-rose-700 border-rose-200')
+          className: "px-4 py-2 text-xs rounded-full font-bold transition-all border cursor-pointer tabular-nums-metric " + (drilldownFilter === 'refused' ? 'bg-[#EF4444] text-white border-[#EF4444]' : 'badge-critical border-[#EF4444]/25')
         }, "الرافضين للتطعيم (" + grouped[activeTabGroup].filter(isRefused).length + ")")
       ),
 
@@ -2480,11 +3068,13 @@ var Stats = function Stats(_refX) {
       React.createElement("div", { className: "overflow-x-auto" },
         drilldownEmployees.length === 0 ? 
           React.createElement("div", { className: "p-12 text-center text-slate-400 font-bold" },
-            React.createElement("i", { className: "fas fa-check-circle text-4xl text-emerald-500 mb-3" }),
+            React.createElement("div", { className: "w-12 h-12 rounded-2xl badge-compliant flex items-center justify-center mx-auto mb-3" },
+              React.createElement(AnimatedStatusCheckIcon, { className: "w-6 h-6" })
+            ),
             React.createElement("div", { className: "text-slate-600 text-sm" }, "لا يوجد موظفون ينطبق عليهم هذا الفلتر حالياً")
           ) :
-          React.createElement("table", { className: "min-w-full divide-y divide-slate-200 text-right text-xs" },
-            React.createElement("thead", { className: "bg-slate-50 text-slate-500 font-bold" },
+          React.createElement("table", { className: "min-w-full divide-y divide-[#E2E8F0] text-right text-xs" },
+            React.createElement("thead", { className: "bg-[#F8FAFC] text-slate-500 font-bold" },
               React.createElement("tr", null,
                 React.createElement("th", { className: "px-4 py-3 text-right" }, "رقم الهوية / التعريف"),
                 React.createElement("th", { className: "px-4 py-3 text-right" }, "الاسم"),
@@ -2495,44 +3085,44 @@ var Stats = function Stats(_refX) {
                 React.createElement("th", { className: "px-4 py-3 text-right" }, "ملاحظات")
               )
             ),
-            React.createElement("tbody", { className: "divide-y divide-slate-150 text-slate-600 font-semibold bg-white text-right" },
+            React.createElement("tbody", { className: "divide-y divide-[#E2E8F0] text-slate-600 font-semibold bg-white text-right" },
               drilldownEmployees.map(function (emp, idx) {
-                return React.createElement("tr", { key: emp.nationalId || idx, className: "hover:bg-slate-50/50 transition-colors text-right" },
-                  React.createElement("td", { className: "px-4 py-3 font-mono text-slate-500 text-right" }, emp.nationalId.startsWith('TEMP_') || emp.nationalId.startsWith('DUP_') ? "بدون" : emp.nationalId),
+                return React.createElement("tr", { key: emp.nationalId || idx, className: "hover:bg-[#F8FAFC] transition-colors text-right" },
+                  React.createElement("td", { className: "px-4 py-3 tabular-nums-metric text-slate-500 text-right" }, emp.nationalId.startsWith('TEMP_') || emp.nationalId.startsWith('DUP_') ? "بدون" : emp.nationalId),
                   React.createElement("td", { className: "px-4 py-3 text-slate-800 font-bold text-right" }, emp.name),
                   React.createElement("td", { className: "px-4 py-3 text-right" }, emp.category || "-"),
                   React.createElement("td", { className: "px-4 py-3 text-center" }, 
                     hasDose1(emp) ? 
-                      React.createElement("span", { className: "bg-emerald-50 text-emerald-700 px-2 py-1 rounded-lg text-[10px] font-bold" }, 
-                        React.createElement("i", { className: "fas fa-check ml-1" }),
+                      React.createElement("span", { className: "inline-flex items-center gap-1 badge-compliant px-2.5 py-1 rounded-full text-[10px] font-bold tabular-nums-metric" }, 
+                        React.createElement(AnimatedStatusCheckIcon, { className: "w-3 h-3" }),
                         emp.dose1 || "تم"
                       ) : 
                       isRefused(emp) ?
-                        React.createElement("span", { className: "bg-rose-50 text-rose-700 px-2 py-1 rounded-lg text-[10px] font-bold" }, "مرفوض") :
-                        React.createElement("span", { className: "bg-amber-50 text-amber-700 px-2 py-1 rounded-lg text-[10px] font-bold" }, "مستحق")
+                        React.createElement("span", { className: "badge-critical px-2.5 py-1 rounded-full text-[10px] font-bold" }, "مرفوض") :
+                        React.createElement("span", { className: "badge-warning px-2.5 py-1 rounded-full text-[10px] font-bold" }, "مستحق")
                   ),
                   React.createElement("td", { className: "px-4 py-3 text-center" }, 
                     hasDose2(emp) ? 
-                      React.createElement("span", { className: "bg-emerald-50 text-emerald-700 px-2 py-1 rounded-lg text-[10px] font-bold" }, 
-                        React.createElement("i", { className: "fas fa-check ml-1" }),
+                      React.createElement("span", { className: "inline-flex items-center gap-1 badge-compliant px-2.5 py-1 rounded-full text-[10px] font-bold tabular-nums-metric" }, 
+                        React.createElement(AnimatedStatusCheckIcon, { className: "w-3 h-3" }),
                         emp.dose2 || "تم"
                       ) : 
                       isRefused(emp) ?
-                        React.createElement("span", { className: "bg-rose-50 text-rose-700 px-2 py-1 rounded-lg text-[10px] font-bold" }, "مرفوض") :
+                        React.createElement("span", { className: "badge-critical px-2.5 py-1 rounded-full text-[10px] font-bold" }, "مرفوض") :
                         hasDose1(emp) ?
-                          React.createElement("span", { className: "bg-blue-50 text-blue-700 px-2 py-1 rounded-lg text-[10px] font-bold" }, "مستحق") :
+                          React.createElement("span", { className: "badge-warning px-2.5 py-1 rounded-full text-[10px] font-bold" }, "مستحق") :
                           React.createElement("span", { className: "text-slate-300" }, "-")
                   ),
                   React.createElement("td", { className: "px-4 py-3 text-center" }, 
                     hasDose3(emp) ? 
-                      React.createElement("span", { className: "bg-emerald-50 text-emerald-700 px-2 py-1 rounded-lg text-[10px] font-bold" }, 
-                        React.createElement("i", { className: "fas fa-check ml-1" }),
+                      React.createElement("span", { className: "inline-flex items-center gap-1 badge-compliant px-2.5 py-1 rounded-full text-[10px] font-bold tabular-nums-metric" }, 
+                        React.createElement(AnimatedStatusCheckIcon, { className: "w-3 h-3" }),
                         emp.dose3 || "تم"
                       ) : 
                       isRefused(emp) ?
-                        React.createElement("span", { className: "bg-rose-50 text-rose-700 px-2 py-1 rounded-lg text-[10px] font-bold" }, "مرفوض") :
+                        React.createElement("span", { className: "badge-critical px-2.5 py-1 rounded-full text-[10px] font-bold" }, "مرفوض") :
                         hasDose2(emp) ?
-                          React.createElement("span", { className: "bg-purple-50 text-purple-700 px-2 py-1 rounded-lg text-[10px] font-bold" }, "مستحق") :
+                          React.createElement("span", { className: "badge-warning px-2.5 py-1 rounded-full text-[10px] font-bold" }, "مستحق") :
                           React.createElement("span", { className: "text-slate-300" }, "-")
                   ),
                   React.createElement("td", { className: "px-4 py-3 text-slate-500 font-normal max-w-xs truncate text-right", title: emp.notes }, emp.notes || "-")
@@ -2544,51 +3134,53 @@ var Stats = function Stats(_refX) {
     ),
 
     // Sub-categories classification index card (no-print)
-    React.createElement("div", { className: "bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 no-print" },
-      React.createElement("h3", { className: "font-bold text-base text-slate-800 mb-3 flex items-center gap-2" },
-        React.createElement("i", { className: "fas fa-tags text-slate-500" }),
+    React.createElement("div", { className: "bento-card p-5 md:p-6 no-print" },
+      React.createElement("h3", { className: "font-bold text-base text-slate-800 mb-2 flex items-center gap-2.5" },
+        React.createElement("span", { className: "w-8 h-8 rounded-xl bg-[#0284C7]/10 text-[#0284C7] flex items-center justify-center" },
+          React.createElement("i", { className: "fas fa-tags text-sm" })
+        ),
         "دليل توزيع وتصنيف الفئات الفرعية"
       ),
-      React.createElement("p", { className: "text-slate-500 text-xs font-semibold mb-4 leading-relaxed" },
+      React.createElement("p", { className: "text-slate-500 text-xs font-normal mb-5 leading-relaxed" },
         "يتم فرز وتوزيع الموظفين تلقائياً إلى الفئات الثلاث الرئيسية بناءً على مسمى الفئة المدخلة. إليك تصنيف الفئات الفرعية المكتشفة في بياناتك حالياً:"
       ),
-      React.createElement("div", { className: "grid grid-cols-1 md:grid-cols-3 gap-6" },
+      React.createElement("div", { className: "grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4" },
         // Medical Card
-        React.createElement("div", { className: "bg-emerald-50/40 rounded-2xl p-4.5 border border-emerald-100" },
-          React.createElement("div", { className: "flex items-center gap-2 font-bold text-emerald-900 mb-3" },
-            React.createElement("i", { className: "fas fa-user-md text-emerald-600" }),
+        React.createElement("div", { className: "bg-[#0D9488]/[0.05] rounded-2xl p-4 border border-[#0D9488]/20" },
+          React.createElement("div", { className: "flex items-center gap-2 font-bold text-slate-800 text-sm mb-3" },
+            React.createElement("i", { className: "fas fa-user-md text-[#0D9488]" }),
             "مجموعات الطاقم الطبي (" + grouped.medical.length + " موظف)"
           ),
           React.createElement("div", { className: "flex flex-wrap gap-1.5" },
             _toConsumableArray(new Set(grouped.medical.map(function(e){return e.category;}).filter(Boolean))).map(function(cat, i){
               var count = grouped.medical.filter(function(e){return e.category === cat;}).length;
-              return React.createElement("span", { key: i, className: "bg-white text-emerald-800 border border-emerald-200/50 px-2.5 py-1 rounded-xl text-xs font-bold shadow-sm" }, cat + ": " + count);
+              return React.createElement("span", { key: i, className: "bg-white text-slate-700 border border-[#E2E8F0] px-2.5 py-1 rounded-full text-xs font-semibold tabular-nums-metric" }, cat + ": " + count);
             })
           )
         ),
         // Admin Card
-        React.createElement("div", { className: "bg-blue-50/40 rounded-2xl p-4.5 border border-blue-100" },
-          React.createElement("div", { className: "flex items-center gap-2 font-bold text-blue-900 mb-3" },
-            React.createElement("i", { className: "fas fa-briefcase text-blue-600" }),
+        React.createElement("div", { className: "bg-[#0284C7]/[0.05] rounded-2xl p-4 border border-[#0284C7]/20" },
+          React.createElement("div", { className: "flex items-center gap-2 font-bold text-slate-800 text-sm mb-3" },
+            React.createElement("i", { className: "fas fa-briefcase text-[#0284C7]" }),
             "مجموعات الإداريين (" + grouped.admin.length + " موظف)"
           ),
           React.createElement("div", { className: "flex flex-wrap gap-1.5" },
             _toConsumableArray(new Set(grouped.admin.map(function(e){return e.category;}).filter(Boolean))).map(function(cat, i){
               var count = grouped.admin.filter(function(e){return e.category === cat;}).length;
-              return React.createElement("span", { key: i, className: "bg-white text-blue-800 border border-blue-200/50 px-2.5 py-1 rounded-xl text-xs font-bold shadow-sm" }, cat + ": " + count);
+              return React.createElement("span", { key: i, className: "bg-white text-slate-700 border border-[#E2E8F0] px-2.5 py-1 rounded-full text-xs font-semibold tabular-nums-metric" }, cat + ": " + count);
             })
           )
         ),
         // Workers Card
-        React.createElement("div", { className: "bg-amber-50/40 rounded-2xl p-4.5 border border-amber-100" },
-          React.createElement("div", { className: "flex items-center gap-2 font-bold text-amber-900 mb-3" },
-            React.createElement("i", { className: "fas fa-hands-helping text-amber-600" }),
+        React.createElement("div", { className: "bg-[#F59E0B]/[0.06] rounded-2xl p-4 border border-[#F59E0B]/25" },
+          React.createElement("div", { className: "flex items-center gap-2 font-bold text-slate-800 text-sm mb-3" },
+            React.createElement("i", { className: "fas fa-hands-helping text-[#F59E0B]" }),
             "مجموعات عمال شركة النظافة (" + grouped.workers.length + " موظف)"
           ),
           React.createElement("div", { className: "flex flex-wrap gap-1.5" },
             _toConsumableArray(new Set(grouped.workers.map(function(e){return e.category;}).filter(Boolean))).map(function(cat, i){
               var count = grouped.workers.filter(function(e){return e.category === cat;}).length;
-              return React.createElement("span", { key: i, className: "bg-white text-amber-800 border border-amber-200/50 px-2.5 py-1 rounded-xl text-xs font-bold shadow-sm" }, cat + ": " + count);
+              return React.createElement("span", { key: i, className: "bg-white text-slate-700 border border-[#E2E8F0] px-2.5 py-1 rounded-full text-xs font-semibold tabular-nums-metric" }, cat + ": " + count);
             })
           )
         )
@@ -2640,6 +3232,10 @@ var Schedule = function Schedule(_refS) {
     _useStateS14 = _slicedToArray(_useStateS13, 2),
     isLoading = _useStateS14[0],
     setIsLoading = _useStateS14[1];
+  var _useStateS15 = useState(false),
+    _useStateS16 = _slicedToArray(_useStateS15, 2),
+    overdueAcknowledged = _useStateS16[0],
+    setOverdueAcknowledged = _useStateS16[1];
 
   var loadScheduleData = function loadScheduleData() {
     setIsLoading(true);
@@ -3016,119 +3612,124 @@ var Schedule = function Schedule(_refS) {
     return (months[mIdx] || '') + ' ' + parts[0];
   };
 
-  return React.createElement("div", { className: "space-y-8 pb-8 animate-fadeIn" },
-    isLoading && React.createElement("div", {
-      className: "fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[9999] flex flex-col items-center justify-center"
-    }, React.createElement("div", {
-      className: "bg-white p-8 rounded-2xl shadow-xl flex flex-col items-center"
-    }, React.createElement("div", {
-      className: "animate-spin rounded-full h-14 w-14 border-4 border-slate-100 border-t-emerald-500 mb-4"
-    }), React.createElement("p", {
-      className: "text-slate-800 font-bold text-lg"
-    }, "\u062C\u0627\u0631\u064a \u062A\u062D\u062F\u064a\u062B \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A..."))),
+  return React.createElement("div", { className: "space-y-4 md:space-y-5 pb-8 animate-fadeIn print:space-y-6" },
+    isLoading && React.createElement(MedicalLoadingOverlay, {
+      message: "جاري تحديث البيانات..."
+    }),
 
-    React.createElement("div", { className: "bg-white rounded-3xl p-6 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.05)] border border-slate-100 relative overflow-hidden" },
-      React.createElement("div", { className: "absolute -left-6 -top-6 w-24 h-24 bg-amber-500/5 rounded-full blur-xl" }),
-      React.createElement("div", { className: "absolute -right-6 -bottom-6 w-32 h-32 bg-emerald-500/5 rounded-full blur-xl" }),
+    React.createElement("div", { className: "bento-card p-5 md:p-6 relative overflow-hidden no-print" },
       React.createElement("div", { className: "flex flex-col md:flex-row justify-between items-start md:items-center gap-4 relative z-10" },
         React.createElement("div", null,
-          React.createElement("span", { className: "bg-amber-100 text-amber-800 text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider mb-2 inline-block shadow-sm" },
+          React.createElement("span", { className: "badge-warning text-[11px] font-bold px-3 py-1 rounded-full mb-2.5 inline-block" },
             "\u0627\u0644\u062A\u062E\u0637\u064A\u0637 \u0648\u0627\u0644\u0645\u062A\u0627\u062E\u0631"
           ),
-          React.createElement("h2", { className: "text-2xl font-black text-slate-800 flex items-center gap-2.5" },
-            React.createElement("div", { className: "bg-amber-100 p-2 rounded-xl text-amber-600" },
-              React.createElement("i", { className: "fas fa-calendar-alt text-xl" })
+          React.createElement("h2", { className: "text-lg md:text-xl font-bold text-slate-800 flex items-center gap-3" },
+            React.createElement("div", { className: "w-10 h-10 rounded-xl bg-[#0D9488]/10 text-[#0D9488] flex items-center justify-center flex-shrink-0" },
+              React.createElement("i", { className: "fas fa-calendar-alt text-lg" })
             ),
             "\u0645\u0648\u0627\u0639\u064A\u062F \u0627\u0644\u062A\u0637\u0639\u064A\u0645\u0627\u062A"
           ),
-          React.createElement("p", { className: "text-slate-500 text-xs font-bold mt-1.5" },
+          React.createElement("p", { className: "text-slate-500 text-xs font-normal mt-1.5" },
             "\u0639\u0631\u0636 \u0627\u0644\u0645\u0648\u0636\u0641\u064A\u0646 \u0627\u0644\u0645\u0633\u062A\u062D\u0642\u064A\u0646 \u0644\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u062B\u0627\u0646\u064A\u0629 \u0648\u0627\u0644\u062B\u0627\u0644\u062B\u0629 \u062A\u0644\u0642\u0627\u0626\u064A\u0627\u064B \u0637\u0628\u0642\u0627\u064B \u0644\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u0623\u0648\u0644\u0649"
           )
         ),
-        React.createElement("div", { className: "flex items-center gap-3 w-full md:w-auto no-print" },
+        React.createElement("div", { className: "flex flex-wrap items-center gap-2.5 w-full md:w-auto no-print" },
           React.createElement("div", { className: "flex flex-col text-right" },
-            React.createElement("span", { className: "text-xs font-bold text-slate-400 mb-1" }, "\u0627\u062E\u062A\u064A\u0627\u0631 \u0627\u0644\u0634\u0647\u0631"),
+            React.createElement("span", { className: "text-[11px] font-semibold text-slate-400 mb-1" }, "\u0627\u062E\u062A\u064A\u0627\u0631 \u0627\u0644\u0634\u0647\u0631"),
             React.createElement("input", {
               type: "month",
               value: selectedMonth,
               onChange: function onChange(e) { return setSelectedMonth(e.target.value); },
-              className: "p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none font-bold text-slate-700 bg-white shadow-sm cursor-pointer"
+              className: "p-2.5 border border-[#E2E8F0] rounded-xl focus:ring-2 focus:ring-[#0D9488]/20 focus:border-[#0D9488] outline-none font-semibold text-sm text-slate-700 bg-white cursor-pointer tabular-nums-metric transition-all"
             })
           ),
           React.createElement("button", {
             onClick: handleExportScheduleToExcel,
-            className: "self-end h-11 text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 px-5 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2 shadow-sm cursor-pointer"
-          }, React.createElement("i", { className: "fas fa-file-excel text-emerald-600 text-base" }), "\u062A\u0635\u062F\u064A\u0631 Excel"),
+            className: "action-icon-btn self-end h-11 text-[#0D9488] bg-[#0D9488]/10 border border-[#0D9488]/20 hover:bg-[#0D9488]/15 px-4 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+          }, React.createElement("i", { className: "fas fa-file-excel action-icon text-base" }), "\u062A\u0635\u062F\u064A\u0631 Excel"),
           React.createElement("button", {
             onClick: function onClick() { return window.print(); },
-            className: "self-end h-11 text-amber-700 bg-amber-50 border border-amber-100 hover:bg-amber-100 hover:text-amber-800 px-5 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2 shadow-sm cursor-pointer"
-          }, React.createElement("i", { className: "fas fa-print" }), "\u0637\u0628\u0627\u0639\u0629 \u0627\u0644\u0643\u0634\u0641")
+            className: "action-icon-btn self-end h-11 text-white bg-[#0D9488] hover:bg-[#0F766E] px-5 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+          }, React.createElement("i", { className: "fas fa-print action-icon" }), "\u0637\u0628\u0627\u0639\u0629 \u0627\u0644\u0643\u0634\u0641")
         )
       )
     ),
 
-    React.createElement("div", { className: "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 no-print" },
-      React.createElement("div", { className: "bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4" },
-        React.createElement("div", { className: "bg-blue-50 text-blue-600 p-3 rounded-xl" }, React.createElement("i", { className: "fas fa-users text-lg" })),
-        React.createElement("div", { className: "text-right" },
-          React.createElement("div", { className: "text-xs text-slate-400 font-bold" }, "\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0645\u0633\u062A\u062D\u0642\u0629"),
-          React.createElement("div", { className: "text-xl font-black text-slate-800" }, stats.total)
+    React.createElement("div", { className: "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 md:gap-4 no-print" },
+      React.createElement("div", { className: "bento-card p-4 flex flex-col justify-between gap-2" },
+        React.createElement("div", { className: "flex items-center justify-between" },
+          React.createElement("div", { className: "text-xs text-slate-500 font-semibold" }, "\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0645\u0633\u062A\u062D\u0642\u0629"),
+          React.createElement("div", { className: "w-8 h-8 rounded-xl bg-[#0284C7]/10 text-[#0284C7] flex items-center justify-center" }, React.createElement("i", { className: "fas fa-users text-sm" }))
+        ),
+        React.createElement("div", { className: "flex items-end justify-between gap-2" },
+          React.createElement("div", { className: "text-2xl font-bold text-slate-800 tabular-nums-metric" }, stats.total),
+          React.createElement("div", { className: "w-14" }, React.createElement(ClinicalSparkline, { points: [stats.dose1 || 1, stats.dose2 || 1, stats.dose3 || 1, stats.total || 1], color: "#0284C7" }))
         )
       ),
-      React.createElement("div", { className: "bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4" },
-        React.createElement("div", { className: "bg-emerald-50 text-emerald-600 p-3 rounded-xl" }, React.createElement("i", { className: "fas fa-calendar-day text-lg" })),
-        React.createElement("div", { className: "text-right" },
-          React.createElement("div", { className: "text-xs text-slate-400 font-bold" }, "\u0645\u0633\u062A\u062D\u0642 \u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631"),
-          React.createElement("div", { className: "text-xl font-black text-emerald-600" }, stats.dueThisMonth)
-        )
+      React.createElement("div", { className: "bento-card p-4 flex flex-col justify-between gap-2" },
+        React.createElement("div", { className: "flex items-center justify-between" },
+          React.createElement("div", { className: "text-xs text-slate-500 font-semibold" }, "\u0645\u0633\u062A\u062D\u0642 \u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631"),
+          React.createElement("div", { className: "w-8 h-8 rounded-xl badge-warning flex items-center justify-center" }, React.createElement("i", { className: "fas fa-calendar-day text-sm" }))
+        ),
+        React.createElement("div", { className: "text-2xl font-bold text-[#F59E0B] tabular-nums-metric" }, stats.dueThisMonth)
       ),
-      React.createElement("div", { className: "bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4" },
-        React.createElement("div", { className: "bg-rose-50 text-rose-600 p-3 rounded-xl" }, React.createElement("i", { className: "fas fa-exclamation-circle text-lg" })),
-        React.createElement("div", { className: "text-right" },
-          React.createElement("div", { className: "text-xs text-slate-400 font-bold" }, "\u0645\u062A\u0623\u062E\u0631\u064A\u0646"),
-          React.createElement("div", { className: "text-xl font-black text-rose-600" }, stats.overdue)
-        )
+      React.createElement("div", {
+        onClick: function() {
+          setOverdueAcknowledged(true);
+          setStatusFilter(function(prev) { return prev === 'overdue' ? 'all' : 'overdue'; });
+        },
+        title: "انقر لتصفية الحالات المتأخرة",
+        className: "bento-card bento-card-interactive p-4 flex flex-col justify-between gap-2 cursor-pointer " + (statusFilter === 'overdue' ? 'border-[#EF4444] ring-2 ring-[#EF4444]/15' : '')
+      },
+        React.createElement("div", { className: "flex items-center justify-between" },
+          React.createElement("div", { className: "text-xs text-slate-500 font-semibold" }, "\u0645\u062A\u0623\u062E\u0631\u064A\u0646"),
+          React.createElement("div", { className: "relative w-8 h-8 rounded-xl badge-critical flex items-center justify-center" },
+            stats.overdue > 0 && !overdueAcknowledged && React.createElement("span", { className: "alert-pulse-ring" }),
+            React.createElement("i", { className: "fas fa-bell text-sm" })
+          )
+        ),
+        React.createElement("div", { className: "text-2xl font-bold text-[#EF4444] tabular-nums-metric" }, stats.overdue)
       ),
-      React.createElement("div", { className: "bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4" },
-        React.createElement("div", { className: "bg-pink-50 text-pink-600 p-3 rounded-xl" }, React.createElement("i", { className: "fas fa-syringe text-lg" })),
-        React.createElement("div", { className: "text-right" },
-          React.createElement("div", { className: "text-xs text-slate-400 font-bold" }, "\u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u0623\u0648\u0644\u0649"),
-          React.createElement("div", { className: "text-xl font-black text-pink-600" }, stats.dose1)
-        )
+      React.createElement("div", { className: "bento-card p-4 flex flex-col justify-between gap-2" },
+        React.createElement("div", { className: "flex items-center justify-between" },
+          React.createElement("div", { className: "text-xs text-slate-500 font-semibold" }, "\u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u0623\u0648\u0644\u0649"),
+          React.createElement("div", { className: "w-8 h-8 rounded-xl bg-[#0D9488]/10 text-[#0D9488] flex items-center justify-center" }, React.createElement("i", { className: "fas fa-syringe text-sm" }))
+        ),
+        React.createElement("div", { className: "text-2xl font-bold text-[#0D9488] tabular-nums-metric" }, stats.dose1)
       ),
-      React.createElement("div", { className: "bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4" },
-        React.createElement("div", { className: "bg-purple-50 text-purple-600 p-3 rounded-xl" }, React.createElement("i", { className: "fas fa-vial text-lg" })),
-        React.createElement("div", { className: "text-right" },
-          React.createElement("div", { className: "text-xs text-slate-400 font-bold" }, "\u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u062B\u0627\u0646\u064A\u0629"),
-          React.createElement("div", { className: "text-xl font-black text-purple-600" }, stats.dose2)
-        )
+      React.createElement("div", { className: "bento-card p-4 flex flex-col justify-between gap-2" },
+        React.createElement("div", { className: "flex items-center justify-between" },
+          React.createElement("div", { className: "text-xs text-slate-500 font-semibold" }, "\u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u062B\u0627\u0646\u064A\u0629"),
+          React.createElement("div", { className: "w-8 h-8 rounded-xl bg-[#0284C7]/10 text-[#0284C7] flex items-center justify-center" }, React.createElement("i", { className: "fas fa-vial text-sm" }))
+        ),
+        React.createElement("div", { className: "text-2xl font-bold text-[#0284C7] tabular-nums-metric" }, stats.dose2)
       ),
-      React.createElement("div", { className: "bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4" },
-        React.createElement("div", { className: "bg-amber-50 text-amber-600 p-3 rounded-xl" }, React.createElement("i", { className: "fas fa-shield-virus text-lg" })),
-        React.createElement("div", { className: "text-right" },
-          React.createElement("div", { className: "text-xs text-slate-400 font-bold" }, "\u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u062B\u0627\u0644\u062B\u0629"),
-          React.createElement("div", { className: "text-xl font-black text-amber-600" }, stats.dose3)
-        )
+      React.createElement("div", { className: "bento-card p-4 flex flex-col justify-between gap-2" },
+        React.createElement("div", { className: "flex items-center justify-between" },
+          React.createElement("div", { className: "text-xs text-slate-500 font-semibold" }, "\u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u062B\u0627\u0644\u062B\u0629"),
+          React.createElement("div", { className: "w-8 h-8 rounded-xl badge-compliant flex items-center justify-center" }, React.createElement("i", { className: "fas fa-shield-virus text-sm" }))
+        ),
+        React.createElement("div", { className: "text-2xl font-bold text-[#10B981] tabular-nums-metric" }, stats.dose3)
       )
     ),
 
-    React.createElement("div", { className: "grid grid-cols-1 md:grid-cols-4 gap-4 no-print bg-slate-100/60 p-4 rounded-2xl border border-slate-200/50" },
+    React.createElement("div", { className: "bento-card grid grid-cols-1 md:grid-cols-4 gap-3 md:gap-4 no-print p-4" },
       React.createElement("div", { className: "relative" },
-        React.createElement("i", { className: "fas fa-search absolute right-4 top-1/2 -translate-y-1/2 text-slate-400" }),
+        React.createElement("i", { className: "fas fa-search absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm" }),
         React.createElement("input", {
           type: "text",
           value: searchQuery,
           onChange: function onChange(e) { return setSearchQuery(e.target.value); },
           placeholder: "\u0628\u062D\u062B \u0628\u0627\u0644\u0627\u0633\u0645 \u0623\u0648 \u0627\u0644\u0631\u0642\u0645...",
-          className: "w-full py-3 pr-11 pl-4 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none font-semibold transition-all bg-white shadow-sm"
+          className: "clinical-pill-search w-full py-3 pr-11 pl-4 text-sm font-semibold text-slate-800 placeholder-slate-400"
         })
       ),
       React.createElement("div", { className: "relative" },
-        React.createElement("i", { className: "fas fa-filter absolute right-4 top-1/2 -translate-y-1/2 text-emerald-500" }),
+        React.createElement("i", { className: "fas fa-filter absolute right-4 top-1/2 -translate-y-1/2 text-[#0D9488] text-sm" }),
         React.createElement("select", {
           value: selectedCategory,
           onChange: function onChange(e) { return setSelectedCategory(e.target.value); },
-          className: "w-full py-3 pr-11 pl-4 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none font-bold text-slate-700 appearance-none bg-white shadow-sm cursor-pointer"
+          className: "w-full py-3 pr-11 pl-4 border border-[#E2E8F0] rounded-2xl focus:ring-2 focus:ring-[#0D9488]/20 focus:border-[#0D9488] outline-none font-semibold text-sm text-slate-700 appearance-none bg-white cursor-pointer transition-all"
         },
           React.createElement("option", { value: "" }, "\u062C\u0645\u064A\u0639 \u0627\u0644\u0641\u0626\u0627\u062A"),
           React.createElement("option", { value: "medical" }, "\u0627\u0644\u0637\u0627\u0642\u0645 \u0627\u0644\u0637\u0628\u064A"),
@@ -3138,11 +3739,11 @@ var Schedule = function Schedule(_refS) {
         )
       ),
       React.createElement("div", { className: "relative" },
-        React.createElement("i", { className: "fas fa-shield-virus absolute right-4 top-1/2 -translate-y-1/2 text-purple-500" }),
+        React.createElement("i", { className: "fas fa-shield-virus absolute right-4 top-1/2 -translate-y-1/2 text-[#0284C7] text-sm" }),
         React.createElement("select", {
           value: doseFilter,
           onChange: function onChange(e) { return setDoseFilter(e.target.value); },
-          className: "w-full py-3 pr-11 pl-4 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none font-bold text-slate-700 appearance-none bg-white shadow-sm cursor-pointer"
+          className: "w-full py-3 pr-11 pl-4 border border-[#E2E8F0] rounded-2xl focus:ring-2 focus:ring-[#0D9488]/20 focus:border-[#0D9488] outline-none font-semibold text-sm text-slate-700 appearance-none bg-white cursor-pointer transition-all"
         },
           React.createElement("option", { value: "all" }, "\u062C\u0645\u064A\u0639 \u0627\u0644\u062C\u0631\u0639\u0627\u062A \u0627\u0644\u0645\u0633\u062E\u0642\u0629"),
           React.createElement("option", { value: "dose1" }, "\u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u0623\u0648\u0644\u0649 \u0641\u0642\u0637"),
@@ -3151,11 +3752,11 @@ var Schedule = function Schedule(_refS) {
         )
       ),
       React.createElement("div", { className: "relative" },
-        React.createElement("i", { className: "fas fa-exclamation-circle absolute right-4 top-1/2 -translate-y-1/2 text-rose-500" }),
+        React.createElement("i", { className: "fas fa-exclamation-circle absolute right-4 top-1/2 -translate-y-1/2 text-[#EF4444] text-sm" }),
         React.createElement("select", {
           value: statusFilter,
           onChange: function onChange(e) { return setStatusFilter(e.target.value); },
-          className: "w-full py-3 pr-11 pl-4 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none font-bold text-slate-700 appearance-none bg-white shadow-sm cursor-pointer"
+          className: "w-full py-3 pr-11 pl-4 border border-[#E2E8F0] rounded-2xl focus:ring-2 focus:ring-[#0D9488]/20 focus:border-[#0D9488] outline-none font-semibold text-sm text-slate-700 appearance-none bg-white cursor-pointer transition-all"
         },
           React.createElement("option", { value: "all" }, "\u062C\u0645\u064A\u0639 \u0627\u0644\u062D\u0627\u0644\u0627\u062A"),
           React.createElement("option", { value: "due" }, "\u0645\u0633\u062A\u062D\u0642\u0629 \u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631"),
@@ -3179,26 +3780,26 @@ var Schedule = function Schedule(_refS) {
       )
     ),
 
-    React.createElement("div", { className: "bg-white rounded-3xl border border-slate-150 shadow-xl overflow-hidden" },
+    React.createElement("div", { className: "bento-card overflow-hidden" },
       React.createElement("div", { className: "overflow-x-auto" },
         React.createElement("table", { className: "w-full text-right border-collapse" },
-          React.createElement("thead", { className: "bg-slate-50 border-b border-slate-200" },
+          React.createElement("thead", { className: "bg-[#F8FAFC] border-b border-[#E2E8F0]" },
             React.createElement("tr", null,
-              React.createElement("th", { className: "p-4 text-sm font-black text-slate-700 text-right w-[20%]" }, "\u0627\u0644\u0627\u0633\u0645"),
-              React.createElement("th", { className: "p-4 text-sm font-black text-slate-700 text-center w-[12%]" }, "\u0627\u0644\u0631\u0642\u0645 \u0627\u0644\u062A\u0639\u0631\u064A\u0641\u064A"),
-              React.createElement("th", { className: "p-4 text-sm font-black text-slate-700 text-right w-[15%]" }, "\u0627\u0644\u0641\u0626\u0629"),
-              React.createElement("th", { className: "p-4 text-sm font-black text-slate-700 text-center w-[12%]" }, "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u0623\u0648\u0644\u0649"),
-              React.createElement("th", { className: "p-4 text-sm font-black text-slate-700 text-center w-[12%]" }, "\u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u0645\u0633\u062A\u062D\u0642\u0629"),
-              React.createElement("th", { className: "p-4 text-sm font-black text-slate-700 text-center w-[12%]" }, "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0627\u0633\u062A\u062D\u0627\u0642"),
-              React.createElement("th", { className: "p-4 text-sm font-black text-slate-700 text-center w-[10%]" }, "\u0627\u0644\u062D\u0627\u0644\u0629"),
-              React.createElement("th", { className: "p-4 text-sm font-black text-slate-700 text-center w-[12%] no-print" }, "\u0625\u062C\u0631\u0627\u0621")
+              React.createElement("th", { className: "p-4 text-sm font-bold text-slate-700 text-right w-[20%]" }, "\u0627\u0644\u0627\u0633\u0645"),
+              React.createElement("th", { className: "p-4 text-sm font-bold text-slate-700 text-center w-[12%]" }, "\u0627\u0644\u0631\u0642\u0645 \u0627\u0644\u062A\u0639\u0631\u064A\u0641\u064A"),
+              React.createElement("th", { className: "p-4 text-sm font-bold text-slate-700 text-right w-[15%]" }, "\u0627\u0644\u0641\u0626\u0629"),
+              React.createElement("th", { className: "p-4 text-sm font-bold text-slate-700 text-center w-[12%]" }, "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u0623\u0648\u0644\u0649"),
+              React.createElement("th", { className: "p-4 text-sm font-bold text-slate-700 text-center w-[12%]" }, "\u0627\u0644\u062C\u0631\u0639\u0629 \u0627\u0644\u0645\u0633\u062A\u062D\u0642\u0629"),
+              React.createElement("th", { className: "p-4 text-sm font-bold text-slate-700 text-center w-[12%]" }, "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0627\u0633\u062A\u062D\u0627\u0642"),
+              React.createElement("th", { className: "p-4 text-sm font-bold text-slate-700 text-center w-[10%]" }, "\u0627\u0644\u062D\u0627\u0644\u0629"),
+              React.createElement("th", { className: "p-4 text-sm font-bold text-slate-700 text-center w-[12%] no-print" }, "\u0625\u062C\u0631\u0627\u0621")
             )
           ),
-          React.createElement("tbody", { className: "divide-y divide-slate-100" },
+          React.createElement("tbody", { className: "divide-y divide-[#E2E8F0]" },
             scheduleItems.length === 0 ? React.createElement("tr", null,
               React.createElement("td", { colSpan: 8, className: "p-12 text-center text-slate-400 font-bold" },
                 React.createElement("div", { className: "flex flex-col items-center gap-3" },
-                  React.createElement("i", { className: "fas fa-calendar-check text-4xl text-slate-300" }),
+                  React.createElement("i", { className: "fas fa-calendar-check text-4xl text-[#0D9488]/40" }),
                   React.createElement("p", null, "\u0644\u0627 \u062A\u0648\u062C\u062F \u0645\u0648\u0627\u0639\u064A\u062F \u062A\u0637\u0639\u064A\u0645\u0627\u062A \u0645\u0633\u062A\u062D\u0642\u0629")
                 )
               )
@@ -3206,35 +3807,35 @@ var Schedule = function Schedule(_refS) {
               var emp = item.employee;
               var isOverdue = item.isOverdue;
 
-              return React.createElement("tr", { key: emp.nationalId + '-' + item.doseType, className: "hover:bg-slate-50/50 transition-colors" },
+              return React.createElement("tr", { key: emp.nationalId + '-' + item.doseType, className: "hover:bg-[#F8FAFC] transition-colors" },
                 React.createElement("td", { className: "p-4" },
                   React.createElement("div", { className: "font-bold text-slate-800 text-sm" }, emp.name),
-                  emp.phone && React.createElement("div", { className: "text-slate-400 text-xs mt-1 font-mono no-print" }, React.createElement("i", { className: "fas fa-phone-alt ml-1 text-[10px]" }), emp.phone)
+                  emp.phone && React.createElement("div", { className: "text-slate-400 text-xs mt-1 tabular-nums-metric no-print" }, React.createElement("i", { className: "fas fa-phone-alt ml-1 text-[10px]" }), emp.phone)
                 ),
-                React.createElement("td", { className: "p-4 text-center font-mono text-slate-600 text-sm font-bold" }, emp.nationalId),
-                React.createElement("td", { className: "p-4 text-right font-medium text-slate-600 text-sm" }, emp.category),
-                React.createElement("td", { className: "p-4 text-center font-mono text-slate-600 text-sm" }, formatDate(emp.dose1)),
+                React.createElement("td", { className: "p-4 text-center tabular-nums-metric text-slate-600 text-sm font-semibold" }, emp.nationalId),
+                React.createElement("td", { className: "p-4 text-right font-normal text-slate-600 text-sm" }, emp.category),
+                React.createElement("td", { className: "p-4 text-center tabular-nums-metric text-slate-600 text-sm" }, formatDate(emp.dose1)),
                 React.createElement("td", { className: "p-4 text-center" },
-                  React.createElement("span", { className: "inline-block bg-slate-100 text-slate-700 font-bold text-xs px-2.5 py-1 rounded-lg border border-slate-200" },
+                  React.createElement("span", { className: "inline-block bg-[#F1F5F9] text-slate-700 font-bold text-xs px-3 py-1 rounded-full border border-[#E2E8F0]" },
                     item.doseLabel
                   )
                 ),
-                React.createElement("td", { className: "p-4 text-center font-mono font-bold text-sm " + (isOverdue ? 'text-rose-600' : 'text-slate-600') },
+                React.createElement("td", { className: "p-4 text-center tabular-nums-metric font-bold text-sm " + (isOverdue ? 'text-[#EF4444]' : 'text-slate-600') },
                   formatDate(item.dueDateStr)
                 ),
                 React.createElement("td", { className: "p-4 text-center" },
-                  isOverdue ? React.createElement("span", { className: "inline-flex items-center gap-1 bg-rose-50 text-rose-700 px-2.5 py-1 rounded-full text-xs font-bold border border-rose-100" },
+                  isOverdue ? React.createElement("span", { className: "inline-flex items-center gap-1.5 badge-critical px-3 py-1 rounded-full text-xs font-bold" },
                     React.createElement("i", { className: "fas fa-exclamation-triangle" }), "\u0645\u062A\u0623\u062E\u0631"
-                  ) : React.createElement("span", { className: "inline-flex items-center gap-1 bg-amber-50 text-amber-700 px-2.5 py-1 rounded-full text-xs font-bold border border-amber-100" },
+                  ) : React.createElement("span", { className: "inline-flex items-center gap-1.5 badge-warning px-3 py-1 rounded-full text-xs font-bold" },
                     React.createElement("i", { className: "fas fa-clock" }), "\u0645\u0633\u062A\u062D\u0642"
                   )
                 ),
                 React.createElement("td", { className: "p-4 text-center no-print" },
                   React.createElement("button", {
                     onClick: function onClick() { return handleRecordDose(item); },
-                    className: "bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3 py-1.5 rounded-xl transition-all shadow-sm flex items-center justify-center gap-1 mx-auto cursor-pointer"
+                    className: "action-icon-btn bg-[#0D9488] hover:bg-[#0F766E] text-white font-bold text-xs px-3.5 py-2 rounded-xl transition-colors shadow-sm flex items-center justify-center gap-1.5 mx-auto cursor-pointer"
                   },
-                    React.createElement("i", { className: "fas fa-plus-circle" }), "\u062A\u0633\u062C\u064A\u0644"
+                    React.createElement("i", { className: "fas fa-plus-circle action-icon" }), "\u062A\u0633\u062C\u064A\u0644"
                   )
                 )
               );
@@ -3281,20 +3882,22 @@ var ErrorBoundary = /*#__PURE__*/function (_React$Component) {
       if (this.state.hasError) {
         var _this$state$error;
         return /*#__PURE__*/React.createElement("div", {
-          className: "min-h-screen bg-rose-50 flex flex-col items-center justify-center p-8 text-center"
+          className: "min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-8 text-center"
         }, /*#__PURE__*/React.createElement("div", {
-          className: "bg-white p-6 rounded-2xl shadow-xl max-w-lg border border-rose-100"
+          className: "bento-card p-6 max-w-lg w-full"
+        }, /*#__PURE__*/React.createElement("div", {
+          className: "w-14 h-14 rounded-2xl bg-[#FEE2E2] text-[#EF4444] flex items-center justify-center mx-auto mb-4"
         }, /*#__PURE__*/React.createElement("i", {
-          className: "fas fa-exclamation-triangle text-4xl text-rose-500 mb-4"
-        }), /*#__PURE__*/React.createElement("h2", {
+          className: "fas fa-exclamation-triangle text-2xl"
+        })), /*#__PURE__*/React.createElement("h2", {
           className: "text-xl font-bold text-slate-800 mb-2"
         }, "\u0639\u0630\u0631\u0627\u064B\u060C \u062D\u062F\u062B \u062E\u0637\u0623 \u063A\u064A\u0631 \u0645\u062A\u0648\u0642\u0639"), /*#__PURE__*/React.createElement("p", {
-          className: "text-slate-600 font-semibold mb-4 text-sm"
+          className: "text-slate-600 font-semibold mb-5 text-sm break-words"
         }, (_this$state$error = this.state.error) === null || _this$state$error === void 0 ? void 0 : _this$state$error.toString()), /*#__PURE__*/React.createElement("button", {
           onClick: function onClick() {
             return window.location.reload();
           },
-          className: "bg-rose-600 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-rose-700 transition-colors"
+          className: "bg-[#0D9488] text-white px-6 py-2.5 rounded-xl font-bold hover:bg-[#0F766E] transition-colors shadow-sm"
         }, /*#__PURE__*/React.createElement("i", {
           className: "fas fa-sync-alt ml-2"
         }), " \u0625\u0639\u0627\u062F\u0629 \u062A\u062D\u0645\u064A\u0644 \u0627\u0644\u0635\u0641\u062D\u0629")));
