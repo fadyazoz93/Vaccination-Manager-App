@@ -21,6 +21,7 @@ class MemoryCacheManager {
   private allEmployeesCache: CachedItem<any[]> | null = null;
   private employeeMap = new Map<string, CachedItem<any>>();
   private settingsMap = new Map<string, CachedItem<string>>();
+  private needlesticksCache: CachedItem<any[]> | null = null;
 
   // --- All Employees Cache ---
   getAllEmployees(): any[] | null {
@@ -107,6 +108,41 @@ class MemoryCacheManager {
         e => !idSet.has(String(e.nationalId))
       );
     }
+  }
+
+  // --- Needlestick Incidents Cache ---
+  getNeedlesticks(): any[] | null {
+    if (this.needlesticksCache && Date.now() < this.needlesticksCache.expiresAt) {
+      return this.needlesticksCache.data;
+    }
+    return null;
+  }
+
+  setNeedlesticks(items: any[], ttlMs: number = DEFAULT_TTL_MS): void {
+    this.needlesticksCache = {
+      data: items,
+      expiresAt: Date.now() + ttlMs,
+    };
+  }
+
+  mutateNeedlestick(item: any, ttlMs: number = DEFAULT_TTL_MS): void {
+    if (!this.needlesticksCache) return;
+    const list = this.needlesticksCache.data;
+    const idx = list.findIndex(i => Number(i.id) === Number(item.id));
+    if (idx >= 0) {
+      list[idx] = { ...list[idx], ...item };
+    } else {
+      list.unshift(item);
+    }
+    list.sort((a, b) => String(b.incidentDate || "").localeCompare(String(a.incidentDate || "")) || Number(b.id) - Number(a.id));
+    this.needlesticksCache.expiresAt = Math.max(this.needlesticksCache.expiresAt, Date.now() + ttlMs);
+  }
+
+  removeNeedlestick(id: number): void {
+    if (!this.needlesticksCache) return;
+    this.needlesticksCache.data = this.needlesticksCache.data.filter(
+      i => Number(i.id) !== Number(id)
+    );
   }
 
   // --- Settings Cache ---

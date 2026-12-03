@@ -37,6 +37,26 @@ export async function createTables() {
       value TEXT
     );
   `);
+
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS needlestick_incidents (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      injured_name TEXT NOT NULL,
+      national_id TEXT NOT NULL,
+      incident_date TEXT NOT NULL,
+      has_report INTEGER NOT NULL DEFAULT 0,
+      has_virus1 INTEGER NOT NULL DEFAULT 0,
+      has_virus2 INTEGER NOT NULL DEFAULT 0,
+      has_virus3 INTEGER NOT NULL DEFAULT 0,
+      notes TEXT DEFAULT '',
+      created_at TEXT NOT NULL
+    );
+  `);
+
+  // Mandatory Indexing for needlestick_incidents
+  await db.execute(`CREATE INDEX IF NOT EXISTS idx_ns_date ON needlestick_incidents(incident_date);`);
+  await db.execute(`CREATE INDEX IF NOT EXISTS idx_ns_national_id ON needlestick_incidents(national_id);`);
+  await db.execute(`CREATE INDEX IF NOT EXISTS idx_ns_name ON needlestick_incidents(injured_name);`);
 }
 
 export async function createInfectionTable() {

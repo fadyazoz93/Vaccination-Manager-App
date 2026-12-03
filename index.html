@@ -512,6 +512,10 @@ var Layout = function Layout(_ref) {
     icon: 'fa-calendar-alt',
     label: 'مواعيد التطعيمات'
   }, {
+    id: 'needlestick',
+    icon: 'fa-shield-virus',
+    label: 'إحصائية الوخز'
+  }, {
     id: 'sync_settings',
     icon: 'fa-rotate',
     label: 'المزامنة والإعدادات'
@@ -1637,6 +1641,11 @@ var Vaccinations = function Vaccinations(_ref2) {
 var clientAppCache = {
   employees: null,
   timestamp: 0,
+  needlesticks: null,
+  needlesticksTimestamp: 0,
+  exposedCategories: null,
+  exposedCategoriesConfigured: false,
+  exposedCategoriesTimestamp: 0,
   ttl: 5 * 60 * 1000 // 5 minutes client cache
 };
 
@@ -2112,7 +2121,170 @@ var App = function App() {
         return _deleteMultipleEmployees.apply(this, arguments);
       }
       return deleteMultipleEmployees;
-    }()
+    }(),
+    loadNeedlesticks: function loadNeedlesticks(forceRefresh) {
+      if (!forceRefresh && clientAppCache.needlesticks && (Date.now() - clientAppCache.needlesticksTimestamp < clientAppCache.ttl)) {
+        return Promise.resolve(clientAppCache.needlesticks);
+      }
+      setIsLoading(true);
+      return fetch("".concat(GOOGLE_SCRIPT_URL, "?action=getNeedlesticks").concat(forceRefresh ? '&forceRefresh=true' : ''))
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          setIsLoading(false);
+          if (data && data.status === 'success') {
+            clientAppCache.needlesticks = data.incidents || [];
+            clientAppCache.needlesticksTimestamp = Date.now();
+            return clientAppCache.needlesticks;
+          }
+          Swal.fire('خطأ', (data && data.message) || 'فشل تحميل حالات الوخز', 'error');
+          return [];
+        })
+        .catch(function (err) {
+          setIsLoading(false);
+          console.error("Load Needlesticks Error:", err);
+          Swal.fire('خطأ', 'فشل الاتصال بالخادم لتحميل حالات الوخز', 'error');
+          return [];
+        });
+    },
+    saveNeedlestick: function saveNeedlestick(payload) {
+      setIsLoading(true);
+      return fetch(GOOGLE_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.assign({ action: 'saveNeedlestick' }, payload))
+      })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          setIsLoading(false);
+          if (data && data.status === 'success' && data.incident) {
+            var saved = data.incident;
+            if (Array.isArray(clientAppCache.needlesticks)) {
+              var idx = clientAppCache.needlesticks.findIndex(function (i) { return Number(i.id) === Number(saved.id); });
+              if (idx >= 0) {
+                clientAppCache.needlesticks[idx] = saved;
+              } else {
+                clientAppCache.needlesticks.unshift(saved);
+              }
+              clientAppCache.needlesticks.sort(function (a, b) {
+                return String(b.incidentDate || '').localeCompare(String(a.incidentDate || '')) || Number(b.id) - Number(a.id);
+              });
+            } else {
+              clientAppCache.needlesticks = [saved];
+              clientAppCache.needlesticksTimestamp = Date.now();
+            }
+            Swal.fire({
+              icon: 'success',
+              title: 'تم الحفظ',
+              text: data.message || 'تم حفظ حالة الوخز بنجاح',
+              timer: 1500,
+              showConfirmButton: false
+            });
+            return saved;
+          }
+          Swal.fire('تنبيه', (data && data.message) || 'فشل حفظ حالة الوخز', 'error');
+          return null;
+        })
+        .catch(function (err) {
+          setIsLoading(false);
+          console.error("Save Needlestick Error:", err);
+          Swal.fire('خطأ', 'فشل الاتصال بالخادم أثناء حفظ حالة الوخز', 'error');
+          return null;
+        });
+    },
+    deleteNeedlestick: function deleteNeedlestick(id) {
+      setIsLoading(true);
+      return fetch(GOOGLE_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'deleteNeedlestick', id: id })
+      })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          setIsLoading(false);
+          if (data && data.status === 'success') {
+            if (Array.isArray(clientAppCache.needlesticks)) {
+              clientAppCache.needlesticks = clientAppCache.needlesticks.filter(function (i) {
+                return Number(i.id) !== Number(id);
+              });
+            }
+            Swal.fire({
+              icon: 'success',
+              title: 'تم الحذف',
+              text: 'تم حذف حالة الوخز بنجاح',
+              timer: 1500,
+              showConfirmButton: false
+            });
+            return true;
+          }
+          Swal.fire('خطأ', (data && data.message) || 'فشل حذف حالة الوخز', 'error');
+          return false;
+        })
+        .catch(function (err) {
+          setIsLoading(false);
+          console.error("Delete Needlestick Error:", err);
+          Swal.fire('خطأ', 'فشل الاتصال بالخادم أثناء الحذف', 'error');
+          return false;
+        });
+    },
+    loadExposedCategories: function loadExposedCategories(forceRefresh) {
+      if (!forceRefresh && clientAppCache.exposedCategories !== null && (Date.now() - clientAppCache.exposedCategoriesTimestamp < clientAppCache.ttl)) {
+        return Promise.resolve({
+          categories: clientAppCache.exposedCategories,
+          configured: clientAppCache.exposedCategoriesConfigured
+        });
+      }
+      return fetch("".concat(GOOGLE_SCRIPT_URL, "?action=getExposedCategories").concat(forceRefresh ? '&forceRefresh=true' : ''))
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          if (data && data.status === 'success') {
+            clientAppCache.exposedCategories = Array.isArray(data.categories) ? data.categories : [];
+            clientAppCache.exposedCategoriesConfigured = !!data.configured;
+            clientAppCache.exposedCategoriesTimestamp = Date.now();
+            return {
+              categories: clientAppCache.exposedCategories,
+              configured: clientAppCache.exposedCategoriesConfigured
+            };
+          }
+          return { categories: [], configured: false };
+        })
+        .catch(function (err) {
+          console.error("Load Exposed Categories Error:", err);
+          return { categories: [], configured: false };
+        });
+    },
+    saveExposedCategories: function saveExposedCategories(categoriesList) {
+      setIsLoading(true);
+      return fetch(GOOGLE_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'saveExposedCategories', categories: categoriesList })
+      })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          setIsLoading(false);
+          if (data && data.status === 'success') {
+            clientAppCache.exposedCategories = Array.isArray(data.categories) ? data.categories : categoriesList;
+            clientAppCache.exposedCategoriesConfigured = true;
+            clientAppCache.exposedCategoriesTimestamp = Date.now();
+            Swal.fire({
+              icon: 'success',
+              title: 'تم الحفظ',
+              text: 'تم حفظ الفئات المعرضة للوخز بنجاح',
+              timer: 1600,
+              showConfirmButton: false
+            });
+            return true;
+          }
+          Swal.fire('خطأ', (data && data.message) || 'فشل حفظ الفئات المعرضة للوخز', 'error');
+          return false;
+        })
+        .catch(function (err) {
+          setIsLoading(false);
+          console.error("Save Exposed Categories Error:", err);
+          Swal.fire('خطأ', 'فشل الاتصال بالخادم أثناء حفظ الإعدادات', 'error');
+          return false;
+        });
+    }
   };
   return /*#__PURE__*/React.createElement(Layout, {
     currentTab: currentTab,
@@ -2126,6 +2298,11 @@ var App = function App() {
     api: api
   }), currentTab === 'schedule' && /*#__PURE__*/React.createElement(Schedule, {
     api: api
+  }), currentTab === 'needlestick' && /*#__PURE__*/React.createElement(NeedlestickStats, {
+    api: api,
+    onOpenSettings: function onOpenSettings() {
+      return setCurrentTab('sync_settings');
+    }
   }), currentTab === 'sync_settings' && /*#__PURE__*/React.createElement(SyncSettings, {
     api: api
   }));
@@ -2134,9 +2311,72 @@ var App = function App() {
 // ==========================================
 // مكون إعدادات المزامنة مع Google Sheets (SyncSettings Component)
 // ==========================================
-var SyncSettings = function SyncSettings() {
+var SyncSettings = function SyncSettings(_refSync) {
+  var api = _refSync && _refSync.api;
   const [employeesText, setEmployeesText] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [savedCategories, setSavedCategories] = useState([]);
+  const [categoryCounts, setCategoryCounts] = useState({});
+  const [selectedExposed, setSelectedExposed] = useState([]);
+  const [loadingExposed, setLoadingExposed] = useState(true);
+  const [savingExposed, setSavingExposed] = useState(false);
+
+  const loadExposedData = function (forceEmpRefresh) {
+    if (!api) {
+      setLoadingExposed(false);
+      return;
+    }
+    setLoadingExposed(true);
+    Promise.all([
+      api.loadEmployees(!!forceEmpRefresh),
+      api.loadExposedCategories(false)
+    ]).then(function (results) {
+      var emps = Array.isArray(results[0]) ? results[0] : [];
+      var exposedRes = results[1] || { categories: [], configured: false };
+      var counts = {};
+      emps.forEach(function (emp) {
+        var cat = String(emp.category || '').trim();
+        if (!cat) return;
+        counts[cat] = (counts[cat] || 0) + 1;
+      });
+      var uniqueCats = Object.keys(counts).sort(function (a, b) {
+        return (counts[b] || 0) - (counts[a] || 0) || a.localeCompare(b, 'ar');
+      });
+      setCategoryCounts(counts);
+      setSavedCategories(uniqueCats);
+      setSelectedExposed(Array.isArray(exposedRes.categories) ? exposedRes.categories : []);
+      setLoadingExposed(false);
+    }).catch(function () {
+      setLoadingExposed(false);
+    });
+  };
+
+  useEffect(function () {
+    loadExposedData(false);
+  }, []);
+
+  const toggleExposedCategory = function (cat) {
+    setSelectedExposed(function (prev) {
+      if (prev.includes(cat)) {
+        return prev.filter(function (c) { return c !== cat; });
+      }
+      return prev.concat([cat]);
+    });
+  };
+
+  const handleSaveExposedCategories = function () {
+    if (!api) return;
+    setSavingExposed(true);
+    api.saveExposedCategories(selectedExposed).then(function () {
+      setSavingExposed(false);
+    }).catch(function () {
+      setSavingExposed(false);
+    });
+  };
+
+  const totalExposedStaff = selectedExposed.reduce(function (sum, cat) {
+    return sum + (categoryCounts[cat] || 0);
+  }, 0);
 
   // Parsed Employees
   const parsedEmployees = [];
@@ -2398,6 +2638,8 @@ var SyncSettings = function SyncSettings() {
               confirmButtonColor: '#059669'
             });
             setEmployeesText('');
+            clientAppCache.employees = null;
+            loadExposedData(true);
           } else {
             Swal.fire('خطأ', data.message || 'فشل الاستيراد', 'error');
           }
@@ -2413,6 +2655,86 @@ var SyncSettings = function SyncSettings() {
 
   return React.createElement("div", { className: "space-y-4 md:space-y-5 animate-fadeIn text-right", dir: "rtl" },
     isSaving && React.createElement(MedicalLoadingOverlay, { message: "جاري استيراد وحفظ بيانات الموظفين..." }),
+
+    // --- بطاقة إعدادات الفئات المعرضة للوخز ---
+    React.createElement("div", { className: "bento-card overflow-hidden p-5 md:p-6" },
+      React.createElement("div", { className: "flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5" },
+        React.createElement("div", { className: "flex items-center gap-3.5" },
+          React.createElement("div", { className: "w-11 h-11 rounded-xl bg-[#0D9488]/10 text-[#0D9488] flex items-center justify-center flex-shrink-0" },
+            React.createElement("i", { className: "fas fa-shield-virus text-xl" })
+          ),
+          React.createElement("div", null,
+            React.createElement("h2", { className: "font-bold text-lg md:text-xl text-slate-800" }, "الفئات المعرضة للوخز"),
+            React.createElement("p", { className: "text-slate-400 text-xs font-semibold mt-0.5" }, "اختر الفئات الوظيفية المحفوظة المعرضة لمخاطر الوخز لحساب نسب الإحصائية الشهرية والسنوية بدقة")
+          )
+        ),
+        savedCategories.length > 0 && React.createElement("div", { className: "flex items-center gap-2 flex-wrap" },
+          React.createElement("button", {
+            type: "button",
+            onClick: function () { setSelectedExposed(savedCategories.slice()); },
+            className: "px-3.5 py-2 rounded-xl text-xs font-bold text-[#0D9488] bg-[#0D9488]/10 hover:bg-[#0D9488]/15 transition-colors whitespace-nowrap"
+          }, "تحديد الكل"),
+          React.createElement("button", {
+            type: "button",
+            onClick: function () { setSelectedExposed([]); },
+            className: "px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors whitespace-nowrap"
+          }, "إلغاء التحديد")
+        )
+      ),
+
+      loadingExposed ? React.createElement("div", { className: "py-8 text-center text-slate-400 text-sm font-semibold" }, "جاري تحميل الفئات المحفوظة...") :
+      savedCategories.length === 0 ? React.createElement("div", { className: "bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-6 text-center space-y-2" },
+        React.createElement("i", { className: "fas fa-folder-open text-2xl text-slate-300" }),
+        React.createElement("p", { className: "text-sm font-bold text-slate-600" }, "لا توجد فئات وظيفية محفوظة حتى الآن"),
+        React.createElement("p", { className: "text-xs text-slate-400 font-semibold" }, "قم بإضافة الموظفين أو استيرادهم من الجدول أدناه لتظهر الفئات هنا تلقائياً.")
+      ) : React.createElement("div", { className: "space-y-4" },
+        React.createElement("div", { className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3" },
+          savedCategories.map(function (cat) {
+            var isChecked = selectedExposed.includes(cat);
+            var count = categoryCounts[cat] || 0;
+            return React.createElement("label", {
+              key: cat,
+              className: "flex items-center justify-between gap-3 p-3.5 rounded-2xl border cursor-pointer transition-all select-none " + (isChecked ? "bg-[#0D9488]/[0.06] border-[#0D9488]/40 shadow-sm" : "bg-[#F8FAFC] border-[#E2E8F0] hover:border-slate-300 hover:bg-white")
+            },
+              React.createElement("div", { className: "flex items-center gap-3 min-w-0" },
+                React.createElement("input", {
+                  type: "checkbox",
+                  checked: isChecked,
+                  onChange: function () { toggleExposedCategory(cat); },
+                  className: "w-4 h-4 rounded accent-[#0D9488] cursor-pointer flex-shrink-0"
+                }),
+                React.createElement("span", { className: "font-bold text-sm truncate " + (isChecked ? "text-[#0F766E]" : "text-slate-700") }, cat)
+              ),
+              React.createElement("span", { className: "text-xs font-bold tabular-nums-metric flex-shrink-0 " + (isChecked ? "text-[#0D9488]" : "text-slate-500") }, count + " عامل")
+            );
+          })
+        ),
+
+        React.createElement("div", { className: "flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[#E2E8F0]" },
+          React.createElement("div", { className: "flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-semibold text-slate-600" },
+            React.createElement("span", null,
+              "الفئات المحددة: ",
+              React.createElement("strong", { className: "text-slate-800 font-bold tabular-nums-metric" }, selectedExposed.length + " / " + savedCategories.length)
+            ),
+            React.createElement("span", { className: "text-slate-300" }, "·"),
+            React.createElement("span", null,
+              "إجمالي المعرضين للوخز: ",
+              React.createElement("strong", { className: "text-[#0D9488] font-bold tabular-nums-metric" }, totalExposedStaff + " عامل")
+            )
+          ),
+          React.createElement("button", {
+            type: "button",
+            onClick: handleSaveExposedCategories,
+            disabled: savingExposed,
+            className: "action-icon-btn bg-[#0D9488] hover:bg-[#0F766E] disabled:opacity-50 text-white px-6 py-2.5 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm whitespace-nowrap"
+          },
+            React.createElement("i", { className: "fas fa-check-circle action-icon" }),
+            savingExposed ? "جاري الحفظ..." : "حفظ الفئات المعرضة للوخز"
+          )
+        )
+      )
+    ),
+
     React.createElement("div", { className: "bento-card overflow-hidden p-5 md:p-6" },
       React.createElement("div", { className: "flex items-center gap-3.5 mb-5" },
         React.createElement("div", { className: "w-11 h-11 rounded-xl bg-[#0D9488]/10 text-[#0D9488] flex items-center justify-center flex-shrink-0" },
@@ -3852,6 +4174,1037 @@ var Schedule = function Schedule(_refS) {
       React.createElement("div", { className: "font-bold text-base text-right w-1/3" }, "أعده الإحصائي"),
       React.createElement("div", { className: "font-bold text-base text-center w-1/3" }, "مسؤول مكافحة العدوى"),
       React.createElement("div", { className: "font-bold text-base text-left w-1/3" }, "يعتمد مدير المستشفى")
+    )
+  );
+};
+
+// ==========================================
+// مكون إحصائية الوخز (NeedlestickStats Component)
+// ==========================================
+var ARABIC_MONTHS = [
+  { value: '01', label: 'يناير' },
+  { value: '02', label: 'فبراير' },
+  { value: '03', label: 'مارس' },
+  { value: '04', label: 'أبريل' },
+  { value: '05', label: 'مايو' },
+  { value: '06', label: 'يونيو' },
+  { value: '07', label: 'يوليو' },
+  { value: '08', label: 'أغسطس' },
+  { value: '09', label: 'سبتمبر' },
+  { value: '10', label: 'أكتوبر' },
+  { value: '11', label: 'نوفمبر' },
+  { value: '12', label: 'ديسمبر' }
+];
+
+var NEEDLESTICK_ATTACHMENTS = [
+  { key: 'hasReport', label: 'محضر الوخز', shortLabel: 'محضر الوخز', icon: 'fa-file-medical' },
+  { key: 'hasVirus1', label: 'تحليل الفيروسات الأول', shortLabel: 'فيروسات 1', icon: 'fa-vial' },
+  { key: 'hasVirus2', label: 'تحليل الفيروسات الثاني', shortLabel: 'فيروسات 2', icon: 'fa-vial' },
+  { key: 'hasVirus3', label: 'تحليل الفيروسات الثالث', shortLabel: 'فيروسات 3', icon: 'fa-vial' }
+];
+
+var NeedlestickStats = function NeedlestickStats(_refNS) {
+  var api = _refNS.api;
+  var onOpenSettings = _refNS.onOpenSettings;
+  var now = new Date();
+  var currentYear = now.getFullYear();
+  var currentMonthStr = String(now.getMonth() + 1).padStart(2, '0');
+  var todayIso = now.toISOString().slice(0, 10);
+
+  var _useStateNS1 = useState([]),
+    _useStateNS1b = _slicedToArray(_useStateNS1, 2),
+    incidents = _useStateNS1b[0],
+    setIncidents = _useStateNS1b[1];
+  var _useStateNS2 = useState([]),
+    _useStateNS2b = _slicedToArray(_useStateNS2, 2),
+    employees = _useStateNS2b[0],
+    setEmployees = _useStateNS2b[1];
+  var _useStateNS3 = useState([]),
+    _useStateNS3b = _slicedToArray(_useStateNS3, 2),
+    exposedCategories = _useStateNS3b[0],
+    setExposedCategories = _useStateNS3b[1];
+  var _useStateNS4 = useState(true),
+    _useStateNS4b = _slicedToArray(_useStateNS4, 2),
+    loading = _useStateNS4b[0],
+    setLoading = _useStateNS4b[1];
+  var _useStateNS5 = useState(currentMonthStr),
+    _useStateNS5b = _slicedToArray(_useStateNS5, 2),
+    selectedMonth = _useStateNS5b[0],
+    setSelectedMonth = _useStateNS5b[1];
+  var _useStateNS6 = useState(currentYear),
+    _useStateNS6b = _slicedToArray(_useStateNS6, 2),
+    selectedYear = _useStateNS6b[0],
+    setSelectedYear = _useStateNS6b[1];
+  var _useStateNS7 = useState(''),
+    _useStateNS7b = _slicedToArray(_useStateNS7, 2),
+    searchQuery = _useStateNS7b[0],
+    setSearchQuery = _useStateNS7b[1];
+
+  // Modal state
+  var _useStateM1 = useState(false),
+    _useStateM1b = _slicedToArray(_useStateM1, 2),
+    isModalOpen = _useStateM1b[0],
+    setIsModalOpen = _useStateM1b[1];
+  var _useStateM2 = useState(null),
+    _useStateM2b = _slicedToArray(_useStateM2, 2),
+    editingId = _useStateM2b[0],
+    setEditingId = _useStateM2b[1];
+  var _useStateM3 = useState(''),
+    _useStateM3b = _slicedToArray(_useStateM3, 2),
+    formName = _useStateM3b[0],
+    setFormName = _useStateM3b[1];
+  var _useStateM4 = useState(''),
+    _useStateM4b = _slicedToArray(_useStateM4, 2),
+    formNationalId = _useStateM4b[0],
+    setFormNationalId = _useStateM4b[1];
+  var _useStateM5 = useState(todayIso),
+    _useStateM5b = _slicedToArray(_useStateM5, 2),
+    formDate = _useStateM5b[0],
+    setFormDate = _useStateM5b[1];
+  var _useStateM6 = useState(false),
+    _useStateM6b = _slicedToArray(_useStateM6, 2),
+    formHasReport = _useStateM6b[0],
+    setFormHasReport = _useStateM6b[1];
+  var _useStateM7 = useState(false),
+    _useStateM7b = _slicedToArray(_useStateM7, 2),
+    formHasVirus1 = _useStateM7b[0],
+    setFormHasVirus1 = _useStateM7b[1];
+  var _useStateM8 = useState(false),
+    _useStateM8b = _slicedToArray(_useStateM8, 2),
+    formHasVirus2 = _useStateM8b[0],
+    setFormHasVirus2 = _useStateM8b[1];
+  var _useStateM9 = useState(false),
+    _useStateM9b = _slicedToArray(_useStateM9, 2),
+    formHasVirus3 = _useStateM9b[0],
+    setFormHasVirus3 = _useStateM9b[1];
+  var _useStateM10 = useState(''),
+    _useStateM10b = _slicedToArray(_useStateM10, 2),
+    formError = _useStateM10b[0],
+    setFormError = _useStateM10b[1];
+  var _useStateM11 = useState(false),
+    _useStateM11b = _slicedToArray(_useStateM11, 2),
+    submitting = _useStateM11b[0],
+    setSubmitting = _useStateM11b[1];
+  var _useStateM12 = useState(null),
+    _useStateM12b = _slicedToArray(_useStateM12, 2),
+    activeLookupField = _useStateM12b[0],
+    setActiveLookupField = _useStateM12b[1];
+  var _useStateM13 = useState(null),
+    _useStateM13b = _slicedToArray(_useStateM13, 2),
+    matchedEmployee = _useStateM13b[0],
+    setMatchedEmployee = _useStateM13b[1];
+
+  var normalizeSearchText = function (str) {
+    return String(str || '')
+      .trim()
+      .toLowerCase()
+      .replace(/[٠-٩]/g, function (d) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); })
+      .replace(/[\u064B-\u065F\u0670]/g, '')
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .replace(/\s+/g, ' ');
+  };
+
+  var lookupSuggestions = useMemo(function () {
+    if (!activeLookupField || !employees.length) return [];
+    if (activeLookupField === 'name') {
+      var qName = normalizeSearchText(formName);
+      if (!qName) return [];
+      var tokens = qName.split(' ').filter(Boolean);
+      return employees.filter(function (emp) {
+        var normEmpName = normalizeSearchText(emp.name);
+        return tokens.every(function (t) { return normEmpName.includes(t); });
+      }).slice(0, 7);
+    }
+    if (activeLookupField === 'nid') {
+      var qNid = normalizeSearchText(formNationalId).replace(/\s+/g, '');
+      if (!qNid) return [];
+      return employees.filter(function (emp) {
+        var normEmpNid = normalizeSearchText(emp.nationalId).replace(/\s+/g, '');
+        return normEmpNid.includes(qNid);
+      }).slice(0, 7);
+    }
+    return [];
+  }, [activeLookupField, formName, formNationalId, employees]);
+
+  var selectSuggestedEmployee = function (emp) {
+    if (!emp) return;
+    setFormName(String(emp.name || ''));
+    setFormNationalId(String(emp.nationalId || ''));
+    setMatchedEmployee(emp);
+    setActiveLookupField(null);
+    setFormError('');
+  };
+
+  var getEmployeeDoseSummary = function (emp) {
+    if (!emp) return '';
+    var notes = String(emp.notes || '');
+    if (notes.includes('تلقى جميع الجرعات خارج المستشفى')) return 'مكتمل (خارج المستشفى)';
+    if (notes.includes('رافض للتطعيم')) return 'رافض للتطعيم';
+    var count = (emp.dose1 ? 1 : 0) + (emp.dose2 ? 1 : 0) + (emp.dose3 ? 1 : 0);
+    if (count === 3) return 'مكتمل التطعيم (3/3)';
+    if (count === 0) return 'لم يتلقَ التطعيم (0/3)';
+    return 'جرعات التطعيم (' + count + '/3)';
+  };
+
+  useEffect(function () {
+    setLoading(true);
+    Promise.all([
+      api.loadNeedlesticks(false),
+      api.loadEmployees(false),
+      api.loadExposedCategories(false)
+    ]).then(function (results) {
+      setIncidents(Array.isArray(results[0]) ? results[0] : []);
+      setEmployees(Array.isArray(results[1]) ? results[1] : []);
+      var expRes = results[2] || { categories: [] };
+      setExposedCategories(Array.isArray(expRes.categories) ? expRes.categories : []);
+      setLoading(false);
+    }).catch(function () {
+      setLoading(false);
+    });
+  }, []);
+
+  var availableYears = useMemo(function () {
+    var yearSet = new Set([currentYear - 1, currentYear, currentYear + 1]);
+    incidents.forEach(function (item) {
+      var yr = parseInt(String(item.incidentDate || '').slice(0, 4), 10);
+      if (!isNaN(yr) && yr >= 2000 && yr <= 2100) yearSet.add(yr);
+    });
+    return Array.from(yearSet).sort(function (a, b) { return b - a; });
+  }, [incidents, currentYear]);
+
+  var exposedCount = useMemo(function () {
+    if (!exposedCategories.length || !employees.length) return 0;
+    var expSet = new Set(exposedCategories.map(function (c) { return String(c).trim(); }));
+    return employees.filter(function (emp) {
+      return expSet.has(String(emp.category || '').trim());
+    }).length;
+  }, [employees, exposedCategories]);
+
+  var statsData = useMemo(function () {
+    var yearPrefix = String(selectedYear) + '-';
+    var yearlyList = incidents.filter(function (item) {
+      return String(item.incidentDate || '').startsWith(yearPrefix);
+    });
+
+    var monthlyCountsByMonth = ARABIC_MONTHS.map(function (m) {
+      var pref = yearPrefix + m.value;
+      return yearlyList.filter(function (item) {
+        return String(item.incidentDate || '').startsWith(pref);
+      }).length;
+    });
+
+    var activeMonthForCard = selectedMonth === 'all' ? currentMonthStr : selectedMonth;
+    var activeMonthObj = ARABIC_MONTHS.find(function (m) { return m.value === activeMonthForCard; }) || ARABIC_MONTHS[0];
+    var monthPrefix = yearPrefix + activeMonthForCard;
+    var activeMonthList = yearlyList.filter(function (item) {
+      return String(item.incidentDate || '').startsWith(monthPrefix);
+    });
+
+    var tableBaseList = selectedMonth === 'all' ? yearlyList : activeMonthList;
+    var q = searchQuery.trim().toLowerCase();
+    var filteredList = q ? tableBaseList.filter(function (item) {
+      return String(item.injuredName || '').toLowerCase().includes(q) ||
+        String(item.nationalId || '').toLowerCase().includes(q);
+    }) : tableBaseList;
+
+    var monthlyCount = activeMonthList.length;
+    var yearlyCount = yearlyList.length;
+    var monthlyPct = exposedCount > 0 ? Number(((monthlyCount / exposedCount) * 100).toFixed(2)) : 0;
+    var yearlyPct = exposedCount > 0 ? Number(((yearlyCount / exposedCount) * 100).toFixed(2)) : 0;
+
+    var completeAttachmentsCount = filteredList.filter(function (item) {
+      return item.hasReport && item.hasVirus1 && item.hasVirus2 && item.hasVirus3;
+    }).length;
+    var attachmentsPct = filteredList.length > 0 ? Math.round((completeAttachmentsCount / filteredList.length) * 100) : 100;
+
+    return {
+      yearlyList: yearlyList,
+      activeMonthList: activeMonthList,
+      filteredList: filteredList,
+      monthlyCount: monthlyCount,
+      yearlyCount: yearlyCount,
+      monthlyPct: monthlyPct,
+      yearlyPct: yearlyPct,
+      activeMonthLabel: activeMonthObj.label,
+      monthlySparkline: monthlyCountsByMonth.map(function (v) { return v; }),
+      completeAttachmentsCount: completeAttachmentsCount,
+      attachmentsPct: attachmentsPct
+    };
+  }, [incidents, selectedYear, selectedMonth, searchQuery, exposedCount, currentMonthStr]);
+
+  var openAddModal = function () {
+    setEditingId(null);
+    setFormName('');
+    setFormNationalId('');
+    var defaultDate = todayIso;
+    if (selectedMonth !== 'all') {
+      var isCurrentYM = selectedYear === currentYear && selectedMonth === currentMonthStr;
+      defaultDate = isCurrentYM ? todayIso : String(selectedYear) + '-' + selectedMonth + '-01';
+    } else if (selectedYear !== currentYear) {
+      defaultDate = String(selectedYear) + '-' + currentMonthStr + '-01';
+    }
+    setFormDate(defaultDate);
+    setFormHasReport(false);
+    setFormHasVirus1(false);
+    setFormHasVirus2(false);
+    setFormHasVirus3(false);
+    setFormError('');
+    setActiveLookupField(null);
+    setMatchedEmployee(null);
+    setIsModalOpen(true);
+  };
+
+  var openEditModal = function (item) {
+    setEditingId(item.id);
+    setFormName(item.injuredName || '');
+    setFormNationalId(item.nationalId || '');
+    setFormDate(item.incidentDate || todayIso);
+    setFormHasReport(!!item.hasReport);
+    setFormHasVirus1(!!item.hasVirus1);
+    setFormHasVirus2(!!item.hasVirus2);
+    setFormHasVirus3(!!item.hasVirus3);
+    setFormError('');
+    setActiveLookupField(null);
+    var normItemNid = normalizeSearchText(item.nationalId).replace(/\s+/g, '');
+    var foundEmp = normItemNid ? employees.find(function (e) {
+      return normalizeSearchText(e.nationalId).replace(/\s+/g, '') === normItemNid;
+    }) : null;
+    setMatchedEmployee(foundEmp || null);
+    setIsModalOpen(true);
+  };
+
+  var handleNameChange = function (val) {
+    setFormName(val);
+    setActiveLookupField('name');
+    var normVal = normalizeSearchText(val);
+    if (!normVal) {
+      setMatchedEmployee(null);
+      return;
+    }
+    var exact = employees.find(function (e) {
+      return normalizeSearchText(e.name) === normVal;
+    });
+    if (exact) {
+      setFormNationalId(String(exact.nationalId || ''));
+      setMatchedEmployee(exact);
+    } else if (matchedEmployee && normalizeSearchText(matchedEmployee.name) !== normVal) {
+      setMatchedEmployee(null);
+    }
+  };
+
+  var handleNationalIdChange = function (val) {
+    var normalizedDigits = String(val || '').replace(/[٠-٩]/g, function (d) {
+      return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+    });
+    setFormNationalId(normalizedDigits);
+    setActiveLookupField('nid');
+    var cleanVal = normalizedDigits.trim();
+    if (!cleanVal) {
+      setMatchedEmployee(null);
+      return;
+    }
+    var exact = employees.find(function (e) {
+      return normalizeSearchText(e.nationalId).replace(/\s+/g, '') === cleanVal;
+    });
+    if (exact) {
+      setFormName(String(exact.name || ''));
+      setMatchedEmployee(exact);
+      setActiveLookupField(null);
+    } else if (matchedEmployee && normalizeSearchText(matchedEmployee.nationalId).replace(/\s+/g, '') !== cleanVal) {
+      setMatchedEmployee(null);
+    }
+  };
+
+  var handleSubmitIncident = function (e) {
+    if (e && e.preventDefault) e.preventDefault();
+    var cleanName = formName.trim();
+    var cleanNid = formNationalId.trim();
+    if (!cleanName) {
+      setFormError('يرجى إدخال اسم المصاب');
+      return;
+    }
+    if (!cleanNid) {
+      setFormError('يرجى إدخال الرقم القومي للمصاب');
+      return;
+    }
+    setFormError('');
+    setSubmitting(true);
+
+    api.saveNeedlestick({
+      id: editingId || undefined,
+      injuredName: cleanName,
+      nationalId: cleanNid,
+      incidentDate: formDate || todayIso,
+      hasReport: formHasReport,
+      hasVirus1: formHasVirus1,
+      hasVirus2: formHasVirus2,
+      hasVirus3: formHasVirus3
+    }).then(function (saved) {
+      setSubmitting(false);
+      if (saved) {
+        setIncidents(function (prev) {
+          var exists = prev.some(function (i) { return Number(i.id) === Number(saved.id); });
+          var next = exists
+            ? prev.map(function (i) { return Number(i.id) === Number(saved.id) ? saved : i; })
+            : [saved].concat(prev);
+          return next.slice().sort(function (a, b) {
+            return String(b.incidentDate || '').localeCompare(String(a.incidentDate || '')) || Number(b.id) - Number(a.id);
+          });
+        });
+        setIsModalOpen(false);
+      }
+    }).catch(function () {
+      setSubmitting(false);
+    });
+  };
+
+  var handleDeleteIncident = function (item) {
+    Swal.fire({
+      title: 'تأكيد الحذف',
+      text: 'هل تريد حذف سجل الوخز الخاص بـ ' + item.injuredName + '؟',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#ef4444',
+      cancelButtonColor: '#94a3b8',
+      confirmButtonText: 'نعم، احذف',
+      cancelButtonText: 'إلغاء'
+    }).then(function (result) {
+      if (result.isConfirmed) {
+        api.deleteNeedlestick(item.id).then(function (ok) {
+          if (ok) {
+            setIncidents(function (prev) {
+              return prev.filter(function (i) { return Number(i.id) !== Number(item.id); });
+            });
+          }
+        });
+      }
+    });
+  };
+
+  var handleExportExcel = function () {
+    if (!window.XLSX) {
+      Swal.fire('تنبيه', 'مكتبة التصدير غير جاهزة حالياً', 'warning');
+      return;
+    }
+    var rows = statsData.filteredList.map(function (item, idx) {
+      var doneCount = (item.hasReport ? 1 : 0) + (item.hasVirus1 ? 1 : 0) + (item.hasVirus2 ? 1 : 0) + (item.hasVirus3 ? 1 : 0);
+      var missingNames = NEEDLESTICK_ATTACHMENTS.filter(function (att) { return !item[att.key]; }).map(function (att) { return att.label; });
+      return {
+        'م': idx + 1,
+        'اسم المصاب': item.injuredName || '',
+        'الرقم القومي': item.nationalId || '',
+        'تاريخ الوخز': item.incidentDate || '',
+        'محضر الوخز': item.hasReport ? 'تم' : 'لم يتم',
+        'تحليل الفيروسات الأول': item.hasVirus1 ? 'تم' : 'لم يتم',
+        'تحليل الفيروسات الثاني': item.hasVirus2 ? 'تم' : 'لم يتم',
+        'تحليل الفيروسات الثالث': item.hasVirus3 ? 'تم' : 'لم يتم',
+        'المرفقات غير المكتملة': missingNames.length > 0 ? missingNames.join('، ') : 'مكتملة بالكامل',
+        'اكتمال المرفقات': doneCount + ' / 4'
+      };
+    });
+    var ws = XLSX.utils.json_to_sheet(rows);
+    ws['!cols'] = [
+      { wch: 6 }, { wch: 28 }, { wch: 18 }, { wch: 14 },
+      { wch: 14 }, { wch: 20 }, { wch: 20 }, { wch: 20 }, { wch: 36 }, { wch: 16 }
+    ];
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'إحصائية الوخز');
+    var monthTag = selectedMonth === 'all' ? 'السنة_كاملة' : selectedMonth;
+    XLSX.writeFile(wb, 'احصائية_الوخز_' + selectedYear + '_' + monthTag + '.xlsx');
+  };
+
+  var formatDisplayDate = function (isoStr) {
+    if (!isoStr) return '-';
+    var parts = String(isoStr).split('-');
+    if (parts.length === 3) return parts[2] + '/' + parts[1] + '/' + parts[0];
+    return isoStr;
+  };
+
+  var selectedMonthObj = ARABIC_MONTHS.find(function (m) { return m.value === selectedMonth; });
+  var periodTitle = selectedMonth === 'all'
+    ? ('عام ' + selectedYear)
+    : ((selectedMonthObj ? selectedMonthObj.label : selectedMonth) + ' ' + selectedYear);
+
+  var getAttachmentVal = function (key) {
+    if (key === 'hasReport') return formHasReport;
+    if (key === 'hasVirus1') return formHasVirus1;
+    if (key === 'hasVirus2') return formHasVirus2;
+    return formHasVirus3;
+  };
+  var toggleAttachmentVal = function (key) {
+    if (key === 'hasReport') setFormHasReport(function (v) { return !v; });
+    else if (key === 'hasVirus1') setFormHasVirus1(function (v) { return !v; });
+    else if (key === 'hasVirus2') setFormHasVirus2(function (v) { return !v; });
+    else setFormHasVirus3(function (v) { return !v; });
+  };
+
+  return React.createElement("div", {
+    className: "space-y-4 md:space-y-5 animate-fadeIn text-right print:space-y-2",
+    dir: "rtl"
+  },
+    loading && React.createElement(MedicalLoadingOverlay, { message: "جاري تحميل إحصائية الوخز..." }),
+
+    // --- ترويسة الطباعة الرسمية ---
+    React.createElement("div", {
+      className: "hidden print:flex justify-between items-center border-b-2 border-black pb-3 mb-4 text-black"
+    },
+      React.createElement("div", { className: "text-right text-sm font-bold leading-relaxed" },
+        React.createElement("div", null, "مديرية الشئون الصحية"),
+        React.createElement("div", null, "فريق مكافحة العدوى")
+      ),
+      React.createElement("div", { className: "text-center" },
+        React.createElement("h1", { className: "text-lg font-extrabold" }, "إحصائية حالات الوخز بالإبر والأدوات الحادة"),
+        React.createElement("div", { className: "text-xs font-bold mt-1" }, "الفترة: " + periodTitle)
+      ),
+      React.createElement("div", { className: "text-left text-xs font-bold leading-relaxed" },
+        React.createElement("div", null, "الإحصائية الشهرية: " + statsData.monthlyCount + " / " + exposedCount + " (" + statsData.monthlyPct + "%)"),
+        React.createElement("div", null, "الإحصائية السنوية: " + statsData.yearlyCount + " / " + exposedCount + " (" + statsData.yearlyPct + "%)")
+      )
+    ),
+
+    // --- بطاقة العنوان والإجراءات الرئيسية (Screen Only) ---
+    React.createElement("div", {
+      className: "bento-card p-5 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 no-print"
+    },
+      React.createElement("div", { className: "flex items-center gap-3.5" },
+        React.createElement("div", { className: "w-12 h-12 rounded-2xl bg-[#0D9488]/10 text-[#0D9488] flex items-center justify-center flex-shrink-0" },
+          React.createElement("i", { className: "fas fa-shield-virus text-2xl" })
+        ),
+        React.createElement("div", null,
+          React.createElement("h2", { className: "font-bold text-lg md:text-xl text-slate-800" }, "إحصائية الوخز ومتابعة المصابين"),
+          React.createElement("p", { className: "text-slate-500 text-xs md:text-sm font-semibold mt-0.5" }, "تسجيل حالات الوخز ومتابعة المحضر وتحاليل الفيروسات وحساب النسب الشهرية والسنوية")
+        )
+      ),
+      React.createElement("div", { className: "flex items-center gap-2.5 flex-wrap" },
+        React.createElement("button", {
+          type: "button",
+          onClick: openAddModal,
+          className: "action-icon-btn bg-[#0D9488] hover:bg-[#0F766E] text-white px-5 py-2.5 rounded-xl font-bold text-sm transition-colors flex items-center gap-2 shadow-sm whitespace-nowrap"
+        },
+          React.createElement("i", { className: "fas fa-plus action-icon" }),
+          "إضافة مصاب جديد"
+        ),
+        React.createElement("button", {
+          type: "button",
+          onClick: handleExportExcel,
+          disabled: statsData.filteredList.length === 0,
+          className: "action-icon-btn bg-white border border-[#E2E8F0] hover:border-[#0D9488]/40 hover:text-[#0D9488] disabled:opacity-50 text-slate-700 px-4 py-2.5 rounded-xl font-bold text-sm transition-colors flex items-center gap-2 whitespace-nowrap"
+        },
+          React.createElement("i", { className: "fas fa-file-excel text-[#10B981] action-icon" }),
+          "تصدير Excel"
+        ),
+        React.createElement("button", {
+          type: "button",
+          onClick: function () { window.print(); },
+          className: "action-icon-btn bg-white border border-[#E2E8F0] hover:border-[#0284C7]/40 hover:text-[#0284C7] text-slate-700 px-4 py-2.5 rounded-xl font-bold text-sm transition-colors flex items-center gap-2 whitespace-nowrap"
+        },
+          React.createElement("i", { className: "fas fa-print text-[#0284C7] action-icon" }),
+          "طباعة"
+        )
+      )
+    ),
+
+    // --- تنبيه في حالة عدم اختيار فئات معرضة في الإعدادات ---
+    exposedCategories.length === 0 && !loading && React.createElement("div", {
+      className: "badge-warning border border-[#F59E0B]/30 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print"
+    },
+      React.createElement("div", { className: "flex items-start gap-3" },
+        React.createElement("i", { className: "fas fa-exclamation-triangle mt-1 flex-shrink-0" }),
+        React.createElement("div", { className: "text-sm font-semibold text-slate-800" },
+          "لم يتم تحديد الفئات المعرضة للوخز بعد. اختر الفئات المعرضة من صفحة الإعدادات ليتم احتساب (عدد المصابين على عدد المعرضين) بدقة."
+        )
+      ),
+      onOpenSettings && React.createElement("button", {
+        type: "button",
+        onClick: onOpenSettings,
+        className: "px-4 py-2 rounded-xl bg-white text-slate-800 border border-[#F59E0B]/40 hover:bg-amber-50 font-bold text-xs transition-colors whitespace-nowrap flex-shrink-0"
+      },
+        React.createElement("i", { className: "fas fa-sliders-h ml-1.5" }),
+        "اختيار الفئات المعرضة"
+      )
+    ),
+
+    // --- كروت الإحصائية الشهرية والسنوية (Bento Grid) ---
+    React.createElement("div", {
+      className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 no-print"
+    },
+      // كارت 1: الإحصائية الشهرية للوخز
+      React.createElement("div", { className: "bento-card p-5 flex flex-col justify-between gap-3" },
+        React.createElement("div", { className: "flex items-start justify-between gap-2" },
+          React.createElement("div", null,
+            React.createElement("p", { className: "text-xs font-bold text-slate-500" }, "إحصائية الوخز الشهرية"),
+            React.createElement("p", { className: "text-[11px] font-semibold text-[#0D9488] mt-0.5" }, statsData.activeMonthLabel + " " + selectedYear)
+          ),
+          React.createElement("div", { className: "w-10 h-10 rounded-xl bg-[#FEE2E2] text-[#EF4444] flex items-center justify-center flex-shrink-0" },
+            React.createElement("i", { className: "fas fa-calendar-day text-base" })
+          )
+        ),
+        React.createElement("div", { className: "space-y-1.5" },
+          React.createElement("div", { className: "flex items-baseline justify-between gap-2" },
+            React.createElement("div", { className: "text-2xl font-extrabold text-slate-800 tabular-nums-metric", dir: "ltr" },
+              React.createElement("span", { className: statsData.monthlyCount > 0 ? "text-[#EF4444]" : "text-[#10B981]" }, statsData.monthlyCount),
+              React.createElement("span", { className: "text-slate-300 mx-1 text-lg" }, "/"),
+              React.createElement("span", { className: "text-slate-600 text-lg" }, exposedCount)
+            ),
+            React.createElement("span", {
+              className: "px-2.5 py-0.5 rounded-full text-xs font-bold tabular-nums-metric " + (statsData.monthlyCount === 0 ? "badge-compliant" : statsData.monthlyPct >= 5 ? "badge-critical" : "badge-warning")
+            }, statsData.monthlyPct + "%")
+          ),
+          React.createElement("p", { className: "text-[11px] font-semibold text-slate-400" }, "عدد المصابين بالشهر على عدد المعرضين للوخز")
+        ),
+        React.createElement(ClinicalProgressBar, {
+          percent: Math.min(100, Math.round(statsData.monthlyPct)),
+          color: statsData.monthlyCount > 0 ? "#EF4444" : "#10B981"
+        })
+      ),
+
+      // كارت 2: الإحصائية السنوية للوخز
+      React.createElement("div", { className: "bento-card p-5 flex flex-col justify-between gap-3" },
+        React.createElement("div", { className: "flex items-start justify-between gap-2" },
+          React.createElement("div", null,
+            React.createElement("p", { className: "text-xs font-bold text-slate-500" }, "إحصائية الوخز السنوية"),
+            React.createElement("p", { className: "text-[11px] font-semibold text-[#0284C7] mt-0.5 tabular-nums-metric" }, "عام " + selectedYear)
+          ),
+          React.createElement("div", { className: "w-10 h-10 rounded-xl bg-[#0284C7]/10 text-[#0284C7] flex items-center justify-center flex-shrink-0" },
+            React.createElement("i", { className: "fas fa-chart-line text-base" })
+          )
+        ),
+        React.createElement("div", { className: "space-y-1.5" },
+          React.createElement("div", { className: "flex items-baseline justify-between gap-2" },
+            React.createElement("div", { className: "text-2xl font-extrabold text-slate-800 tabular-nums-metric", dir: "ltr" },
+              React.createElement("span", { className: "text-[#0284C7]" }, statsData.yearlyCount),
+              React.createElement("span", { className: "text-slate-300 mx-1 text-lg" }, "/"),
+              React.createElement("span", { className: "text-slate-600 text-lg" }, exposedCount)
+            ),
+            React.createElement("span", { className: "px-2.5 py-0.5 rounded-full text-xs font-bold tabular-nums-metric bg-[#0284C7]/10 text-[#0284C7]" }, statsData.yearlyPct + "%")
+          ),
+          React.createElement("p", { className: "text-[11px] font-semibold text-slate-400" }, "إجمالي المصابين خلال السنة على عدد المعرضين")
+        ),
+        React.createElement(ClinicalSparkline, {
+          points: statsData.monthlySparkline.some(function (v) { return v > 0; }) ? statsData.monthlySparkline : [0, 0, 0, 0, 0, 0],
+          color: "#0284C7"
+        })
+      ),
+
+      // كارت 3: عدد المعرضين للوخز (من الإعدادات)
+      React.createElement("div", { className: "bento-card p-5 flex flex-col justify-between gap-3" },
+        React.createElement("div", { className: "flex items-start justify-between gap-2" },
+          React.createElement("div", null,
+            React.createElement("p", { className: "text-xs font-bold text-slate-500" }, "إجمالي المعرضين للوخز"),
+            React.createElement("p", { className: "text-[11px] font-semibold text-slate-400 mt-0.5 tabular-nums-metric" }, exposedCategories.length + " فئة وظيفية محددة")
+          ),
+          React.createElement("div", { className: "w-10 h-10 rounded-xl bg-[#0D9488]/10 text-[#0D9488] flex items-center justify-center flex-shrink-0" },
+            React.createElement("i", { className: "fas fa-users-cog text-base" })
+          )
+        ),
+        React.createElement("div", null,
+          React.createElement("div", { className: "text-2xl font-extrabold text-slate-800 tabular-nums-metric" }, exposedCount),
+          React.createElement("p", { className: "text-[11px] font-semibold text-slate-400 mt-1 truncate" },
+            exposedCategories.length > 0 ? exposedCategories.slice(0, 3).join(' · ') + (exposedCategories.length > 3 ? ' ...' : '') : 'لم يتم تحديد فئات بعد'
+          )
+        ),
+        onOpenSettings && React.createElement("button", {
+          type: "button",
+          onClick: onOpenSettings,
+          className: "text-xs font-bold text-[#0D9488] hover:text-[#0F766E] flex items-center gap-1.5 transition-colors self-start"
+        },
+          React.createElement("i", { className: "fas fa-sliders-h text-[11px]" }),
+          "تعديل الفئات في الإعدادات"
+        )
+      ),
+
+      // كارت 4: اكتمال المرفقات والمتابعة
+      React.createElement("div", { className: "bento-card p-5 flex flex-col justify-between gap-3" },
+        React.createElement("div", { className: "flex items-start justify-between gap-2" },
+          React.createElement("div", null,
+            React.createElement("p", { className: "text-xs font-bold text-slate-500" }, "اكتمال ملفات المتابعة"),
+            React.createElement("p", { className: "text-[11px] font-semibold text-slate-400 mt-0.5" }, periodTitle)
+          ),
+          React.createElement("div", { className: "w-10 h-10 rounded-xl bg-[#DCFCE7] text-[#10B981] flex items-center justify-center flex-shrink-0" },
+            React.createElement("i", { className: "fas fa-clipboard-check text-base" })
+          )
+        ),
+        React.createElement("div", { className: "space-y-1.5" },
+          React.createElement("div", { className: "flex items-baseline justify-between gap-2" },
+            React.createElement("div", { className: "text-2xl font-extrabold text-slate-800 tabular-nums-metric", dir: "ltr" },
+              React.createElement("span", { className: "text-[#10B981]" }, statsData.completeAttachmentsCount),
+              React.createElement("span", { className: "text-slate-300 mx-1 text-lg" }, "/"),
+              React.createElement("span", { className: "text-slate-600 text-lg" }, statsData.filteredList.length)
+            ),
+            React.createElement("span", { className: "px-2.5 py-0.5 rounded-full text-xs font-bold tabular-nums-metric badge-compliant" }, statsData.attachmentsPct + "%")
+          ),
+          React.createElement("p", { className: "text-[11px] font-semibold text-slate-400" }, "الحالات المكتملة (محضر + 3 تحاليل فيروسات)")
+        ),
+        React.createElement(ClinicalProgressBar, {
+          percent: statsData.attachmentsPct,
+          color: "#0D9488"
+        })
+      )
+    ),
+
+    // --- شريط الفلاتر (الشهر + السنة + البحث) ---
+    React.createElement("div", {
+      className: "bento-card p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 no-print"
+    },
+      React.createElement("div", { className: "flex flex-wrap items-center gap-3" },
+        React.createElement("div", { className: "flex items-center gap-2" },
+          React.createElement("label", { htmlFor: "ns-month-filter", className: "text-xs font-bold text-slate-600 whitespace-nowrap" }, "الشهر:"),
+          React.createElement("select", {
+            id: "ns-month-filter",
+            value: selectedMonth,
+            onChange: function (e) { setSelectedMonth(e.target.value); },
+            className: "px-3.5 py-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/20 outline-none text-sm font-bold text-slate-700"
+          },
+            React.createElement("option", { value: "all" }, "كل الشهور (السنة كاملة)"),
+            ARABIC_MONTHS.map(function (m) {
+              return React.createElement("option", { key: m.value, value: m.value }, m.value + " - " + m.label);
+            })
+          )
+        ),
+        React.createElement("div", { className: "flex items-center gap-2" },
+          React.createElement("label", { htmlFor: "ns-year-filter", className: "text-xs font-bold text-slate-600 whitespace-nowrap" }, "السنة:"),
+          React.createElement("select", {
+            id: "ns-year-filter",
+            value: selectedYear,
+            onChange: function (e) { setSelectedYear(parseInt(e.target.value, 10)); },
+            className: "px-3.5 py-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/20 outline-none text-sm font-bold text-slate-700 tabular-nums-metric"
+          },
+            availableYears.map(function (yr) {
+              return React.createElement("option", { key: yr, value: yr }, yr);
+            })
+          )
+        )
+      ),
+      React.createElement("div", { className: "relative flex-1 md:max-w-xs" },
+        React.createElement("i", { className: "fas fa-search absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none" }),
+        React.createElement("input", {
+          type: "text",
+          value: searchQuery,
+          onChange: function (e) { setSearchQuery(e.target.value); },
+          placeholder: "ابحث باسم المصاب أو الرقم القومي...",
+          className: "clinical-pill-search w-full pr-9 pl-4 py-2 text-sm font-semibold text-slate-700 outline-none"
+        })
+      )
+    ),
+
+    // --- جدول حالات الوخز ---
+    React.createElement("div", {
+      className: "bento-card overflow-hidden print:border-0 print:shadow-none print:rounded-none"
+    },
+      React.createElement("div", {
+        className: "px-5 py-4 border-b border-[#E2E8F0] flex items-center justify-between gap-3 no-print"
+      },
+        React.createElement("div", { className: "flex items-center gap-2.5" },
+          React.createElement("h3", { className: "font-bold text-base text-slate-800" }, "سجل حالات الوخز"),
+          React.createElement("span", { className: "text-xs font-semibold text-slate-400" }, "· " + periodTitle)
+        ),
+        React.createElement("span", { className: "text-xs font-bold text-slate-500 tabular-nums-metric" }, statsData.filteredList.length + " حالة")
+      ),
+
+      statsData.filteredList.length === 0 ? React.createElement("div", {
+        className: "p-10 text-center space-y-3 no-print"
+      },
+        React.createElement("div", { className: "w-14 h-14 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] text-slate-300 flex items-center justify-center mx-auto" },
+          React.createElement("i", { className: "fas fa-shield-virus text-2xl" })
+        ),
+        React.createElement("div", null,
+          React.createElement("p", { className: "font-bold text-slate-700 text-base" }, "لا توجد حالات وخز مسجلة في " + periodTitle),
+          React.createElement("p", { className: "text-xs font-semibold text-slate-400 mt-1" }, "يمكنك تسجيل حالة جديدة من خلال زر إضافة مصاب جديد أو تغيير فلتر الشهر.")
+        ),
+        React.createElement("button", {
+          type: "button",
+          onClick: openAddModal,
+          className: "inline-flex items-center gap-2 bg-[#0D9488] hover:bg-[#0F766E] text-white px-5 py-2.5 rounded-xl font-bold text-sm transition-colors shadow-sm"
+        },
+          React.createElement("i", { className: "fas fa-plus" }),
+          "إضافة مصاب جديد"
+        )
+      ) : React.createElement("div", { className: "overflow-x-auto" },
+        React.createElement("table", { className: "w-full text-right border-collapse" },
+          React.createElement("thead", { className: "bg-[#F8FAFC] border-b border-[#E2E8F0] text-slate-600 text-xs font-bold print:bg-slate-100 print:text-black" },
+            React.createElement("tr", null,
+              React.createElement("th", { className: "py-3.5 px-4 text-center w-12" }, "م"),
+              React.createElement("th", { className: "py-3.5 px-4" }, "اسم المصاب"),
+              React.createElement("th", { className: "py-3.5 px-4" }, "الرقم القومي"),
+              React.createElement("th", { className: "py-3.5 px-4 text-center" }, "تاريخ الوخز"),
+              React.createElement("th", { className: "py-3.5 px-4" }, "المرفقات"),
+              React.createElement("th", { className: "py-3.5 px-4 text-center no-print w-32" }, "الإجراءات")
+            )
+          ),
+          React.createElement("tbody", { className: "divide-y divide-[#E2E8F0] text-sm" },
+            statsData.filteredList.map(function (item, idx) {
+              var missingAttachments = NEEDLESTICK_ATTACHMENTS.filter(function (att) {
+                return !item[att.key];
+              });
+              return React.createElement("tr", {
+                key: item.id,
+                className: "hover:bg-[#F8FAFC] transition-colors"
+              },
+                React.createElement("td", { className: "py-3.5 px-4 text-center font-bold text-slate-500 tabular-nums-metric" }, idx + 1),
+                React.createElement("td", { className: "py-3.5 px-4 font-bold text-slate-800 whitespace-nowrap" }, item.injuredName),
+                React.createElement("td", { className: "py-3.5 px-4 font-semibold text-slate-600 tabular-nums-metric whitespace-nowrap", dir: "ltr" }, item.nationalId),
+                React.createElement("td", { className: "py-3.5 px-4 text-center font-semibold text-slate-600 tabular-nums-metric whitespace-nowrap" }, formatDisplayDate(item.incidentDate)),
+                React.createElement("td", { className: "py-3.5 px-4" },
+                  missingAttachments.length === 0 ? React.createElement("span", {
+                    className: "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap badge-compliant"
+                  },
+                    React.createElement(AnimatedStatusCheckIcon, { className: "w-3.5 h-3.5" }),
+                    React.createElement("span", { className: "hidden print:inline" }, "✓"),
+                    React.createElement("span", null, "جميع المرفقات مكتملة")
+                  ) : React.createElement("div", { className: "flex flex-wrap items-center gap-1.5" },
+                    missingAttachments.map(function (att) {
+                      return React.createElement("span", {
+                        key: att.key,
+                        className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap badge-warning"
+                      },
+                        React.createElement("i", { className: "fas fa-clock text-[10px]" }),
+                        React.createElement("span", null, att.label)
+                      );
+                    })
+                  )
+                ),
+                React.createElement("td", { className: "py-3.5 px-4 text-center no-print" },
+                  React.createElement("div", { className: "inline-flex items-center justify-center gap-2" },
+                    React.createElement("button", {
+                      type: "button",
+                      onClick: function () { openEditModal(item); },
+                      title: "تعديل",
+                      className: "action-icon-btn w-9 h-9 rounded-xl bg-[#0284C7]/10 text-[#0284C7] hover:bg-[#0284C7] hover:text-white flex items-center justify-center transition-colors"
+                    },
+                      React.createElement("i", { className: "fas fa-edit text-xs action-icon" })
+                    ),
+                    React.createElement("button", {
+                      type: "button",
+                      onClick: function () { handleDeleteIncident(item); },
+                      title: "حذف",
+                      className: "action-icon-btn w-9 h-9 rounded-xl bg-[#FEE2E2] text-[#EF4444] hover:bg-[#EF4444] hover:text-white flex items-center justify-center transition-colors"
+                    },
+                      React.createElement("i", { className: "fas fa-trash-alt text-xs action-icon" })
+                    )
+                  )
+                )
+              );
+            })
+          )
+        )
+      )
+    ),
+
+    // --- التوقيعات عند الطباعة ---
+    React.createElement("div", {
+      className: "hidden print:flex w-full justify-between items-center mt-16 pt-8 px-12 text-black",
+      style: { pageBreakInside: 'avoid' }
+    },
+      React.createElement("div", { className: "font-bold text-base text-right w-1/3" }, "أعده الإحصائي"),
+      React.createElement("div", { className: "font-bold text-base text-center w-1/3" }, "مسؤول مكافحة العدوى"),
+      React.createElement("div", { className: "font-bold text-base text-left w-1/3" }, "يعتمد مدير المستشفى")
+    ),
+
+    // --- نافذة إضافة / تعديل مصاب بالوخز (React Modal عبر Portal لتظهر كاملة بدون قص) ---
+    isModalOpen && ReactDOM.createPortal(
+      React.createElement("div", {
+        className: "fixed inset-0 z-[100] overflow-y-auto bg-slate-900/50 backdrop-blur-sm no-print",
+        dir: "rtl",
+        onClick: function () { if (!submitting) setIsModalOpen(false); }
+      },
+        React.createElement("div", {
+          className: "min-h-full flex items-center justify-center p-3 sm:p-5"
+        },
+          React.createElement("div", {
+            className: "bento-card w-full max-w-lg p-5 sm:p-6 space-y-4 shadow-2xl text-right",
+            onClick: function (e) { e.stopPropagation(); }
+          },
+            React.createElement("div", { className: "flex items-center justify-between gap-3 border-b border-[#E2E8F0] pb-3.5" },
+              React.createElement("div", { className: "flex items-center gap-3" },
+                React.createElement("div", { className: "w-10 h-10 rounded-xl bg-[#0D9488]/10 text-[#0D9488] flex items-center justify-center flex-shrink-0" },
+                  React.createElement("i", { className: "fas " + (editingId ? "fa-user-edit" : "fa-user-plus") + " text-base" })
+                ),
+                React.createElement("div", null,
+                  React.createElement("h3", { className: "font-bold text-base sm:text-lg text-slate-800" }, editingId ? "تعديل بيانات المصاب بالوخز" : "إضافة مصاب جديد بالوخز"),
+                  React.createElement("p", { className: "text-xs font-semibold text-slate-400" }, "أدخل بيانات المصاب وحدد المرفقات والتحاليل التي تم عملها")
+                )
+              ),
+              React.createElement("button", {
+                type: "button",
+                onClick: function () { if (!submitting) setIsModalOpen(false); },
+                className: "w-9 h-9 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors"
+              },
+                React.createElement("i", { className: "fas fa-times" })
+              )
+            ),
+
+            React.createElement("form", { onSubmit: handleSubmitIncident, className: "space-y-3.5" },
+              formError && React.createElement("div", { className: "badge-critical rounded-xl px-4 py-2.5 text-xs font-bold flex items-center gap-2" },
+                React.createElement("i", { className: "fas fa-exclamation-circle" }),
+                React.createElement("span", null, formError)
+              ),
+
+              React.createElement("div", { className: "space-y-1.5 relative" },
+                React.createElement("div", { className: "flex items-center justify-between" },
+                  React.createElement("label", { htmlFor: "ns-form-name", className: "block text-xs font-bold text-slate-700" }, "اسم المصاب *"),
+                  React.createElement("span", { className: "text-[10px] font-semibold text-slate-400" }, "اكتب للبحث التلقائي في قاعدة العاملين")
+                ),
+                React.createElement("div", { className: "relative" },
+                  React.createElement("i", { className: "fas fa-search absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none" }),
+                  React.createElement("input", {
+                    id: "ns-form-name",
+                    type: "text",
+                    autoComplete: "off",
+                    value: formName,
+                    onFocus: function () { if (formName.trim()) setActiveLookupField('name'); },
+                    onBlur: function () { setTimeout(function () { setActiveLookupField(function (cur) { return cur === 'name' ? null : cur; }); }, 150); },
+                    onChange: function (e) { handleNameChange(e.target.value); },
+                    placeholder: "ابحث أو أدخل الاسم الكامل للمصاب...",
+                    required: true,
+                    className: "w-full pr-9 pl-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/20 outline-none text-sm font-semibold text-slate-800"
+                  })
+                ),
+                activeLookupField === 'name' && lookupSuggestions.length > 0 && React.createElement("div", {
+                  className: "absolute left-0 right-0 top-full mt-1 z-30 bg-white border border-[#E2E8F0] rounded-xl shadow-lg max-h-56 overflow-y-auto divide-y divide-slate-100"
+                },
+                  lookupSuggestions.map(function (emp) {
+                    return React.createElement("button", {
+                      key: emp.nationalId,
+                      type: "button",
+                      onMouseDown: function (e) {
+                        e.preventDefault();
+                        selectSuggestedEmployee(emp);
+                      },
+                      className: "w-full px-3.5 py-2.5 text-right hover:bg-[#0D9488]/[0.06] transition-colors flex items-center justify-between gap-2"
+                    },
+                      React.createElement("div", { className: "min-w-0" },
+                        React.createElement("div", { className: "text-xs font-bold text-slate-800 truncate" }, emp.name),
+                        React.createElement("div", { className: "text-[11px] font-semibold text-slate-400 truncate mt-0.5" },
+                          (emp.category || 'بدون فئة') + " · " + getEmployeeDoseSummary(emp)
+                        )
+                      ),
+                      React.createElement("span", { className: "text-[11px] font-bold text-[#0D9488] tabular-nums-metric flex-shrink-0", dir: "ltr" }, emp.nationalId)
+                    );
+                  })
+                )
+              ),
+
+              React.createElement("div", { className: "grid grid-cols-1 sm:grid-cols-2 gap-3" },
+                React.createElement("div", { className: "space-y-1.5 relative" },
+                  React.createElement("label", { htmlFor: "ns-form-nid", className: "block text-xs font-bold text-slate-700" }, "الرقم القومي *"),
+                  React.createElement("div", { className: "relative" },
+                    React.createElement("i", { className: "fas fa-id-card absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none" }),
+                    React.createElement("input", {
+                      id: "ns-form-nid",
+                      type: "text",
+                      autoComplete: "off",
+                      value: formNationalId,
+                      onFocus: function () { if (formNationalId.trim()) setActiveLookupField('nid'); },
+                      onBlur: function () { setTimeout(function () { setActiveLookupField(function (cur) { return cur === 'nid' ? null : cur; }); }, 150); },
+                      onChange: function (e) { handleNationalIdChange(e.target.value); },
+                      placeholder: "ابحث أو أدخل الرقم القومي...",
+                      maxLength: 30,
+                      required: true,
+                      dir: "ltr",
+                      className: "w-full pr-9 pl-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/20 outline-none text-sm font-bold text-slate-800 tabular-nums-metric text-right"
+                    })
+                  ),
+                  activeLookupField === 'nid' && lookupSuggestions.length > 0 && React.createElement("div", {
+                    className: "absolute left-0 right-0 top-full mt-1 z-30 bg-white border border-[#E2E8F0] rounded-xl shadow-lg max-h-56 overflow-y-auto divide-y divide-slate-100"
+                  },
+                    lookupSuggestions.map(function (emp) {
+                      return React.createElement("button", {
+                        key: emp.nationalId,
+                        type: "button",
+                        onMouseDown: function (e) {
+                          e.preventDefault();
+                          selectSuggestedEmployee(emp);
+                        },
+                        className: "w-full px-3.5 py-2.5 text-right hover:bg-[#0D9488]/[0.06] transition-colors flex flex-col gap-0.5"
+                      },
+                        React.createElement("div", { className: "text-xs font-bold text-slate-800 truncate" }, emp.name),
+                        React.createElement("div", { className: "flex items-center justify-between gap-2 text-[11px]" },
+                          React.createElement("span", { className: "font-semibold text-slate-400 truncate" }, emp.category || 'بدون فئة'),
+                          React.createElement("span", { className: "font-bold text-[#0D9488] tabular-nums-metric flex-shrink-0", dir: "ltr" }, emp.nationalId)
+                        )
+                      );
+                    })
+                  )
+                ),
+                React.createElement("div", { className: "space-y-1.5" },
+                  React.createElement("label", { htmlFor: "ns-form-date", className: "block text-xs font-bold text-slate-700" }, "تاريخ الإصابة بالوخز *"),
+                  React.createElement("input", {
+                    id: "ns-form-date",
+                    type: "date",
+                    value: formDate,
+                    onChange: function (e) { setFormDate(e.target.value); },
+                    required: true,
+                    className: "w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/20 outline-none text-sm font-bold text-slate-800 tabular-nums-metric"
+                  })
+                )
+              ),
+
+              matchedEmployee && React.createElement("div", {
+                className: "bg-[#0D9488]/[0.06] border border-[#0D9488]/25 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+              },
+                React.createElement("div", { className: "flex items-center gap-2 min-w-0" },
+                  React.createElement("i", { className: "fas fa-user-check text-[#0D9488] flex-shrink-0" }),
+                  React.createElement("span", { className: "font-bold text-[#0F766E] truncate" }, "تم الربط ببيانات العامل:"),
+                  React.createElement("span", { className: "font-semibold text-slate-600 truncate" },
+                    (matchedEmployee.category || 'بدون فئة') + (matchedEmployee.phone ? " · " + matchedEmployee.phone : "")
+                  )
+                ),
+                React.createElement("span", {
+                  className: "px-2.5 py-0.5 rounded-full text-[11px] font-bold " + ((matchedEmployee.dose1 && matchedEmployee.dose2 && matchedEmployee.dose3) ? "badge-compliant" : "badge-warning")
+                }, getEmployeeDoseSummary(matchedEmployee))
+              ),
+
+              React.createElement("div", { className: "space-y-2 pt-0.5" },
+                React.createElement("div", { className: "flex items-center justify-between" },
+                  React.createElement("label", { className: "text-xs font-bold text-slate-700" }, "المرفقات التي تم عملها"),
+                  React.createElement("span", { className: "text-[11px] font-bold text-[#0D9488] tabular-nums-metric" },
+                    ((formHasReport ? 1 : 0) + (formHasVirus1 ? 1 : 0) + (formHasVirus2 ? 1 : 0) + (formHasVirus3 ? 1 : 0)) + " / 4 مكتمل"
+                  )
+                ),
+                React.createElement("div", { className: "grid grid-cols-1 sm:grid-cols-2 gap-2.5" },
+                  NEEDLESTICK_ATTACHMENTS.map(function (att) {
+                    var isChecked = getAttachmentVal(att.key);
+                    return React.createElement("div", {
+                      key: att.key,
+                      onClick: function () { toggleAttachmentVal(att.key); },
+                      className: "flex items-center gap-2.5 p-2.5 rounded-xl border cursor-pointer transition-all select-none " + (isChecked ? "bg-[#DCFCE7]/50 border-[#10B981]/40" : "bg-[#F8FAFC] border-[#E2E8F0] hover:bg-white hover:border-slate-300")
+                    },
+                      React.createElement(AnimatedCheckToggle, {
+                        checked: isChecked,
+                        onChange: function () { toggleAttachmentVal(att.key); },
+                        ariaLabel: att.label
+                      }),
+                      React.createElement("div", { className: "min-w-0 flex-1" },
+                        React.createElement("span", { className: "block text-xs font-bold " + (isChecked ? "text-emerald-800" : "text-slate-700") }, att.label),
+                        React.createElement("span", { className: "block text-[10px] font-semibold " + (isChecked ? "text-[#10B981]" : "text-slate-400") }, isChecked ? "تم الإنجاز" : "لم يتم بعد")
+                      )
+                    );
+                  })
+                )
+              ),
+
+              React.createElement("div", { className: "flex items-center justify-end gap-2.5 pt-3.5 border-t border-[#E2E8F0]" },
+                React.createElement("button", {
+                  type: "button",
+                  onClick: function () { if (!submitting) setIsModalOpen(false); },
+                  className: "px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition-colors"
+                }, "إلغاء"),
+                React.createElement("button", {
+                  type: "submit",
+                  disabled: submitting,
+                  className: "action-icon-btn px-6 py-2.5 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] disabled:opacity-50 text-white font-bold text-sm transition-colors flex items-center gap-2 shadow-sm"
+                },
+                  React.createElement("i", { className: "fas fa-save action-icon" }),
+                  submitting ? "جاري الحفظ..." : (editingId ? "حفظ التعديلات" : "حفظ الحالة")
+                )
+              )
+            )
+          )
+        )
+      ),
+      document.body
     )
   );
 };

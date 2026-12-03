@@ -393,6 +393,176 @@ app.all("/api", async (req, res) => {
       memoryCache.setSetting("sheet_id", cleanId);
       res.json({ status: "success", message: "Settings saved successfully" });
     }
+    else if (action === "getNeedlesticks") {
+      const cached = memoryCache.getNeedlesticks();
+      if (cached && !params.forceRefresh) {
+        res.json({ status: "success", source: "cache", incidents: cached });
+        return;
+      }
+
+      const limit = Math.min(Math.max(parseInt(String(params.limit || 2000), 10) || 2000, 1), 5000);
+      const offset = Math.max(parseInt(String(params.offset || 0), 10) || 0, 0);
+
+      const result = await db.execute({
+        sql: "SELECT id, injured_name, national_id, incident_date, has_report, has_virus1, has_virus2, has_virus3, notes, created_at FROM needlestick_incidents ORDER BY incident_date DESC, id DESC LIMIT ? OFFSET ?",
+        args: [limit, offset]
+      });
+
+      const incidents = result.rows.map(row => ({
+        id: Number(row.id),
+        injuredName: row.injured_name ? String(row.injured_name) : "",
+        nationalId: row.national_id ? String(row.national_id) : "",
+        incidentDate: row.incident_date ? String(row.incident_date) : "",
+        hasReport: Number(row.has_report) === 1,
+        hasVirus1: Number(row.has_virus1) === 1,
+        hasVirus2: Number(row.has_virus2) === 1,
+        hasVirus3: Number(row.has_virus3) === 1,
+        notes: row.notes ? String(row.notes) : "",
+        createdAt: row.created_at ? String(row.created_at) : ""
+      }));
+
+      memoryCache.setNeedlesticks(incidents);
+      res.json({ status: "success", source: "database", incidents });
+    }
+    else if (action === "saveNeedlestick") {
+      const injuredName = String(params.injuredName || "").trim().slice(0, 200);
+      const nationalId = String(params.nationalId || "").trim().slice(0, 30);
+      const rawDate = String(params.incidentDate || "").trim();
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const incidentDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : todayIso;
+      const toBoolInt = (v: any) => (v === true || v === 1 || v === "1" || v === "true") ? 1 : 0;
+      const hasReport = toBoolInt(params.hasReport);
+      const hasVirus1 = toBoolInt(params.hasVirus1);
+      const hasVirus2 = toBoolInt(params.hasVirus2);
+      const hasVirus3 = toBoolInt(params.hasVirus3);
+      const notes = String(params.notes || "").trim().slice(0, 500);
+
+      if (!injuredName) {
+        res.json({ status: "error", message: "اسم المصاب مطلوب" });
+        return;
+      }
+      if (!nationalId) {
+        res.json({ status: "error", message: "الرقم القومي مطلوب" });
+        return;
+      }
+
+      const rawId = params.id !== undefined && params.id !== null && params.id !== "" ? Number(params.id) : null;
+      const nowIso = new Date().toISOString();
+
+      if (rawId !== null && Number.isInteger(rawId) && rawId > 0) {
+        await db.execute({
+          sql: `UPDATE needlestick_incidents
+                SET injured_name = ?, national_id = ?, incident_date = ?, has_report = ?, has_virus1 = ?, has_virus2 = ?, has_virus3 = ?, notes = ?
+                WHERE id = ?`,
+          args: [injuredName, nationalId, incidentDate, hasReport, hasVirus1, hasVirus2, hasVirus3, notes, rawId]
+        });
+
+        const updatedRecord = {
+          id: rawId,
+          injuredName,
+          nationalId,
+          incidentDate,
+          hasReport: hasReport === 1,
+          hasVirus1: hasVirus1 === 1,
+          hasVirus2: hasVirus2 === 1,
+          hasVirus3: hasVirus3 === 1,
+          notes,
+          createdAt: String(params.createdAt || nowIso)
+        };
+        memoryCache.mutateNeedlestick(updatedRecord);
+        res.json({ status: "success", message: "تم تحديث حالة الوخز بنجاح", incident: updatedRecord });
+      } else {
+        const insertRes = await db.execute({
+          sql: `INSERT INTO needlestick_incidents (injured_name, national_id, incident_date, has_report, has_virus1, has_virus2, has_virus3, notes, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          args: [injuredName, nationalId, incidentDate, hasReport, hasVirus1, hasVirus2, hasVirus3, notes, nowIso]
+        });
+
+        const insertedId = Number(insertRes.lastInsertRowid || 0);
+        const createdRecord = {
+          id: insertedId,
+          injuredName,
+          nationalId,
+          incidentDate,
+          hasReport: hasReport === 1,
+          hasVirus1: hasVirus1 === 1,
+          hasVirus2: hasVirus2 === 1,
+          hasVirus3: hasVirus3 === 1,
+          notes,
+          createdAt: nowIso
+        };
+        memoryCache.mutateNeedlestick(createdRecord);
+        res.json({ status: "success", message: "تم تسجيل حالة الوخز بنجاح", incident: createdRecord });
+      }
+    }
+    else if (action === "deleteNeedlestick") {
+      const id = Number(params.id);
+      if (!Number.isInteger(id) || id <= 0) {
+        res.json({ status: "error", message: "معرف الحالة غير صالح" });
+        return;
+      }
+
+      await db.execute({
+        sql: "DELETE FROM needlestick_incidents WHERE id = ?",
+        args: [id]
+      });
+      memoryCache.removeNeedlestick(id);
+      res.json({ status: "success", message: "تم حذف حالة الوخز بنجاح" });
+    }
+    else if (action === "getExposedCategories") {
+      const cachedSetting = memoryCache.getSetting("needlestick_exposed_categories");
+      if (cachedSetting !== null && !params.forceRefresh) {
+        let parsed: string[] = [];
+        try {
+          const arr = JSON.parse(cachedSetting);
+          if (Array.isArray(arr)) parsed = arr.map(String);
+        } catch {}
+        res.json({ status: "success", source: "cache", categories: parsed, configured: cachedSetting !== "__UNSET__" });
+        return;
+      }
+
+      const result = await db.execute({
+        sql: "SELECT value FROM vaccine_settings WHERE key = 'needlestick_exposed_categories' LIMIT 1",
+        args: []
+      });
+
+      if (result.rows.length > 0 && typeof result.rows[0].value === "string") {
+        const raw = result.rows[0].value;
+        memoryCache.setSetting("needlestick_exposed_categories", raw);
+        let parsed: string[] = [];
+        try {
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr)) parsed = arr.map(String);
+        } catch {}
+        res.json({ status: "success", source: "database", categories: parsed, configured: true });
+      } else {
+        memoryCache.setSetting("needlestick_exposed_categories", "__UNSET__");
+        res.json({ status: "success", source: "database", categories: [], configured: false });
+      }
+    }
+    else if (action === "saveExposedCategories") {
+      const rawCategories = typeof params.categories === "string" ? JSON.parse(params.categories) : params.categories;
+      if (!Array.isArray(rawCategories)) {
+        res.json({ status: "error", message: "قائمة الفئات غير صالحة" });
+        return;
+      }
+
+      const cleaned = Array.from(
+        new Set(
+          rawCategories
+            .map((c: any) => String(c || "").trim().slice(0, 120))
+            .filter(Boolean)
+        )
+      ).slice(0, 200);
+
+      const serialized = JSON.stringify(cleaned);
+      await db.execute({
+        sql: "INSERT INTO vaccine_settings (key, value) VALUES ('needlestick_exposed_categories', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        args: [serialized]
+      });
+      memoryCache.setSetting("needlestick_exposed_categories", serialized);
+      res.json({ status: "success", message: "تم حفظ الفئات المعرضة للوخز بنجاح", categories: cleaned });
+    }
     else {
       res.json({ status: "error", message: "Unknown action" });
     }
