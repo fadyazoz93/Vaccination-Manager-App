@@ -48,6 +48,235 @@ app.post("/api/sync", async (req, res) => {
   }
 });
 
+// ==========================================
+// Needlestick Case PDF Storage (Direct Turso DB + Bounded In-Memory Cache)
+// Works automatically on Vercel with zero extra env vars or logins!
+// ==========================================
+const MAX_PDF_BYTES = 3 * 1024 * 1024; // 3 MB (fits safely within Vercel 4.5MB request limit after base64)
+
+function sanitizeCasePdfFilename(caseName: string, fallbackId?: string): string {
+  const cleaned = String(caseName || "")
+    .replace(/[\x00-\x1f\x7f]/g, "")
+    .replace(/[/\\:*?"<>|]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\.pdf$/i, "")
+    .slice(0, 110)
+    .trim();
+
+  const base = cleaned || String(fallbackId || "needlestick-case").replace(/[^a-zA-Z0-9_-]/g, "") || "needlestick-case";
+  return `${base}.pdf`;
+}
+
+function mapNeedlestickRow(row: Record<string, any>) {
+  const hasReport = Number(row.has_report) === 1;
+  const hasVirus1 = Number(row.has_virus1) === 1;
+  const hasVirus2 = Number(row.has_virus2) === 1;
+  const hasVirus3 = Number(row.has_virus3) === 1;
+  const allComplete = hasReport && hasVirus1 && hasVirus2 && hasVirus3;
+  const reportStatus = (allComplete || String(row.report_status || "") === "closed") ? "closed" : "open";
+  return {
+    id: Number(row.id),
+    injuredName: row.injured_name ? String(row.injured_name) : "",
+    nationalId: row.national_id ? String(row.national_id) : "",
+    incidentDate: row.incident_date ? String(row.incident_date) : "",
+    hasReport,
+    hasVirus1,
+    hasVirus2,
+    hasVirus3,
+    reportStatus,
+    notes: row.notes ? String(row.notes) : "",
+    pdfFileId: row.pdf_file_id ? String(row.pdf_file_id) : "",
+    pdfFileName: row.pdf_file_name ? String(row.pdf_file_name) : "",
+    createdAt: row.created_at ? String(row.created_at) : ""
+  };
+}
+
+app.post("/api/needlestick/pdf/upload", async (req, res) => {
+  try {
+    await ensureDbInitialized();
+
+    const incidentId = Number(req.body?.incidentId);
+    if (!Number.isInteger(incidentId) || incidentId <= 0) {
+      res.status(400).json({ status: "error", message: "معرف الحالة غير صالح" });
+      return;
+    }
+
+    const rawBase64 = String(req.body?.pdfBase64 || "").replace(/^data:application\/pdf;base64,/i, "").trim();
+    if (!rawBase64) {
+      res.status(400).json({ status: "error", message: "يرجى اختيار ملف PDF صالح" });
+      return;
+    }
+
+    const pdfBuffer = Buffer.from(rawBase64, "base64");
+    if (pdfBuffer.length < 5 || pdfBuffer.length > MAX_PDF_BYTES) {
+      res.status(400).json({ status: "error", message: "حجم ملف PDF يجب أن لا يتجاوز 3 ميجابايت" });
+      return;
+    }
+
+    if (pdfBuffer.subarray(0, 5).toString("ascii") !== "%PDF-") {
+      res.status(400).json({ status: "error", message: "الملف المحدد ليس ملف PDF صالحاً" });
+      return;
+    }
+
+    const incResult = await db.execute({
+      sql: "SELECT id, injured_name, national_id, incident_date, has_report, has_virus1, has_virus2, has_virus3, report_status, notes, pdf_file_id, pdf_file_name, created_at FROM needlestick_incidents WHERE id = ? LIMIT 1",
+      args: [incidentId]
+    });
+
+    if (incResult.rows.length === 0) {
+      res.status(404).json({ status: "error", message: "لم يتم العثور على سجل الحالة" });
+      return;
+    }
+
+    const incident = mapNeedlestickRow(incResult.rows[0] as Record<string, any>);
+    const desiredName = sanitizeCasePdfFilename(
+      String(req.body?.caseName || incident.injuredName || ""),
+      incident.nationalId || `case_${incident.id}`
+    );
+    const savedFileId = `turso_${incidentId}`;
+    const nowIso = new Date().toISOString();
+
+    await db.execute({
+      sql: `INSERT INTO needlestick_pdfs (incident_id, file_name, file_size, pdf_data, updated_at)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(incident_id) DO UPDATE SET
+              file_name = excluded.file_name,
+              file_size = excluded.file_size,
+              pdf_data = excluded.pdf_data,
+              updated_at = excluded.updated_at`,
+      args: [incidentId, desiredName, pdfBuffer.length, rawBase64, nowIso]
+    });
+
+    await db.execute({
+      sql: "UPDATE needlestick_incidents SET pdf_file_id = ?, pdf_file_name = ? WHERE id = ?",
+      args: [savedFileId, desiredName, incidentId]
+    });
+
+    const updatedIncident = {
+      ...incident,
+      pdfFileId: savedFileId,
+      pdfFileName: desiredName
+    };
+
+    // Optimistic Write-Through: update both incident cache and bounded PDF cache (0 extra DB reads)
+    memoryCache.mutateNeedlestick(updatedIncident);
+    memoryCache.setNeedlestickPdf(incidentId, desiredName, rawBase64);
+
+    res.json({
+      status: "success",
+      message: `تم حفظ الملف (${desiredName}) بنجاح`,
+      incident: updatedIncident
+    });
+  } catch (err: any) {
+    console.error("Turso PDF Upload Error:", err);
+    res.status(500).json({ status: "error", message: "حدث خطأ أثناء حفظ ملف PDF في قاعدة البيانات" });
+  }
+});
+
+app.get("/api/needlestick/pdf/download/:incidentId", async (req, res) => {
+  try {
+    await ensureDbInitialized();
+
+    const incidentId = Number(req.params.incidentId);
+    if (!Number.isInteger(incidentId) || incidentId <= 0) {
+      res.status(400).json({ status: "error", message: "معرف الحالة غير صالح" });
+      return;
+    }
+
+    // 1. Check bounded in-memory PDF cache first (0 Turso row reads)
+    let fileName = "";
+    let pdfBase64 = "";
+    const cachedPdf = memoryCache.getNeedlestickPdf(incidentId);
+    if (cachedPdf) {
+      fileName = cachedPdf.fileName;
+      pdfBase64 = cachedPdf.pdfBase64;
+    } else {
+      // 2. Cache Miss: Targeted indexed PK lookup (explicit columns only)
+      const result = await db.execute({
+        sql: "SELECT file_name, pdf_data FROM needlestick_pdfs WHERE incident_id = ? LIMIT 1",
+        args: [incidentId]
+      });
+      if (result.rows.length === 0) {
+        res.status(404).json({ status: "error", message: "لا يوجد ملف PDF مرفق لهذه الحالة" });
+        return;
+      }
+      fileName = result.rows[0].file_name ? String(result.rows[0].file_name) : `case_${incidentId}.pdf`;
+      pdfBase64 = result.rows[0].pdf_data ? String(result.rows[0].pdf_data) : "";
+      if (pdfBase64) {
+        memoryCache.setNeedlestickPdf(incidentId, fileName, pdfBase64);
+      }
+    }
+
+    if (!pdfBase64) {
+      res.status(404).json({ status: "error", message: "لا يوجد ملف PDF مرفق لهذه الحالة" });
+      return;
+    }
+
+    const pdfBytes = Buffer.from(pdfBase64, "base64");
+    const safeDownloadName = sanitizeCasePdfFilename(fileName, `case_${incidentId}`);
+
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="case_${incidentId}.pdf"; filename*=UTF-8''${encodeURIComponent(safeDownloadName)}`
+    );
+    res.send(pdfBytes);
+  } catch (err: any) {
+    console.error("Turso PDF Download Error:", err);
+    res.status(500).json({ status: "error", message: "حدث خطأ أثناء تنزيل ملف PDF" });
+  }
+});
+
+app.post("/api/needlestick/pdf/delete", async (req, res) => {
+  try {
+    await ensureDbInitialized();
+
+    const incidentId = Number(req.body?.incidentId);
+    if (!Number.isInteger(incidentId) || incidentId <= 0) {
+      res.status(400).json({ status: "error", message: "معرف الحالة غير صالح" });
+      return;
+    }
+
+    const incResult = await db.execute({
+      sql: "SELECT id, injured_name, national_id, incident_date, has_report, has_virus1, has_virus2, has_virus3, report_status, notes, pdf_file_id, pdf_file_name, created_at FROM needlestick_incidents WHERE id = ? LIMIT 1",
+      args: [incidentId]
+    });
+
+    if (incResult.rows.length === 0) {
+      res.status(404).json({ status: "error", message: "لم يتم العثور على سجل الحالة" });
+      return;
+    }
+
+    const incident = mapNeedlestickRow(incResult.rows[0] as Record<string, any>);
+
+    await db.execute({
+      sql: "DELETE FROM needlestick_pdfs WHERE incident_id = ?",
+      args: [incidentId]
+    });
+
+    await db.execute({
+      sql: "UPDATE needlestick_incidents SET pdf_file_id = '', pdf_file_name = '' WHERE id = ?",
+      args: [incidentId]
+    });
+
+    const updatedIncident = {
+      ...incident,
+      pdfFileId: "",
+      pdfFileName: ""
+    };
+
+    memoryCache.removeNeedlestickPdf(incidentId);
+    memoryCache.mutateNeedlestick(updatedIncident);
+    res.json({ status: "success", message: "تم حذف ملف PDF بنجاح", incident: updatedIncident });
+  } catch (err: any) {
+    console.error("Turso PDF Delete Error:", err);
+    res.status(500).json({ status: "error", message: "حدث خطأ أثناء حذف ملف PDF" });
+  }
+});
+
 // Main API Endpoint with In-Memory Cache-Aside Pattern & Query Optimization
 app.all("/api", async (req, res) => {
   // Both GET query params and POST body could contain action
@@ -379,7 +608,7 @@ app.all("/api", async (req, res) => {
         args: []
       });
       const dbSheetId = result.rows.length > 0 ? (result.rows[0].value as string) : "";
-      const sheetId = process.env.VITE_SHEET_ID || dbSheetId || "";
+      const sheetId = dbSheetId || "";
       memoryCache.setSetting("sheet_id", sheetId);
       res.json({ status: "success", source: "database", sheetId });
     }
@@ -404,22 +633,11 @@ app.all("/api", async (req, res) => {
       const offset = Math.max(parseInt(String(params.offset || 0), 10) || 0, 0);
 
       const result = await db.execute({
-        sql: "SELECT id, injured_name, national_id, incident_date, has_report, has_virus1, has_virus2, has_virus3, notes, created_at FROM needlestick_incidents ORDER BY incident_date DESC, id DESC LIMIT ? OFFSET ?",
+        sql: "SELECT id, injured_name, national_id, incident_date, has_report, has_virus1, has_virus2, has_virus3, report_status, notes, pdf_file_id, pdf_file_name, created_at FROM needlestick_incidents ORDER BY incident_date DESC, id DESC LIMIT ? OFFSET ?",
         args: [limit, offset]
       });
 
-      const incidents = result.rows.map(row => ({
-        id: Number(row.id),
-        injuredName: row.injured_name ? String(row.injured_name) : "",
-        nationalId: row.national_id ? String(row.national_id) : "",
-        incidentDate: row.incident_date ? String(row.incident_date) : "",
-        hasReport: Number(row.has_report) === 1,
-        hasVirus1: Number(row.has_virus1) === 1,
-        hasVirus2: Number(row.has_virus2) === 1,
-        hasVirus3: Number(row.has_virus3) === 1,
-        notes: row.notes ? String(row.notes) : "",
-        createdAt: row.created_at ? String(row.created_at) : ""
-      }));
+      const incidents = result.rows.map(row => mapNeedlestickRow(row as Record<string, any>));
 
       memoryCache.setNeedlesticks(incidents);
       res.json({ status: "success", source: "database", incidents });
@@ -437,12 +655,20 @@ app.all("/api", async (req, res) => {
       const hasVirus3 = toBoolInt(params.hasVirus3);
       const notes = String(params.notes || "").trim().slice(0, 500);
 
+      const allComplete = hasReport === 1 && hasVirus1 === 1 && hasVirus2 === 1 && hasVirus3 === 1;
+      const requestedStatus = params.reportStatus === "closed" ? "closed" : "open";
+      const reportStatus = allComplete ? "closed" : requestedStatus;
+
       if (!injuredName) {
         res.json({ status: "error", message: "اسم المصاب مطلوب" });
         return;
       }
       if (!nationalId) {
         res.json({ status: "error", message: "الرقم القومي مطلوب" });
+        return;
+      }
+      if (reportStatus === "closed" && !allComplete && !notes) {
+        res.json({ status: "error", message: "يرجى كتابة الملاحظات لتوضيح سبب إغلاق المحضر مع عدم استيفاء جميع المرفقات" });
         return;
       }
 
@@ -452,10 +678,14 @@ app.all("/api", async (req, res) => {
       if (rawId !== null && Number.isInteger(rawId) && rawId > 0) {
         await db.execute({
           sql: `UPDATE needlestick_incidents
-                SET injured_name = ?, national_id = ?, incident_date = ?, has_report = ?, has_virus1 = ?, has_virus2 = ?, has_virus3 = ?, notes = ?
+                SET injured_name = ?, national_id = ?, incident_date = ?, has_report = ?, has_virus1 = ?, has_virus2 = ?, has_virus3 = ?, report_status = ?, notes = ?
                 WHERE id = ?`,
-          args: [injuredName, nationalId, incidentDate, hasReport, hasVirus1, hasVirus2, hasVirus3, notes, rawId]
+          args: [injuredName, nationalId, incidentDate, hasReport, hasVirus1, hasVirus2, hasVirus3, reportStatus, notes, rawId]
         });
+
+        const existingCached = memoryCache.getNeedlesticks()?.find(i => Number(i.id) === rawId);
+        const existingPdfFileId = params.pdfFileId !== undefined ? String(params.pdfFileId || "") : String(existingCached?.pdfFileId || "");
+        const existingPdfFileName = params.pdfFileName !== undefined ? String(params.pdfFileName || "") : String(existingCached?.pdfFileName || "");
 
         const updatedRecord = {
           id: rawId,
@@ -466,16 +696,19 @@ app.all("/api", async (req, res) => {
           hasVirus1: hasVirus1 === 1,
           hasVirus2: hasVirus2 === 1,
           hasVirus3: hasVirus3 === 1,
+          reportStatus,
           notes,
-          createdAt: String(params.createdAt || nowIso)
+          pdfFileId: existingPdfFileId,
+          pdfFileName: existingPdfFileName,
+          createdAt: String(params.createdAt || existingCached?.createdAt || nowIso)
         };
         memoryCache.mutateNeedlestick(updatedRecord);
         res.json({ status: "success", message: "تم تحديث حالة الوخز بنجاح", incident: updatedRecord });
       } else {
         const insertRes = await db.execute({
-          sql: `INSERT INTO needlestick_incidents (injured_name, national_id, incident_date, has_report, has_virus1, has_virus2, has_virus3, notes, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          args: [injuredName, nationalId, incidentDate, hasReport, hasVirus1, hasVirus2, hasVirus3, notes, nowIso]
+          sql: `INSERT INTO needlestick_incidents (injured_name, national_id, incident_date, has_report, has_virus1, has_virus2, has_virus3, report_status, notes, pdf_file_id, pdf_file_name, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '', '', ?)`,
+          args: [injuredName, nationalId, incidentDate, hasReport, hasVirus1, hasVirus2, hasVirus3, reportStatus, notes, nowIso]
         });
 
         const insertedId = Number(insertRes.lastInsertRowid || 0);
@@ -488,7 +721,10 @@ app.all("/api", async (req, res) => {
           hasVirus1: hasVirus1 === 1,
           hasVirus2: hasVirus2 === 1,
           hasVirus3: hasVirus3 === 1,
+          reportStatus,
           notes,
+          pdfFileId: "",
+          pdfFileName: "",
           createdAt: nowIso
         };
         memoryCache.mutateNeedlestick(createdRecord);
@@ -503,9 +739,14 @@ app.all("/api", async (req, res) => {
       }
 
       await db.execute({
+        sql: "DELETE FROM needlestick_pdfs WHERE incident_id = ?",
+        args: [id]
+      });
+      await db.execute({
         sql: "DELETE FROM needlestick_incidents WHERE id = ?",
         args: [id]
       });
+      memoryCache.removeNeedlestickPdf(id);
       memoryCache.removeNeedlestick(id);
       res.json({ status: "success", message: "تم حذف حالة الوخز بنجاح" });
     }

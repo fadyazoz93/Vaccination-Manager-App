@@ -2226,6 +2226,107 @@ var App = function App() {
           return false;
         });
     },
+    uploadNeedlestickPdf: function uploadNeedlestickPdf(incidentId, caseName, file) {
+      return new Promise(function (resolve, reject) {
+        var reader = new FileReader();
+        reader.onload = function () {
+          var resStr = String(reader.result || '');
+          var commaIdx = resStr.indexOf(',');
+          var base64Data = commaIdx >= 0 ? resStr.slice(commaIdx + 1) : resStr;
+          resolve(base64Data);
+        };
+        reader.onerror = function () {
+          reject(new Error('تعذر قراءة ملف PDF المحدد'));
+        };
+        reader.readAsDataURL(file);
+      }).then(function (pdfBase64) {
+        return fetch('/api/needlestick/pdf/upload', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            incidentId: incidentId,
+            caseName: caseName,
+            pdfBase64: pdfBase64
+          })
+        });
+      }).then(function (res) {
+        return res.json().then(function (data) {
+          return { ok: res.ok, status: res.status, data: data };
+        });
+      }).then(function (resp) {
+        if (resp.ok && resp.data && resp.data.status === 'success' && resp.data.incident) {
+          var updated = resp.data.incident;
+          if (Array.isArray(clientAppCache.needlesticks)) {
+            clientAppCache.needlesticks = clientAppCache.needlesticks.map(function (i) {
+              return Number(i.id) === Number(updated.id) ? updated : i;
+            });
+          }
+          return { incident: updated, message: resp.data.message };
+        }
+        Swal.fire('تنبيه', (resp.data && resp.data.message) || 'تعذر حفظ ملف PDF', 'error');
+        return null;
+      }).catch(function (err) {
+        console.error('Upload Needlestick PDF Error:', err);
+        Swal.fire('خطأ', (err && err.message) || 'فشل حفظ ملف PDF', 'error');
+        return null;
+      });
+    },
+    downloadNeedlestickPdf: function downloadNeedlestickPdf(item) {
+      return fetch('/api/needlestick/pdf/download/' + encodeURIComponent(String(item.id)), {
+        method: 'GET'
+      }).then(function (res) {
+        if (!res.ok) {
+          return res.json().catch(function () { return {}; }).then(function (data) {
+            Swal.fire('خطأ', (data && data.message) || 'تعذر تنزيل الملف', 'error');
+            return { ok: false };
+          });
+        }
+        return res.blob().then(function (blob) {
+          var downloadName = item.pdfFileName || ((item.injuredName || ('case_' + item.id)) + '.pdf');
+          if (!/\.pdf$/i.test(downloadName)) downloadName = downloadName + '.pdf';
+          var blobUrl = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = blobUrl;
+          a.download = downloadName;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(blobUrl); }, 4000);
+          return { ok: true };
+        });
+      }).catch(function (err) {
+        console.error('Download Needlestick PDF Error:', err);
+        Swal.fire('خطأ', 'تعذر الاتصال بالخادم لتنزيل الملف', 'error');
+        return { ok: false };
+      });
+    },
+    deleteNeedlestickPdf: function deleteNeedlestickPdf(incidentId) {
+      return fetch('/api/needlestick/pdf/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ incidentId: incidentId })
+      }).then(function (res) {
+        return res.json().then(function (data) {
+          return { ok: res.ok, status: res.status, data: data };
+        });
+      }).then(function (resp) {
+        if (resp.ok && resp.data && resp.data.status === 'success' && resp.data.incident) {
+          var updated = resp.data.incident;
+          if (Array.isArray(clientAppCache.needlesticks)) {
+            clientAppCache.needlesticks = clientAppCache.needlesticks.map(function (i) {
+              return Number(i.id) === Number(updated.id) ? updated : i;
+            });
+          }
+          return { incident: updated, message: resp.data.message };
+        }
+        Swal.fire('خطأ', (resp.data && resp.data.message) || 'تعذر حذف الملف', 'error');
+        return null;
+      }).catch(function (err) {
+        console.error('Delete Needlestick PDF Error:', err);
+        Swal.fire('خطأ', 'تعذر الاتصال بالخادم أثناء حذف الملف', 'error');
+        return null;
+      });
+    },
     loadExposedCategories: function loadExposedCategories(forceRefresh) {
       if (!forceRefresh && clientAppCache.exposedCategories !== null && (Date.now() - clientAppCache.exposedCategoriesTimestamp < clientAppCache.ttl)) {
         return Promise.resolve({
@@ -4240,6 +4341,12 @@ var NeedlestickStats = function NeedlestickStats(_refNS) {
     searchQuery = _useStateNS7b[0],
     setSearchQuery = _useStateNS7b[1];
 
+  // PDF Upload/Download busy state
+  var _useStateGD4 = useState(null),
+    _useStateGD4b = _slicedToArray(_useStateGD4, 2),
+    pdfBusyId = _useStateGD4b[0],
+    setPdfBusyId = _useStateGD4b[1];
+
   // Modal state
   var _useStateM1 = useState(false),
     _useStateM1b = _slicedToArray(_useStateM1, 2),
@@ -4293,6 +4400,26 @@ var NeedlestickStats = function NeedlestickStats(_refNS) {
     _useStateM13b = _slicedToArray(_useStateM13, 2),
     matchedEmployee = _useStateM13b[0],
     setMatchedEmployee = _useStateM13b[1];
+  var _useStateM14 = useState('open'),
+    _useStateM14b = _slicedToArray(_useStateM14, 2),
+    formStatus = _useStateM14b[0],
+    setFormStatus = _useStateM14b[1];
+  var _useStateM15 = useState(''),
+    _useStateM15b = _slicedToArray(_useStateM15, 2),
+    formNotes = _useStateM15b[0],
+    setFormNotes = _useStateM15b[1];
+  var _useStateM16 = useState(null),
+    _useStateM16b = _slicedToArray(_useStateM16, 2),
+    modalPdfFile = _useStateM16b[0],
+    setModalPdfFile = _useStateM16b[1];
+  var _useStateM17 = useState({ fileId: '', fileName: '' }),
+    _useStateM17b = _slicedToArray(_useStateM17, 2),
+    modalExistingPdf = _useStateM17b[0],
+    setModalExistingPdf = _useStateM17b[1];
+  var notesInputRef = React.useRef(null);
+  var modalPdfInputRef = React.useRef(null);
+  var rowPdfInputRef = React.useRef(null);
+  var rowUploadTargetRef = React.useRef(null);
 
   var normalizeSearchText = function (str) {
     return String(str || '')
@@ -4364,6 +4491,139 @@ var NeedlestickStats = function NeedlestickStats(_refNS) {
       setLoading(false);
     });
   }, []);
+
+  var validateSelectedPdfFile = function (file) {
+    if (!file) return null;
+    var isPdfMime = file.type === 'application/pdf';
+    var isPdfExt = /\.pdf$/i.test(file.name || '');
+    if (!isPdfMime && !isPdfExt) {
+      Swal.fire('ملف غير صالح', 'يرجى اختيار ملف بصيغة PDF فقط (.pdf)', 'warning');
+      return null;
+    }
+    if (file.size > 3 * 1024 * 1024) {
+      Swal.fire('حجم الملف كبير', 'الحد الأقصى لحجم ملف PDF هو 3 ميجابايت', 'warning');
+      return null;
+    }
+    return file;
+  };
+
+  var upsertIncidentInState = function (saved) {
+    if (!saved) return;
+    setIncidents(function (prev) {
+      var exists = prev.some(function (i) { return Number(i.id) === Number(saved.id); });
+      var next = exists
+        ? prev.map(function (i) { return Number(i.id) === Number(saved.id) ? saved : i; })
+        : [saved].concat(prev);
+      return next.slice().sort(function (a, b) {
+        return String(b.incidentDate || '').localeCompare(String(a.incidentDate || '')) || Number(b.id) - Number(a.id);
+      });
+    });
+  };
+
+  var executeRowPdfUpload = function (item, file) {
+    var proceedUpload = function () {
+      setPdfBusyId(item.id);
+      api.uploadNeedlestickPdf(item.id, item.injuredName, file).then(function (res) {
+        setPdfBusyId(null);
+        if (!res) return;
+        if (res.incident) {
+          upsertIncidentInState(res.incident);
+          if (editingId && Number(editingId) === Number(res.incident.id)) {
+            setModalExistingPdf({
+              fileId: res.incident.pdfFileId || '',
+              fileName: res.incident.pdfFileName || ''
+            });
+          }
+          Swal.fire({
+            icon: 'success',
+            title: 'تم حفظ الملف',
+            text: res.message || ('تم حفظ الملف باسم ' + (res.incident.pdfFileName || (item.injuredName + '.pdf'))),
+            timer: 1800,
+            showConfirmButton: false
+          });
+        }
+      });
+    };
+
+    if (item.pdfFileId) {
+      Swal.fire({
+        title: 'تأكيد استبدال ملف PDF',
+        text: 'يوجد ملف محفوظ مسبقاً باسم "' + (item.pdfFileName || (item.injuredName + '.pdf')) + '". هل تريد استبداله بالملف الجديد؟',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#0D9488',
+        cancelButtonColor: '#94a3b8',
+        confirmButtonText: 'نعم، استبدال الملف',
+        cancelButtonText: 'إلغاء'
+      }).then(function (confirmRes) {
+        if (confirmRes.isConfirmed) proceedUpload();
+      });
+    } else {
+      proceedUpload();
+    }
+  };
+
+  var handleTriggerRowPdfUpload = function (item) {
+    var isItemClosed = (item && item.hasReport && item.hasVirus1 && item.hasVirus2 && item.hasVirus3) || (item && item.reportStatus === 'closed');
+    if (!isItemClosed) return;
+    rowUploadTargetRef.current = item;
+    if (rowPdfInputRef.current) {
+      rowPdfInputRef.current.value = '';
+      rowPdfInputRef.current.click();
+    }
+  };
+
+  var handleRowPdfFilePicked = function (e) {
+    var file = e.target && e.target.files && e.target.files[0];
+    var targetItem = rowUploadTargetRef.current;
+    if (e.target) e.target.value = '';
+    if (!file || !targetItem) return;
+    var validFile = validateSelectedPdfFile(file);
+    if (!validFile) return;
+    executeRowPdfUpload(targetItem, validFile);
+  };
+
+  var handleDownloadPdf = function (item) {
+    if (!item || !item.pdfFileId) return;
+    setPdfBusyId(item.id);
+    api.downloadNeedlestickPdf(item).then(function () {
+      setPdfBusyId(null);
+    });
+  };
+
+  var handleDeletePdf = function (item) {
+    if (!item || !item.pdfFileId) return;
+    Swal.fire({
+      title: 'تأكيد حذف ملف PDF',
+      text: 'هل تريد حذف الملف "' + (item.pdfFileName || (item.injuredName + '.pdf')) + '"؟ لا يمكن التراجع عن هذا الإجراء.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#ef4444',
+      cancelButtonColor: '#94a3b8',
+      confirmButtonText: 'نعم، حذف الملف',
+      cancelButtonText: 'إلغاء'
+    }).then(function (confirmRes) {
+      if (!confirmRes.isConfirmed) return;
+      setPdfBusyId(item.id);
+      api.deleteNeedlestickPdf(item.id).then(function (res) {
+        setPdfBusyId(null);
+        if (!res) return;
+        if (res.incident) {
+          upsertIncidentInState(res.incident);
+          if (editingId && Number(editingId) === Number(res.incident.id)) {
+            setModalExistingPdf({ fileId: '', fileName: '' });
+          }
+          Swal.fire({
+            icon: 'success',
+            title: 'تم الحذف',
+            text: res.message || 'تم حذف ملف PDF بنجاح',
+            timer: 1500,
+            showConfirmButton: false
+          });
+        }
+      });
+    });
+  };
 
   var availableYears = useMemo(function () {
     var yearSet = new Set([currentYear - 1, currentYear, currentYear + 1]);
@@ -4450,9 +4710,14 @@ var NeedlestickStats = function NeedlestickStats(_refNS) {
     setFormHasVirus1(false);
     setFormHasVirus2(false);
     setFormHasVirus3(false);
+    setFormStatus('open');
+    setFormNotes('');
     setFormError('');
     setActiveLookupField(null);
     setMatchedEmployee(null);
+    setModalPdfFile(null);
+    setModalExistingPdf({ fileId: '', fileName: '' });
+    if (modalPdfInputRef.current) modalPdfInputRef.current.value = '';
     setIsModalOpen(true);
   };
 
@@ -4461,12 +4726,21 @@ var NeedlestickStats = function NeedlestickStats(_refNS) {
     setFormName(item.injuredName || '');
     setFormNationalId(item.nationalId || '');
     setFormDate(item.incidentDate || todayIso);
-    setFormHasReport(!!item.hasReport);
-    setFormHasVirus1(!!item.hasVirus1);
-    setFormHasVirus2(!!item.hasVirus2);
-    setFormHasVirus3(!!item.hasVirus3);
+    var r = !!item.hasReport, v1 = !!item.hasVirus1, v2 = !!item.hasVirus2, v3 = !!item.hasVirus3;
+    setFormHasReport(r);
+    setFormHasVirus1(v1);
+    setFormHasVirus2(v2);
+    setFormHasVirus3(v3);
+    setFormStatus((r && v1 && v2 && v3) || item.reportStatus === 'closed' ? 'closed' : 'open');
+    setFormNotes(item.notes || '');
     setFormError('');
     setActiveLookupField(null);
+    setModalPdfFile(null);
+    setModalExistingPdf({
+      fileId: item.pdfFileId || '',
+      fileName: item.pdfFileName || ''
+    });
+    if (modalPdfInputRef.current) modalPdfInputRef.current.value = '';
     var normItemNid = normalizeSearchText(item.nationalId).replace(/\s+/g, '');
     var foundEmp = normItemNid ? employees.find(function (e) {
       return normalizeSearchText(e.nationalId).replace(/\s+/g, '') === normItemNid;
@@ -4521,6 +4795,9 @@ var NeedlestickStats = function NeedlestickStats(_refNS) {
     if (e && e.preventDefault) e.preventDefault();
     var cleanName = formName.trim();
     var cleanNid = formNationalId.trim();
+    var cleanNotes = formNotes.trim();
+    var allFormComplete = formHasReport && formHasVirus1 && formHasVirus2 && formHasVirus3;
+    var finalStatus = allFormComplete ? 'closed' : formStatus;
     if (!cleanName) {
       setFormError('يرجى إدخال اسم المصاب');
       return;
@@ -4529,41 +4806,85 @@ var NeedlestickStats = function NeedlestickStats(_refNS) {
       setFormError('يرجى إدخال الرقم القومي للمصاب');
       return;
     }
+    if (finalStatus === 'closed' && !allFormComplete && !cleanNotes) {
+      setFormError('يرجى كتابة الملاحظات لتوضيح سبب إغلاق المحضر لعدم استيفاء جميع المرفقات');
+      if (notesInputRef.current) notesInputRef.current.focus();
+      return;
+    }
     setFormError('');
-    setSubmitting(true);
 
-    api.saveNeedlestick({
-      id: editingId || undefined,
-      injuredName: cleanName,
-      nationalId: cleanNid,
-      incidentDate: formDate || todayIso,
-      hasReport: formHasReport,
-      hasVirus1: formHasVirus1,
-      hasVirus2: formHasVirus2,
-      hasVirus3: formHasVirus3
-    }).then(function (saved) {
-      setSubmitting(false);
-      if (saved) {
-        setIncidents(function (prev) {
-          var exists = prev.some(function (i) { return Number(i.id) === Number(saved.id); });
-          var next = exists
-            ? prev.map(function (i) { return Number(i.id) === Number(saved.id) ? saved : i; })
-            : [saved].concat(prev);
-          return next.slice().sort(function (a, b) {
-            return String(b.incidentDate || '').localeCompare(String(a.incidentDate || '')) || Number(b.id) - Number(a.id);
+    var doSaveAndUpload = function () {
+      setSubmitting(true);
+      api.saveNeedlestick({
+        id: editingId || undefined,
+        injuredName: cleanName,
+        nationalId: cleanNid,
+        incidentDate: formDate || todayIso,
+        hasReport: formHasReport,
+        hasVirus1: formHasVirus1,
+        hasVirus2: formHasVirus2,
+        hasVirus3: formHasVirus3,
+        reportStatus: finalStatus,
+        notes: cleanNotes,
+        pdfFileId: modalExistingPdf.fileId || '',
+        pdfFileName: modalExistingPdf.fileName || ''
+      }).then(function (saved) {
+        if (!saved) {
+          setSubmitting(false);
+          return;
+        }
+        upsertIncidentInState(saved);
+        if (finalStatus === 'closed' && modalPdfFile) {
+          return api.uploadNeedlestickPdf(saved.id, cleanName, modalPdfFile).then(function (uploadRes) {
+            setSubmitting(false);
+            if (uploadRes && uploadRes.incident) {
+              upsertIncidentInState(uploadRes.incident);
+              Swal.fire({
+                icon: 'success',
+                title: 'تم الحفظ ورفع الملف',
+                text: uploadRes.message || 'تم حفظ بيانات الحالة وملف PDF بنجاح',
+                timer: 1800,
+                showConfirmButton: false
+              });
+            }
+            setModalPdfFile(null);
+            setIsModalOpen(false);
           });
-        });
+        }
+        setSubmitting(false);
         setIsModalOpen(false);
-      }
-    }).catch(function () {
-      setSubmitting(false);
-    });
+      }).catch(function () {
+        setSubmitting(false);
+      });
+    };
+
+    if (finalStatus === 'closed' && modalPdfFile && modalExistingPdf.fileId) {
+      Swal.fire({
+        title: 'تأكيد استبدال ملف PDF',
+        text: 'يوجد ملف PDF محفوظ مسبقاً باسم "' + (modalExistingPdf.fileName || (cleanName + '.pdf')) + '". هل تريد استبداله بالملف الجديد؟',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#0D9488',
+        cancelButtonColor: '#94a3b8',
+        confirmButtonText: 'نعم، حفظ واستبدال الملف',
+        cancelButtonText: 'إلغاء'
+      }).then(function (confirmRes) {
+        if (confirmRes.isConfirmed) doSaveAndUpload();
+      });
+    } else {
+      doSaveAndUpload();
+    }
   };
 
   var handleDeleteIncident = function (item) {
+    var hasPdf = !!item.pdfFileId;
+    var warningText = hasPdf
+      ? ('هل تريد حذف سجل الوخز الخاص بـ ' + item.injuredName + ' مع ملف PDF المرفق ("' + (item.pdfFileName || (item.injuredName + '.pdf')) + '")؟')
+      : ('هل تريد حذف سجل الوخز الخاص بـ ' + item.injuredName + '؟');
+
     Swal.fire({
       title: 'تأكيد الحذف',
-      text: 'هل تريد حذف سجل الوخز الخاص بـ ' + item.injuredName + '؟',
+      text: warningText,
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#ef4444',
@@ -4571,15 +4892,14 @@ var NeedlestickStats = function NeedlestickStats(_refNS) {
       confirmButtonText: 'نعم، احذف',
       cancelButtonText: 'إلغاء'
     }).then(function (result) {
-      if (result.isConfirmed) {
-        api.deleteNeedlestick(item.id).then(function (ok) {
-          if (ok) {
-            setIncidents(function (prev) {
-              return prev.filter(function (i) { return Number(i.id) !== Number(item.id); });
-            });
-          }
-        });
-      }
+      if (!result.isConfirmed) return;
+      api.deleteNeedlestick(item.id).then(function (ok) {
+        if (ok) {
+          setIncidents(function (prev) {
+            return prev.filter(function (i) { return Number(i.id) !== Number(item.id); });
+          });
+        }
+      });
     });
   };
 
@@ -4591,6 +4911,7 @@ var NeedlestickStats = function NeedlestickStats(_refNS) {
     var rows = statsData.filteredList.map(function (item, idx) {
       var doneCount = (item.hasReport ? 1 : 0) + (item.hasVirus1 ? 1 : 0) + (item.hasVirus2 ? 1 : 0) + (item.hasVirus3 ? 1 : 0);
       var missingNames = NEEDLESTICK_ATTACHMENTS.filter(function (att) { return !item[att.key]; }).map(function (att) { return att.label; });
+      var isClosed = doneCount === 4 || item.reportStatus === 'closed';
       return {
         'م': idx + 1,
         'اسم المصاب': item.injuredName || '',
@@ -4601,13 +4922,15 @@ var NeedlestickStats = function NeedlestickStats(_refNS) {
         'تحليل الفيروسات الثاني': item.hasVirus2 ? 'تم' : 'لم يتم',
         'تحليل الفيروسات الثالث': item.hasVirus3 ? 'تم' : 'لم يتم',
         'المرفقات غير المكتملة': missingNames.length > 0 ? missingNames.join('، ') : 'مكتملة بالكامل',
+        'حالة المحضر': isClosed ? 'تم الإغلاق' : 'مفتوح',
+        'الملاحظات': item.notes || '',
         'اكتمال المرفقات': doneCount + ' / 4'
       };
     });
     var ws = XLSX.utils.json_to_sheet(rows);
     ws['!cols'] = [
       { wch: 6 }, { wch: 28 }, { wch: 18 }, { wch: 14 },
-      { wch: 14 }, { wch: 20 }, { wch: 20 }, { wch: 20 }, { wch: 36 }, { wch: 16 }
+      { wch: 14 }, { wch: 20 }, { wch: 20 }, { wch: 20 }, { wch: 36 }, { wch: 14 }, { wch: 28 }, { wch: 16 }
     ];
     var wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'إحصائية الوخز');
@@ -4633,11 +4956,46 @@ var NeedlestickStats = function NeedlestickStats(_refNS) {
     if (key === 'hasVirus2') return formHasVirus2;
     return formHasVirus3;
   };
+  var isAllFormComplete = formHasReport && formHasVirus1 && formHasVirus2 && formHasVirus3;
+  var isFormClosed = isAllFormComplete || formStatus === 'closed';
+  var needsClosingReason = formStatus === 'closed' && !isAllFormComplete;
+
   var toggleAttachmentVal = function (key) {
-    if (key === 'hasReport') setFormHasReport(function (v) { return !v; });
-    else if (key === 'hasVirus1') setFormHasVirus1(function (v) { return !v; });
-    else if (key === 'hasVirus2') setFormHasVirus2(function (v) { return !v; });
-    else setFormHasVirus3(function (v) { return !v; });
+    var nextReport = key === 'hasReport' ? !formHasReport : formHasReport;
+    var nextV1 = key === 'hasVirus1' ? !formHasVirus1 : formHasVirus1;
+    var nextV2 = key === 'hasVirus2' ? !formHasVirus2 : formHasVirus2;
+    var nextV3 = key === 'hasVirus3' ? !formHasVirus3 : formHasVirus3;
+    var wasAllDone = formHasReport && formHasVirus1 && formHasVirus2 && formHasVirus3;
+    var willBeAllDone = nextReport && nextV1 && nextV2 && nextV3;
+
+    if (key === 'hasReport') setFormHasReport(nextReport);
+    else if (key === 'hasVirus1') setFormHasVirus1(nextV1);
+    else if (key === 'hasVirus2') setFormHasVirus2(nextV2);
+    else setFormHasVirus3(nextV3);
+
+    if (willBeAllDone) {
+      setFormStatus('closed');
+      setFormError('');
+    } else if (wasAllDone && !willBeAllDone) {
+      setFormStatus('open');
+      setModalPdfFile(null);
+      if (modalPdfInputRef.current) modalPdfInputRef.current.value = '';
+    }
+  };
+
+  var handleStatusChange = function (nextStatus) {
+    if (isAllFormComplete && nextStatus === 'open') return;
+    setFormStatus(nextStatus);
+    setFormError('');
+    if (nextStatus === 'open') {
+      setModalPdfFile(null);
+      if (modalPdfInputRef.current) modalPdfInputRef.current.value = '';
+    }
+    if (nextStatus === 'closed' && !isAllFormComplete) {
+      setTimeout(function () {
+        if (notesInputRef.current) notesInputRef.current.focus();
+      }, 60);
+    }
   };
 
   return React.createElement("div", {
@@ -4705,6 +5063,15 @@ var NeedlestickStats = function NeedlestickStats(_refNS) {
         )
       )
     ),
+
+    // --- عنصر مخفي لرفع ملفات PDF السريعة من صفوف الجدول ---
+    React.createElement("input", {
+      ref: rowPdfInputRef,
+      type: "file",
+      accept: "application/pdf,.pdf",
+      onChange: handleRowPdfFilePicked,
+      className: "hidden no-print"
+    }),
 
     // --- تنبيه في حالة عدم اختيار فئات معرضة في الإعدادات ---
     exposedCategories.length === 0 && !loading && React.createElement("div", {
@@ -4930,7 +5297,10 @@ var NeedlestickStats = function NeedlestickStats(_refNS) {
               React.createElement("th", { className: "py-3.5 px-4" }, "الرقم القومي"),
               React.createElement("th", { className: "py-3.5 px-4 text-center" }, "تاريخ الوخز"),
               React.createElement("th", { className: "py-3.5 px-4" }, "المرفقات"),
-              React.createElement("th", { className: "py-3.5 px-4 text-center no-print w-32" }, "الإجراءات")
+              React.createElement("th", { className: "py-3.5 px-4 text-center" }, "حالة المحضر"),
+              React.createElement("th", { className: "py-3.5 px-4" }, "الملاحظات"),
+              React.createElement("th", { className: "py-3.5 px-4 text-center no-print" }, "ملف PDF"),
+              React.createElement("th", { className: "py-3.5 px-4 text-center no-print w-28" }, "الإجراءات")
             )
           ),
           React.createElement("tbody", { className: "divide-y divide-[#E2E8F0] text-sm" },
@@ -4938,6 +5308,8 @@ var NeedlestickStats = function NeedlestickStats(_refNS) {
               var missingAttachments = NEEDLESTICK_ATTACHMENTS.filter(function (att) {
                 return !item[att.key];
               });
+              var isClosed = missingAttachments.length === 0 || item.reportStatus === 'closed';
+              var isRowPdfBusy = pdfBusyId === item.id;
               return React.createElement("tr", {
                 key: item.id,
                 className: "hover:bg-[#F8FAFC] transition-colors"
@@ -4964,6 +5336,67 @@ var NeedlestickStats = function NeedlestickStats(_refNS) {
                       );
                     })
                   )
+                ),
+                React.createElement("td", { className: "py-3.5 px-4 text-center whitespace-nowrap" },
+                  isClosed ? React.createElement("span", {
+                    className: "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold badge-compliant"
+                  },
+                    React.createElement("i", { className: "fas fa-lock text-[10px]" }),
+                    React.createElement("span", null, "تم الإغلاق")
+                  ) : React.createElement("span", {
+                    className: "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#0284C7]/10 text-[#0284C7]"
+                  },
+                    React.createElement("i", { className: "fas fa-folder-open text-[10px]" }),
+                    React.createElement("span", null, "مفتوح")
+                  )
+                ),
+                React.createElement("td", { className: "py-3.5 px-4 max-w-[220px]" },
+                  item.notes ? React.createElement("span", {
+                    className: "text-xs font-semibold text-slate-600 leading-relaxed break-words block"
+                  }, item.notes) : React.createElement("span", { className: "text-xs text-slate-300 font-bold" }, "—")
+                ),
+                React.createElement("td", { className: "py-3.5 px-4 text-center no-print whitespace-nowrap" },
+                  item.pdfFileId ? React.createElement("div", { className: "inline-flex items-center justify-center gap-1.5" },
+                    React.createElement("button", {
+                      type: "button",
+                      disabled: isRowPdfBusy,
+                      onClick: function () { handleDownloadPdf(item); },
+                      title: "تنزيل " + (item.pdfFileName || (item.injuredName + '.pdf')),
+                      className: "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0D9488]/10 text-[#0D9488] hover:bg-[#0D9488] hover:text-white disabled:opacity-50 text-xs font-bold transition-colors"
+                    },
+                      React.createElement("i", { className: "fas " + (isRowPdfBusy ? "fa-spinner fa-spin" : "fa-file-pdf") }),
+                      React.createElement("span", null, isRowPdfBusy ? "جاري..." : "تنزيل PDF")
+                    ),
+                    isClosed && React.createElement("button", {
+                      type: "button",
+                      disabled: isRowPdfBusy,
+                      onClick: function () { handleTriggerRowPdfUpload(item); },
+                      title: "استبدال ملف PDF",
+                      className: "w-8 h-8 rounded-xl bg-slate-100 text-slate-600 hover:bg-[#0284C7] hover:text-white disabled:opacity-50 flex items-center justify-center transition-colors"
+                    },
+                      React.createElement("i", { className: "fas fa-upload text-[11px]" })
+                    ),
+                    React.createElement("button", {
+                      type: "button",
+                      disabled: isRowPdfBusy,
+                      onClick: function () { handleDeletePdf(item); },
+                      title: "حذف ملف PDF",
+                      className: "w-8 h-8 rounded-xl bg-[#FEE2E2]/80 text-[#EF4444] hover:bg-[#EF4444] hover:text-white disabled:opacity-50 flex items-center justify-center transition-colors"
+                    },
+                      React.createElement("i", { className: "fas fa-times text-[11px]" })
+                    )
+                  ) : (isClosed ? React.createElement("button", {
+                    type: "button",
+                    disabled: isRowPdfBusy,
+                    onClick: function () { handleTriggerRowPdfUpload(item); },
+                    className: "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-dashed border-slate-300 bg-[#F8FAFC] hover:border-[#0D9488] hover:text-[#0D9488] hover:bg-[#0D9488]/[0.04] disabled:opacity-50 text-slate-600 text-xs font-bold transition-colors"
+                  },
+                    React.createElement("i", { className: "fas " + (isRowPdfBusy ? "fa-spinner fa-spin" : "fa-cloud-upload-alt") }),
+                    React.createElement("span", null, isRowPdfBusy ? "جاري الرفع..." : "رفع PDF")
+                  ) : React.createElement("span", {
+                    title: "يتاح رفع ملف PDF عند إغلاق الملف",
+                    className: "text-[11px] font-semibold text-slate-400"
+                  }, "عند الإغلاق"))
                 ),
                 React.createElement("td", { className: "py-3.5 px-4 text-center no-print" },
                   React.createElement("div", { className: "inline-flex items-center justify-center gap-2" },
@@ -5185,6 +5618,166 @@ var NeedlestickStats = function NeedlestickStats(_refNS) {
                 )
               ),
 
+              // --- حالة المحضر (مفتوح / تم الإغلاق) ---
+              React.createElement("div", { className: "space-y-2 pt-0.5" },
+                React.createElement("div", { className: "flex items-center justify-between gap-2" },
+                  React.createElement("label", { className: "text-xs font-bold text-slate-700" }, "حالة المحضر"),
+                  isAllFormComplete && React.createElement("span", { className: "text-[11px] font-bold text-[#10B981] flex items-center gap-1" },
+                    React.createElement("i", { className: "fas fa-check-circle text-[10px]" }),
+                    "تم الإغلاق تلقائياً لاكتمال جميع المرفقات"
+                  )
+                ),
+                React.createElement("div", { className: "grid grid-cols-2 gap-2.5 p-1 bg-slate-100 rounded-xl" },
+                  React.createElement("button", {
+                    type: "button",
+                    disabled: isAllFormComplete,
+                    onClick: function () { handleStatusChange('open'); },
+                    className: "py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 " + (formStatus === 'open' ? "bg-white text-[#0284C7] shadow-sm" : "text-slate-500 hover:text-slate-700 disabled:opacity-45 disabled:cursor-not-allowed")
+                  },
+                    React.createElement("i", { className: "fas fa-folder-open" }),
+                    "مفتوح"
+                  ),
+                  React.createElement("button", {
+                    type: "button",
+                    onClick: function () { handleStatusChange('closed'); },
+                    className: "py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 " + (formStatus === 'closed' ? "bg-white text-[#10B981] shadow-sm" : "text-slate-500 hover:text-slate-700")
+                  },
+                    React.createElement("i", { className: "fas fa-lock" }),
+                    "تم الإغلاق"
+                  )
+                )
+              ),
+
+              // --- الملاحظات (تُبرز وتصبح مطلوبة عند الإغلاق بدون استيفاء المرفقات) ---
+              React.createElement("div", {
+                className: "space-y-1.5 rounded-xl transition-all " + (needsClosingReason ? "p-3 bg-[#FEF3C7]/45 border border-[#F59E0B]/50" : "")
+              },
+                React.createElement("div", { className: "flex items-center justify-between gap-2" },
+                  React.createElement("label", {
+                    htmlFor: "ns-form-notes",
+                    className: "block text-xs font-bold " + (needsClosingReason ? "text-amber-800" : "text-slate-700")
+                  }, needsClosingReason ? "ملاحظات سبب الإغلاق *" : "ملاحظات (اختياري)"),
+                  needsClosingReason && React.createElement("span", { className: "text-[10px] font-bold text-[#D97706]" }, "مطلوبة لعدم استيفاء جميع المرفقات")
+                ),
+                React.createElement("textarea", {
+                  ref: notesInputRef,
+                  id: "ns-form-notes",
+                  rows: 2,
+                  maxLength: 500,
+                  required: needsClosingReason,
+                  value: formNotes,
+                  onChange: function (e) { setFormNotes(e.target.value); if (formError) setFormError(''); },
+                  placeholder: needsClosingReason
+                    ? "اكتب سبب إغلاق المحضر رغم عدم استيفاء جميع المرفقات (مثل: رفض التحليل، نقل، متابعة خارجية)..."
+                    : "أضف أي ملاحظات إضافية حول الحالة...",
+                  className: "w-full px-3.5 py-2 rounded-xl border outline-none text-sm font-semibold text-slate-800 resize-none transition-colors " + (needsClosingReason ? "border-[#F59E0B] bg-white focus:ring-2 focus:ring-[#F59E0B]/25" : "border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/20")
+                })
+              ),
+
+              // --- ملف PDF الخاص بالحالة (يظهر الرفع عند غلق الملف فقط) ---
+              (isFormClosed || modalExistingPdf.fileId) && React.createElement("div", {
+                className: "space-y-2 p-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] animate-fadeIn"
+              },
+                React.createElement("div", { className: "flex items-center justify-between gap-2 flex-wrap" },
+                  React.createElement("label", { className: "text-xs font-bold text-slate-700 flex items-center gap-1.5" },
+                    React.createElement("i", { className: "fas fa-file-pdf text-[#EF4444]" }),
+                    "ملف PDF للحالة"
+                  ),
+                  React.createElement("span", { className: "text-[10px] font-semibold text-slate-400" },
+                    "يُحفظ باسم: " + ((formName.trim() || 'اسم المصاب') + '.pdf') + " · حد أقصى 3 MB"
+                  )
+                ),
+
+                modalExistingPdf.fileId && React.createElement("div", {
+                  className: "flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-[#0D9488]/25"
+                },
+                  React.createElement("div", { className: "flex items-center gap-2 min-w-0" },
+                    React.createElement("i", { className: "fas fa-check-circle text-[#10B981] text-sm flex-shrink-0" }),
+                    React.createElement("span", { className: "text-xs font-bold text-slate-700 truncate" }, modalExistingPdf.fileName || (formName.trim() + '.pdf'))
+                  ),
+                  React.createElement("div", { className: "flex items-center gap-1.5 flex-shrink-0" },
+                    React.createElement("button", {
+                      type: "button",
+                      onClick: function () {
+                        handleDownloadPdf({
+                          id: editingId,
+                          injuredName: formName.trim(),
+                          pdfFileId: modalExistingPdf.fileId,
+                          pdfFileName: modalExistingPdf.fileName
+                        });
+                      },
+                      className: "px-2.5 py-1 rounded-lg bg-[#0D9488]/10 text-[#0D9488] hover:bg-[#0D9488] hover:text-white text-[11px] font-bold transition-colors flex items-center gap-1"
+                    },
+                      React.createElement("i", { className: "fas fa-download text-[10px]" }),
+                      "تنزيل"
+                    ),
+                    React.createElement("button", {
+                      type: "button",
+                      onClick: function () {
+                        handleDeletePdf({
+                          id: editingId,
+                          injuredName: formName.trim(),
+                          pdfFileId: modalExistingPdf.fileId,
+                          pdfFileName: modalExistingPdf.fileName
+                        });
+                      },
+                      className: "px-2 py-1 rounded-lg bg-[#FEE2E2] text-[#EF4444] hover:bg-[#EF4444] hover:text-white text-[11px] font-bold transition-colors"
+                    },
+                      React.createElement("i", { className: "fas fa-trash-alt text-[10px]" })
+                    )
+                  )
+                ),
+
+                isFormClosed && React.createElement("div", { className: "space-y-1.5" },
+                  React.createElement("input", {
+                    ref: modalPdfInputRef,
+                    type: "file",
+                    accept: "application/pdf,.pdf",
+                    onChange: function (e) {
+                      var f = e.target && e.target.files && e.target.files[0];
+                      if (!f) {
+                        setModalPdfFile(null);
+                        return;
+                      }
+                      var valid = validateSelectedPdfFile(f);
+                      if (!valid) {
+                        e.target.value = '';
+                        setModalPdfFile(null);
+                        return;
+                      }
+                      setModalPdfFile(valid);
+                      if (formError) setFormError('');
+                    },
+                    className: "hidden"
+                  }),
+                  React.createElement("div", { className: "flex items-center justify-between gap-2" },
+                    React.createElement("button", {
+                      type: "button",
+                      onClick: function () {
+                        if (modalPdfInputRef.current) modalPdfInputRef.current.click();
+                      },
+                      className: "flex-1 py-2 px-3 rounded-xl border border-dashed border-[#0D9488]/45 bg-white hover:bg-[#0D9488]/[0.04] text-[#0F766E] font-bold text-xs transition-colors flex items-center justify-center gap-2"
+                    },
+                      React.createElement("i", { className: "fas fa-cloud-upload-alt" }),
+                      modalPdfFile
+                        ? ("تم اختيار: " + modalPdfFile.name + " (" + (modalPdfFile.size / (1024 * 1024) >= 1 ? (modalPdfFile.size / (1024 * 1024)).toFixed(1) + ' MB' : Math.max(1, Math.round(modalPdfFile.size / 1024)) + ' KB') + ")")
+                        : (modalExistingPdf.fileId ? "اختيار ملف PDF جديد للاستبدال" : "اختيار ملف PDF للحالة (اختياري)")
+                    ),
+                    modalPdfFile && React.createElement("button", {
+                      type: "button",
+                      onClick: function () {
+                        setModalPdfFile(null);
+                        if (modalPdfInputRef.current) modalPdfInputRef.current.value = '';
+                      },
+                      title: "إلغاء الملف المحدد",
+                      className: "w-9 h-9 rounded-xl bg-slate-200/70 hover:bg-slate-200 text-slate-600 flex items-center justify-center flex-shrink-0"
+                    },
+                      React.createElement("i", { className: "fas fa-times text-xs" })
+                    )
+                  )
+                )
+              ),
+
               React.createElement("div", { className: "flex items-center justify-end gap-2.5 pt-3.5 border-t border-[#E2E8F0]" },
                 React.createElement("button", {
                   type: "button",
@@ -5197,7 +5790,7 @@ var NeedlestickStats = function NeedlestickStats(_refNS) {
                   className: "action-icon-btn px-6 py-2.5 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] disabled:opacity-50 text-white font-bold text-sm transition-colors flex items-center gap-2 shadow-sm"
                 },
                   React.createElement("i", { className: "fas fa-save action-icon" }),
-                  submitting ? "جاري الحفظ..." : (editingId ? "حفظ التعديلات" : "حفظ الحالة")
+                  submitting ? (modalPdfFile ? "جاري الحفظ ورفع PDF..." : "جاري الحفظ...") : (editingId ? "حفظ التعديلات" : "حفظ الحالة")
                 )
               )
             )

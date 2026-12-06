@@ -145,6 +145,35 @@ class MemoryCacheManager {
     );
   }
 
+  // --- Needlestick PDF Bounded Cache (max 15 PDFs in RAM) ---
+  private needlestickPdfMap = new Map<number, CachedItem<{ fileName: string; pdfBase64: string }>>();
+
+  getNeedlestickPdf(incidentId: number): { fileName: string; pdfBase64: string } | null {
+    const key = Number(incidentId);
+    const item = this.needlestickPdfMap.get(key);
+    if (item && Date.now() < item.expiresAt) {
+      return item.data;
+    }
+    if (item) this.needlestickPdfMap.delete(key);
+    return null;
+  }
+
+  setNeedlestickPdf(incidentId: number, fileName: string, pdfBase64: string, ttlMs: number = DEFAULT_TTL_MS): void {
+    const key = Number(incidentId);
+    if (this.needlestickPdfMap.size >= 15 && !this.needlestickPdfMap.has(key)) {
+      const oldestKey = this.needlestickPdfMap.keys().next().value;
+      if (oldestKey !== undefined) this.needlestickPdfMap.delete(oldestKey);
+    }
+    this.needlestickPdfMap.set(key, {
+      data: { fileName, pdfBase64 },
+      expiresAt: Date.now() + ttlMs,
+    });
+  }
+
+  removeNeedlestickPdf(incidentId: number): void {
+    this.needlestickPdfMap.delete(Number(incidentId));
+  }
+
   // --- Settings Cache ---
   getSetting(key: string): string | null {
     const item = this.settingsMap.get(key);

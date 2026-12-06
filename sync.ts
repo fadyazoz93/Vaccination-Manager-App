@@ -15,12 +15,8 @@ export function extractSheetId(input: string): string {
 }
 
 export async function syncGoogleSheets(customSheetId?: string) {
-  let rawSheetId = process.env.VITE_SHEET_ID || "";
-  
-  if (!rawSheetId) {
-    rawSheetId = customSheetId || "";
-  }
-  
+  let rawSheetId = customSheetId || "";
+
   if (!rawSheetId) {
     const cachedSheetId = memoryCache.getSetting("sheet_id");
     if (cachedSheetId) {
@@ -44,8 +40,8 @@ export async function syncGoogleSheets(customSheetId?: string) {
   const sheetId = extractSheetId(rawSheetId);
 
   if (!sheetId) {
-    console.log("VITE_SHEET_ID is not configured and no custom sheet_id provided. Skipping sync.");
-    throw new Error("معرف جدول بيانات جوجل (Google Sheet ID) غير مهيأ. يرجى تهيئته أولاً أو إدخال معرف/رابط صحيح.");
+    console.log("No sheet_id provided. Skipping sync.");
+    throw new Error("معرف جدول بيانات جوجل (Google Sheet ID) غير مهيأ. يرجى إدخال معرف/رابط صحيح أو استخدام الاستيراد بالنسخ واللصق.");
   }
 
   console.log(`Starting sync from Google Sheets (${sheetId}) to Turso...`);
