@@ -498,6 +498,8 @@ var Layout = function Layout(_ref) {
   var currentTab = _ref.currentTab,
     setCurrentTab = _ref.setCurrentTab,
     alertSummary = _ref.alertSummary || { overdueCount: 0, dueCount: 0 },
+    mizanSyncStatus = _ref.mizanSyncStatus || { state: 'idle', lastSyncAt: null, lastError: '', hasLinks: false },
+    onRetryMizanSync = _ref.onRetryMizanSync,
     children = _ref.children;
   var navItems = [{
     id: 'vaccinations',
@@ -580,8 +582,36 @@ var Layout = function Layout(_ref) {
   }, currentItem.label), React.createElement("p", {
     className: "hidden md:block text-[11px] font-semibold text-slate-400"
   }, "نظام إدارة تطعيمات العاملين ومتابعة الجرعات")))), React.createElement("div", {
-    className: "flex items-center gap-3 flex-shrink-0"
-  }, React.createElement(AlertBellButton, {
+    className: "flex items-center gap-2.5 flex-shrink-0"
+  }, (mizanSyncStatus.state === 'syncing' || mizanSyncStatus.state === 'error' || (mizanSyncStatus.hasLinks && mizanSyncStatus.lastSyncAt)) && (
+    mizanSyncStatus.state === 'syncing' ? React.createElement("div", {
+      className: "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-sky-50 border border-sky-200/70 text-[#0284C7] text-[11px] font-bold whitespace-nowrap",
+      title: "جاري المزامنة التلقائية مع ميزان الأداء في الخلفية"
+    },
+      React.createElement("i", { className: "fas fa-sync-alt fa-spin text-[10px]" }),
+      React.createElement("span", { className: "hidden sm:inline" }, "جاري مزامنة ميزان الأداء...")
+    ) : mizanSyncStatus.state === 'error' ? React.createElement("button", {
+      type: "button",
+      onClick: function () {
+        if (onRetryMizanSync) onRetryMizanSync();
+      },
+      title: mizanSyncStatus.lastError || "فشلت المزامنة التلقائية مع ميزان الأداء — اضغط لإعادة المحاولة",
+      className: "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap"
+    },
+      React.createElement("i", { className: "fas fa-exclamation-triangle text-[10px]" }),
+      React.createElement("span", { className: "hidden sm:inline" }, "فشل مزامنة ميزان الأداء"),
+      React.createElement("span", { className: "hidden md:inline text-red-500 font-semibold" }, "· إعادة")
+    ) : React.createElement("button", {
+      type: "button",
+      onClick: function () { setCurrentTab('sync_settings'); },
+      title: "آخر مزامنة ناجحة مع ميزان الأداء",
+      className: "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50/70 hover:bg-emerald-50 border border-emerald-200/70 text-emerald-700 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+    },
+      React.createElement("i", { className: "fas fa-check-circle text-[#10B981] text-[10px]" }),
+      React.createElement("span", { className: "hidden sm:inline" }, "آخر مزامنة: " + mizanSyncStatus.lastSyncAt),
+      React.createElement("span", { className: "sm:hidden" }, mizanSyncStatus.lastSyncAt)
+    )
+  ), React.createElement(AlertBellButton, {
     alertSummary: alertSummary,
     onGoToSchedule: function onGoToSchedule() {
       return setCurrentTab('schedule');
@@ -1744,11 +1774,47 @@ var buildContinuousMonthRange = function buildContinuousMonthRange(startYM, endY
   return out;
 };
 
-var isMizanMedicalEmployee = function isMizanMedicalEmployee(emp) {
+// ==========================================
+// دوال الحساب المشتركة (مستخدمة حرفياً في الشاشات وفي التصدير إلى ميزان الأداء)
+// ==========================================
+var empHasDose1 = function empHasDose1(emp) {
+  if (!emp) return false;
+  if (emp.dose1 && String(emp.dose1).trim() !== '') return true;
+  var notes = String(emp.notes || '').toLowerCase();
+  return notes.includes('تلقى جميع الجرعات') || notes.includes('تلقى الجرعة الأولى') || notes.includes('تلقى الجرعه الاولى') || notes.includes('تم التطعيم خارج') || notes.includes('تلقى الجرعات خارج');
+};
+
+var empHasDose2 = function empHasDose2(emp) {
+  if (!emp) return false;
+  if (emp.dose2 && String(emp.dose2).trim() !== '') return true;
+  var notes = String(emp.notes || '').toLowerCase();
+  return notes.includes('تلقى جميع الجرعات') || notes.includes('تلقى الجرعة الثانية') || notes.includes('تلقى الجرعه الثانيه') || notes.includes('تلقى الجرعات خارج');
+};
+
+var empHasDose3 = function empHasDose3(emp) {
+  if (!emp) return false;
+  if (emp.dose3 && String(emp.dose3).trim() !== '') return true;
+  var notes = String(emp.notes || '').toLowerCase();
+  return notes.includes('تلقى جميع الجرعات') || notes.includes('تلقى الجرعة الثالثة') || notes.includes('تلقى الجرعه الثالثه') || notes.includes('تلقى الجرعات خارج');
+};
+
+var empIsRefused = function empIsRefused(emp) {
+  if (!emp) return false;
+  var notes = String(emp.notes || '').toLowerCase();
+  return notes.includes('رافض') || notes.includes('رفض');
+};
+
+var classifyEmployeeCategory = function classifyEmployeeCategory(emp) {
   var rawCat = String((emp && emp.category) || '').trim();
-  if (!rawCat) return false;
-  var cat = rawCat.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
-  return (
+  if (!rawCat) return 'others';
+
+  var cat = rawCat.toLowerCase()
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي');
+
+  // الطاقم الطبي
+  if (
     cat.includes('طبيب') || cat.includes('اطباء') || cat.includes('دكتور') ||
     cat.includes('تمريض') || cat.includes('ممرض') || cat.includes('ممرضه') ||
     cat.includes('صيدل') || cat.includes('اسنان') || cat.includes('علاج طبيعي') ||
@@ -1759,7 +1825,90 @@ var isMizanMedicalEmployee = function isMizanMedicalEmployee(emp) {
     cat.includes('ممارس') || cat.includes('امتياز') || cat.includes('زماله') ||
     cat.includes('مسعف') || cat.includes('اسعاف') || cat.includes('عدوي') ||
     cat.includes('تحاليل') || cat.includes('مختبرات') || cat.includes('كيميائي')
-  );
+  ) {
+    return 'medical';
+  }
+
+  // الإداريين
+  if (
+    cat.includes('ادار') || cat.includes('كاتب') || cat.includes('امن') ||
+    cat.includes('حساب') || cat.includes('شئون') || cat.includes('شؤون') ||
+    cat.includes('شؤن') || cat.includes('سجلات') || cat.includes('نظم') ||
+    cat.includes('علاقات') || cat.includes('سكرت') || cat.includes('مدير') ||
+    cat.includes('رئيس') || cat.includes('رئس') || cat.includes('مشرف') ||
+    cat.includes('مشتريات') || cat.includes('مخزن') || cat.includes('مخازن') ||
+    cat.includes('مالي') || cat.includes('قانون') || cat.includes('محام') ||
+    cat.includes('مهندس') || cat.includes('موظف') || cat.includes('احصاء') ||
+    cat.includes('مراقب') || cat.includes('امين') || cat.includes('سنترال') ||
+    cat.includes('اتصالات') || cat.includes('تليغراف') || cat.includes('تليفون') ||
+    cat.includes('خزينه') || cat.includes('تخزين') || cat.includes('مطبعه')
+  ) {
+    return 'admin';
+  }
+
+  // عمال شركة النظافة
+  if (
+    cat.includes('عامل') || cat.includes('خدمات') || cat.includes('معاون') ||
+    cat.includes('نظاف') || cat.includes('سائق') || cat.includes('سواق') ||
+    cat.includes('حرفي') || cat.includes('صيانه') || cat.includes('مطبخ') ||
+    cat.includes('غسيل') || cat.includes('مغسله') || cat.includes('بوفيه') ||
+    cat.includes('كهربائي') || cat.includes('كهربا') || cat.includes('سباك') ||
+    cat.includes('نجار') || cat.includes('جنايني') || cat.includes('حارس') ||
+    cat.includes('مشغل')
+  ) {
+    return 'workers';
+  }
+
+  return 'others';
+};
+
+var calculateVaccinationGroupStats = function calculateVaccinationGroupStats(groupList) {
+  var list = Array.isArray(groupList) ? groupList : [];
+  var total = list.length;
+  var d1 = 0, d2 = 0, d3 = 0, refused = 0;
+
+  list.forEach(function (emp) {
+    if (empHasDose1(emp)) d1++;
+    if (empHasDose2(emp)) d2++;
+    if (empHasDose3(emp)) d3++;
+    if (empIsRefused(emp)) refused++;
+  });
+
+  return {
+    total: total,
+    dose1: d1,
+    dose2: d2,
+    dose3: d3,
+    refused: refused,
+    p1: total > 0 ? Math.round((d1 / total) * 100) : 0,
+    p2: total > 0 ? Math.round((d2 / total) * 100) : 0,
+    p3: total > 0 ? Math.round((d3 / total) * 100) : 0,
+    prefused: total > 0 ? Math.round((refused / total) * 100) : 0
+  };
+};
+
+var calculateNeedlestickMonthlyPct = function calculateNeedlestickMonthlyPct(monthlyCount, exposedCount) {
+  return exposedCount > 0 ? Number(((monthlyCount / exposedCount) * 100).toFixed(2)) : 0;
+};
+
+var calculateNeedlestickAttachmentsPct = function calculateNeedlestickAttachmentsPct(list) {
+  var items = Array.isArray(list) ? list : [];
+  if (items.length === 0) return 100;
+  var completeCount = items.filter(function (item) {
+    return item && item.hasReport && item.hasVirus1 && item.hasVirus2 && item.hasVirus3;
+  }).length;
+  return Math.round((completeCount / items.length) * 100);
+};
+
+var formatArabicSyncTime = function formatArabicSyncTime(dateInput) {
+  var d = dateInput instanceof Date ? dateInput : new Date();
+  try {
+    return d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+  } catch (e) {
+    var hh = String(d.getHours()).padStart(2, '0');
+    var mm = String(d.getMinutes()).padStart(2, '0');
+    return hh + ':' + mm;
+  }
 };
 
 var computeAllMizanIndicatorSeries = function computeAllMizanIndicatorSeries(employeesList, incidentsList, exposedCategoriesList) {
@@ -1773,23 +1922,11 @@ var computeAllMizanIndicatorSeries = function computeAllMizanIndicatorSeries(emp
   var currentPeriod = String(currentYear) + '-' + String(currentMonth).padStart(2, '0');
   var maxValidYear = currentYear + 1;
 
-  var checkHasDose = function (emp, doseNum) {
-    var val = String(emp['dose' + doseNum] || '').trim();
-    if (val !== '') return true;
-    var notes = String(emp.notes || '').toLowerCase();
-    if (notes.includes('تلقى جميع الجرعات') || notes.includes('تلقى الجرعات خارج')) return true;
-    if (doseNum === 1) return notes.includes('تلقى الجرعة الأولى') || notes.includes('تلقى الجرعه الاولى') || notes.includes('تم التطعيم خارج');
-    if (doseNum === 2) return notes.includes('تلقى الجرعة الثانية') || notes.includes('تلقى الجرعه الثانيه');
-    return notes.includes('تلقى الجرعة الثالثة') || notes.includes('تلقى الجرعه الثالثه');
-  };
-
-  // Pre-parse employee vaccination data
-  var parsedEmps = emps.map(function (emp) {
+  // Pre-parse dose months without mutating original employee records (ignores any active UI filters)
+  var empDoseMonths = emps.map(function (emp) {
     return {
-      isMedical: isMizanMedicalEmployee(emp),
-      hasD1: checkHasDose(emp, 1),
-      hasD2: checkHasDose(emp, 2),
-      hasD3: checkHasDose(emp, 3),
+      emp: emp,
+      isMedical: classifyEmployeeCategory(emp) === 'medical',
       ymD1: parseDoseYearMonth(emp.dose1, maxValidYear),
       ymD2: parseDoseYearMonth(emp.dose2, maxValidYear),
       ymD3: parseDoseYearMonth(emp.dose3, maxValidYear)
@@ -1797,10 +1934,10 @@ var computeAllMizanIndicatorSeries = function computeAllMizanIndicatorSeries(emp
   });
 
   var allDoseYms = [];
-  parsedEmps.forEach(function (pe) {
-    if (pe.ymD1 && pe.ymD1 <= currentPeriod) allDoseYms.push(pe.ymD1);
-    if (pe.ymD2 && pe.ymD2 <= currentPeriod) allDoseYms.push(pe.ymD2);
-    if (pe.ymD3 && pe.ymD3 <= currentPeriod) allDoseYms.push(pe.ymD3);
+  empDoseMonths.forEach(function (entry) {
+    if (entry.ymD1 && entry.ymD1 <= currentPeriod) allDoseYms.push(entry.ymD1);
+    if (entry.ymD2 && entry.ymD2 <= currentPeriod) allDoseYms.push(entry.ymD2);
+    if (entry.ymD3 && entry.ymD3 <= currentPeriod) allDoseYms.push(entry.ymD3);
   });
   allDoseYms.sort();
 
@@ -1808,27 +1945,41 @@ var computeAllMizanIndicatorSeries = function computeAllMizanIndicatorSeries(emp
     ? buildContinuousMonthRange(allDoseYms[0], currentPeriod)
     : [currentPeriod];
 
-  var buildVaccineSeries = function (list, doseField, ymField) {
-    var total = list.length;
-    return vacPeriods.map(function (period) {
-      if (total === 0) return { period: period, value: 0 };
-      var count = 0;
-      for (var i = 0; i < list.length; i++) {
-        var pe = list[i];
-        if (pe[doseField] && (!pe[ymField] || pe[ymField] <= period)) {
-          count++;
-        }
-      }
+  // Builds a period snapshot and runs the EXACT calculateVaccinationGroupStats helper used by the Stats screen
+  var buildPeriodEmployeeSlice = function (entries, period) {
+    if (period === currentPeriod) {
+      return entries.map(function (entry) { return entry.emp; });
+    }
+    return entries.map(function (entry) {
+      var e = entry.emp;
       return {
-        period: period,
-        value: Number(((count / total) * 100).toFixed(1))
+        dose1: (entry.ymD1 && entry.ymD1 > period) ? '' : e.dose1,
+        dose2: (entry.ymD2 && entry.ymD2 > period) ? '' : e.dose2,
+        dose3: (entry.ymD3 && entry.ymD3 > period) ? '' : e.dose3,
+        notes: e.notes,
+        category: e.category
       };
     });
   };
 
-  var medicalEmps = parsedEmps.filter(function (pe) { return pe.isMedical; });
+  var medicalEntries = empDoseMonths.filter(function (entry) { return entry.isMedical; });
 
-  // Needlestick monthly calculations
+  var vaccineDose1Items = [];
+  var vaccineDose2Items = [];
+  var vaccineDose3Items = [];
+  var vaccineMedicalDose3Items = [];
+
+  vacPeriods.forEach(function (period) {
+    var allStats = calculateVaccinationGroupStats(buildPeriodEmployeeSlice(empDoseMonths, period));
+    var medStats = calculateVaccinationGroupStats(buildPeriodEmployeeSlice(medicalEntries, period));
+    // Include 0 explicitly as a valid value
+    vaccineDose1Items.push({ period: period, value: allStats.p1 });
+    vaccineDose2Items.push({ period: period, value: allStats.p2 });
+    vaccineDose3Items.push({ period: period, value: allStats.p3 });
+    vaccineMedicalDose3Items.push({ period: period, value: medStats.p3 });
+  });
+
+  // Needlestick monthly calculations (exact same formulas as NeedlestickStats, unaffected by UI filters)
   var expSet = new Set(expCats.map(function (c) { return String(c || '').trim(); }).filter(Boolean));
   var exposedCount = expSet.size > 0
     ? emps.filter(function (emp) { return expSet.has(String(emp.category || '').trim()); }).length
@@ -1848,9 +1999,7 @@ var computeAllMizanIndicatorSeries = function computeAllMizanIndicatorSeries(emp
       }
     }
   });
-  if (incidentYearsSet.size === 0) {
-    incidentYearsSet.add(currentYear);
-  }
+  incidentYearsSet.add(currentYear);
 
   var sortedYears = Array.from(incidentYearsSet).sort(function (a, b) { return a - b; });
   var nsMonthlyItems = [];
@@ -1861,8 +2010,11 @@ var computeAllMizanIndicatorSeries = function computeAllMizanIndicatorSeries(emp
       var hasEntries = Boolean(incidentsByPeriod[p] && incidentsByPeriod[p].length > 0);
       if (m <= maxM || hasEntries) {
         var cnt = hasEntries ? incidentsByPeriod[p].length : 0;
-        var pct = exposedCount > 0 ? Number(((cnt / exposedCount) * 100).toFixed(2)) : 0;
-        nsMonthlyItems.push({ period: p, value: pct });
+        // Zero-incident months explicitly included with value: 0
+        nsMonthlyItems.push({
+          period: p,
+          value: calculateNeedlestickMonthlyPct(cnt, exposedCount)
+        });
       }
     }
   });
@@ -1870,24 +2022,119 @@ var computeAllMizanIndicatorSeries = function computeAllMizanIndicatorSeries(emp
   var incidentPeriodsSorted = Object.keys(incidentsByPeriod).sort();
   var nsAttachItems = incidentPeriodsSorted.length > 0
     ? incidentPeriodsSorted.map(function (p) {
-        var list = incidentsByPeriod[p];
-        var complete = list.filter(function (it) {
-          return it.hasReport && it.hasVirus1 && it.hasVirus2 && it.hasVirus3;
-        }).length;
         return {
           period: p,
-          value: Number(((complete / list.length) * 100).toFixed(1))
+          value: calculateNeedlestickAttachmentsPct(incidentsByPeriod[p])
         };
       })
-    : [{ period: currentPeriod, value: 100 }];
+    : [{ period: currentPeriod, value: calculateNeedlestickAttachmentsPct([]) }];
 
   return {
-    vaccine_dose3: buildVaccineSeries(parsedEmps, 'hasD3', 'ymD3'),
-    vaccine_dose1: buildVaccineSeries(parsedEmps, 'hasD1', 'ymD1'),
-    vaccine_dose2: buildVaccineSeries(parsedEmps, 'hasD2', 'ymD2'),
-    vaccine_medical_dose3: buildVaccineSeries(medicalEmps, 'hasD3', 'ymD3'),
+    vaccine_dose3: vaccineDose3Items,
+    vaccine_dose1: vaccineDose1Items,
+    vaccine_dose2: vaccineDose2Items,
+    vaccine_medical_dose3: vaccineMedicalDose3Items,
     needlestick_monthly: nsMonthlyItems,
     needlestick_attachments: nsAttachItems
+  };
+};
+
+// Sequential (for ... of) export runner shared by silent background sync and manual export modal
+var runSequentialMizanExport = async function runSequentialMizanExport(apiObj, config, emps, incs, expCats, onProgress) {
+  var links = (config && config.links && typeof config.links === 'object') ? config.links : {};
+  var linkedIndicators = MIZAN_APP_INDICATORS.filter(function (ind) {
+    return links[ind.key] && String(links[ind.key].url || '').trim() !== '';
+  });
+
+  if (linkedIndicators.length === 0) {
+    return {
+      linkedCount: 0,
+      results: [],
+      successCount: 0,
+      errorCount: 0,
+      totalApplied: 0,
+      firstError: ''
+    };
+  }
+
+  var seriesByKey = computeAllMizanIndicatorSeries(emps, incs, expCats);
+
+  var rows = linkedIndicators.map(function (ind) {
+    var entry = links[ind.key];
+    var items = Array.isArray(seriesByKey[ind.key]) ? seriesByKey[ind.key] : [];
+    return {
+      key: ind.key,
+      label: ind.label,
+      kpiName: entry.kpiName || '',
+      url: String(entry.url || '').trim(),
+      sentCount: items.length,
+      status: 'pending', // 'pending' | 'exporting' | 'success' | 'error'
+      appliedCount: 0,
+      error: ''
+    };
+  });
+
+  if (typeof onProgress === 'function') {
+    onProgress(rows.slice());
+  }
+
+  var successCount = 0;
+  var errorCount = 0;
+  var totalApplied = 0;
+  var firstError = '';
+
+  // Strictly sequential POST requests one indicator after another (no Promise.all)
+  for (const ind of linkedIndicators) {
+    var idx = rows.findIndex(function (r) { return r.key === ind.key; });
+    if (idx < 0) continue;
+
+    rows[idx] = Object.assign({}, rows[idx], { status: 'exporting' });
+    if (typeof onProgress === 'function') {
+      onProgress(rows.slice());
+    }
+
+    var entry = links[ind.key];
+    var items = Array.isArray(seriesByKey[ind.key]) ? seriesByKey[ind.key] : [];
+    // Pass exact saved URL verbatim (/api/ingest/<id>) without ever appending /api/ingest again
+    var resp = await apiObj.exportIndicatorToMizan({
+      url: String(entry.url || '').trim(),
+      replaceExisting: true,
+      sourceApp: MIZAN_SOURCE_APP,
+      items: items
+    });
+
+    if (resp && resp.ok) {
+      successCount++;
+      var applied = typeof resp.appliedCount === 'number' ? resp.appliedCount : items.length;
+      totalApplied += applied;
+      rows[idx] = Object.assign({}, rows[idx], {
+        status: 'success',
+        appliedCount: applied,
+        kpiName: resp.kpiName || rows[idx].kpiName,
+        error: ''
+      });
+    } else {
+      errorCount++;
+      var errText = (resp && resp.error) || 'فشل التصدير';
+      if (!firstError) firstError = errText;
+      rows[idx] = Object.assign({}, rows[idx], {
+        status: 'error',
+        error: errText
+      });
+    }
+
+    if (typeof onProgress === 'function') {
+      onProgress(rows.slice());
+    }
+  }
+
+  return {
+    linkedCount: linkedIndicators.length,
+    results: rows,
+    successCount: successCount,
+    errorCount: errorCount,
+    totalApplied: totalApplied,
+    firstError: firstError
   };
 };
 
@@ -1961,6 +2208,223 @@ var App = function App() {
       setAlertSummary(computeScheduleAlertSummary(clientAppCache.employees));
     }
   };
+
+  // --- حالة المزامنة التلقائية الصامتة مع ميزان الأداء ---
+  var _useStateMizanSync = useState({
+    state: 'idle', // 'idle' | 'syncing' | 'success' | 'error'
+    lastSyncAt: null,
+    lastError: '',
+    hasLinks: false
+  }),
+    _useStateMizanSync2 = _slicedToArray(_useStateMizanSync, 2),
+    mizanSyncStatus = _useStateMizanSync2[0],
+    setMizanSyncStatus = _useStateMizanSync2[1];
+
+  var mizanDebounceTimerRef = React.useRef(null);
+  var mizanSyncInFlightRef = React.useRef(false);
+  var mizanPendingResyncRef = React.useRef(false);
+
+  var hasConfiguredMizanLinks = function hasConfiguredMizanLinks(cfg) {
+    if (!cfg || !cfg.links || typeof cfg.links !== 'object') return false;
+    return MIZAN_APP_INDICATORS.some(function (ind) {
+      return cfg.links[ind.key] && String(cfg.links[ind.key].url || '').trim() !== '';
+    });
+  };
+
+  var fetchMizanConfigSilently = async function fetchMizanConfigSilently(forceRefresh) {
+    if (!forceRefresh && clientAppCache.mizanConfig !== null && (Date.now() - clientAppCache.mizanConfigTimestamp < clientAppCache.ttl)) {
+      return clientAppCache.mizanConfig;
+    }
+    try {
+      var res = await fetch('/api/mizan/config');
+      var data = await res.json();
+      if (data && data.status === 'success' && data.config) {
+        clientAppCache.mizanConfig = data.config;
+        clientAppCache.mizanConfigTimestamp = Date.now();
+        return data.config;
+      }
+    } catch (e) {
+      console.error('Silent Mizan Config Fetch Error:', e);
+    }
+    return { links: {}, autoExportEnabled: true };
+  };
+
+  var loadSilentDatasetsForMizan = async function loadSilentDatasetsForMizan() {
+    var emps = clientAppCache.employees;
+    if (!Array.isArray(emps)) {
+      var empRes = await fetch(GOOGLE_SCRIPT_URL + '?action=getAllEmployees');
+      var empData = await empRes.json();
+      if (empData && empData.status === 'success') {
+        emps = empData.employees || [];
+        clientAppCache.employees = emps;
+        clientAppCache.timestamp = Date.now();
+        syncAlertSummaryFromCache();
+      } else {
+        emps = [];
+      }
+    }
+
+    var incs = clientAppCache.needlesticks;
+    if (!Array.isArray(incs)) {
+      var nsRes = await fetch(GOOGLE_SCRIPT_URL + '?action=getNeedlesticks');
+      var nsData = await nsRes.json();
+      if (nsData && nsData.status === 'success') {
+        incs = nsData.incidents || [];
+        clientAppCache.needlesticks = incs;
+        clientAppCache.needlesticksTimestamp = Date.now();
+      } else {
+        incs = [];
+      }
+    }
+
+    var expCats = clientAppCache.exposedCategories;
+    if (!Array.isArray(expCats)) {
+      var expRes = await fetch(GOOGLE_SCRIPT_URL + '?action=getExposedCategories');
+      var expData = await expRes.json();
+      if (expData && expData.status === 'success') {
+        expCats = Array.isArray(expData.categories) ? expData.categories : [];
+        clientAppCache.exposedCategories = expCats;
+        clientAppCache.exposedCategoriesConfigured = !!expData.configured;
+        clientAppCache.exposedCategoriesTimestamp = Date.now();
+      } else {
+        expCats = [];
+      }
+    }
+
+    return { emps: emps, incs: incs, expCats: expCats };
+  };
+
+  var executeSilentMizanSync = async function executeSilentMizanSync(isAutoTriggered) {
+    var cfg = await fetchMizanConfigSilently(false);
+    var linkedExists = hasConfiguredMizanLinks(cfg);
+    if (!linkedExists) {
+      setMizanSyncStatus(function (prev) {
+        return Object.assign({}, prev, { hasLinks: false, state: prev.state === 'syncing' ? 'idle' : prev.state });
+      });
+      return;
+    }
+    if (isAutoTriggered && cfg.autoExportEnabled === false) {
+      setMizanSyncStatus(function (prev) {
+        return Object.assign({}, prev, { hasLinks: true });
+      });
+      return;
+    }
+
+    if (mizanSyncInFlightRef.current) {
+      mizanPendingResyncRef.current = true;
+      return;
+    }
+
+    mizanSyncInFlightRef.current = true;
+    setMizanSyncStatus(function (prev) {
+      return Object.assign({}, prev, { state: 'syncing', hasLinks: true, lastError: '' });
+    });
+
+    try {
+      var datasets = await loadSilentDatasetsForMizan();
+      var summary = await runSequentialMizanExport(
+        {
+          exportIndicatorToMizan: function (payload) {
+            return fetch('/api/mizan/export', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload || {})
+            })
+              .then(function (res) {
+                return res.json().then(function (data) { return { ok: res.ok, data: data }; });
+              })
+              .then(function (resp) {
+                if (resp.ok && resp.data && resp.data.status === 'success') {
+                  return {
+                    ok: true,
+                    appliedCount: typeof resp.data.appliedCount === 'number' ? resp.data.appliedCount : resp.data.sentCount,
+                    sentCount: resp.data.sentCount,
+                    kpiName: resp.data.kpiName || ''
+                  };
+                }
+                return {
+                  ok: false,
+                  error: (resp.data && (resp.data.error || resp.data.message)) || 'فشل إرسال البيانات إلى ميزان الأداء'
+                };
+              })
+              .catch(function () {
+                return { ok: false, error: 'تعذر الاتصال بالخادم أثناء المزامنة' };
+              });
+          }
+        },
+        cfg,
+        datasets.emps,
+        datasets.incs,
+        datasets.expCats,
+        null
+      );
+
+      if (summary.linkedCount === 0) {
+        setMizanSyncStatus(function (prev) {
+          return Object.assign({}, prev, { state: 'idle', hasLinks: false });
+        });
+      } else if (summary.errorCount === 0) {
+        setMizanSyncStatus({
+          state: 'success',
+          lastSyncAt: formatArabicSyncTime(new Date()),
+          lastError: '',
+          hasLinks: true
+        });
+      } else {
+        setMizanSyncStatus(function (prev) {
+          return {
+            state: 'error',
+            lastSyncAt: summary.successCount > 0 ? formatArabicSyncTime(new Date()) : prev.lastSyncAt,
+            lastError: summary.firstError || 'تعذرت مزامنة أحد المؤشرات مع ميزان الأداء',
+            hasLinks: true
+          };
+        });
+      }
+    } catch (err) {
+      console.error('Silent Mizan Sync Error:', err);
+      setMizanSyncStatus(function (prev) {
+        return {
+          state: 'error',
+          lastSyncAt: prev.lastSyncAt,
+          lastError: 'تعذرت المزامنة التلقائية مع ميزان الأداء',
+          hasLinks: true
+        };
+      });
+    } finally {
+      mizanSyncInFlightRef.current = false;
+      if (mizanPendingResyncRef.current) {
+        mizanPendingResyncRef.current = false;
+        scheduleMizanAutoSync();
+      }
+    }
+  };
+
+  var scheduleMizanAutoSync = function scheduleMizanAutoSync() {
+    if (mizanDebounceTimerRef.current) {
+      clearTimeout(mizanDebounceTimerRef.current);
+    }
+    // 1.5s debounce to batch rapid consecutive edits cleanly in the background
+    mizanDebounceTimerRef.current = setTimeout(function () {
+      mizanDebounceTimerRef.current = null;
+      executeSilentMizanSync(true);
+    }, 1500);
+  };
+
+  useEffect(function () {
+    fetchMizanConfigSilently(false).then(function (cfg) {
+      if (hasConfiguredMizanLinks(cfg)) {
+        setMizanSyncStatus(function (prev) {
+          return Object.assign({}, prev, { hasLinks: true });
+        });
+      }
+    });
+    return function () {
+      if (mizanDebounceTimerRef.current) {
+        clearTimeout(mizanDebounceTimerRef.current);
+      }
+    };
+  }, []);
+
   var api = {
     fetchEmployee: function () {
       var _fetchEmployee = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee9(nationalId) {
@@ -2107,6 +2571,7 @@ var App = function App() {
                 }
                 syncAlertSummaryFromCache();
               }
+              scheduleMizanAutoSync();
               Swal.fire({
                 icon: 'success',
                 title: 'تم',
@@ -2144,6 +2609,7 @@ var App = function App() {
                 }
                 syncAlertSummaryFromCache();
               }
+              scheduleMizanAutoSync();
               Swal.fire({
                 icon: 'success',
                 title: 'تم',
@@ -2210,6 +2676,7 @@ var App = function App() {
                 });
                 syncAlertSummaryFromCache();
               }
+              scheduleMizanAutoSync();
               Swal.fire({
                 icon: 'success',
                 title: 'تم',
@@ -2272,6 +2739,7 @@ var App = function App() {
                 clientAppCache.employees = clientAppCache.employees.filter(function(e) { return e.nationalId !== nationalId; });
                 syncAlertSummaryFromCache();
               }
+              scheduleMizanAutoSync();
               Swal.fire({
                 icon: 'success',
                 title: 'تم',
@@ -2335,6 +2803,7 @@ var App = function App() {
                 clientAppCache.employees = clientAppCache.employees.filter(function(e) { return !set.has(e.nationalId); });
                 syncAlertSummaryFromCache();
               }
+              scheduleMizanAutoSync();
               Swal.fire({
                 icon: 'success',
                 title: 'تم',
@@ -2414,6 +2883,7 @@ var App = function App() {
               clientAppCache.needlesticks = [saved];
               clientAppCache.needlesticksTimestamp = Date.now();
             }
+            scheduleMizanAutoSync();
             Swal.fire({
               icon: 'success',
               title: 'تم الحفظ',
@@ -2449,6 +2919,7 @@ var App = function App() {
                 return Number(i.id) !== Number(id);
               });
             }
+            scheduleMizanAutoSync();
             Swal.fire({
               icon: 'success',
               title: 'تم الحذف',
@@ -2609,6 +3080,7 @@ var App = function App() {
             clientAppCache.exposedCategories = Array.isArray(data.categories) ? data.categories : categoriesList;
             clientAppCache.exposedCategoriesConfigured = true;
             clientAppCache.exposedCategoriesTimestamp = Date.now();
+            scheduleMizanAutoSync();
             Swal.fire({
               icon: 'success',
               title: 'تم الحفظ',
@@ -2638,20 +3110,23 @@ var App = function App() {
           if (data && data.status === 'success' && data.config) {
             clientAppCache.mizanConfig = data.config;
             clientAppCache.mizanConfigTimestamp = Date.now();
+            setMizanSyncStatus(function (prev) {
+              return Object.assign({}, prev, { hasLinks: hasConfiguredMizanLinks(data.config) });
+            });
             return data.config;
           }
-          return { links: {} };
+          return { links: {}, autoExportEnabled: true };
         })
         .catch(function (err) {
           console.error('Load Mizan Config Error:', err);
-          return { links: {} };
+          return { links: {}, autoExportEnabled: true };
         });
     },
     saveMizanConfig: function saveMizanConfig(config) {
       return fetch('/api/mizan/config', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(config || { links: {} })
+        body: JSON.stringify(config || {})
       })
         .then(function (res) {
           return res.json().then(function (data) {
@@ -2662,6 +3137,14 @@ var App = function App() {
           if (resp.ok && resp.data && resp.data.status === 'success' && resp.data.config) {
             clientAppCache.mizanConfig = resp.data.config;
             clientAppCache.mizanConfigTimestamp = Date.now();
+            var linkedNow = hasConfiguredMizanLinks(resp.data.config);
+            setMizanSyncStatus(function (prev) {
+              return Object.assign({}, prev, {
+                hasLinks: linkedNow,
+                state: linkedNow ? prev.state : 'idle',
+                lastError: linkedNow ? prev.lastError : ''
+              });
+            });
             return { ok: true, config: resp.data.config, message: resp.data.message };
           }
           return {
@@ -2732,12 +3215,40 @@ var App = function App() {
           console.error('Export Indicator to Mizan Error:', err);
           return { ok: false, error: 'تعذر الاتصال بالخادم أثناء التصدير' };
         });
+    },
+    scheduleMizanAutoSync: scheduleMizanAutoSync,
+    runSilentMizanSyncNow: function runSilentMizanSyncNow() {
+      executeSilentMizanSync(false);
+    },
+    reportMizanSyncResult: function reportMizanSyncResult(summary) {
+      if (!summary || summary.linkedCount === 0) return;
+      if (summary.errorCount === 0 && summary.successCount > 0) {
+        setMizanSyncStatus({
+          state: 'success',
+          lastSyncAt: formatArabicSyncTime(new Date()),
+          lastError: '',
+          hasLinks: true
+        });
+      } else if (summary.errorCount > 0) {
+        setMizanSyncStatus(function (prev) {
+          return {
+            state: 'error',
+            lastSyncAt: summary.successCount > 0 ? formatArabicSyncTime(new Date()) : prev.lastSyncAt,
+            lastError: summary.firstError || 'تعذرت مزامنة أحد المؤشرات مع ميزان الأداء',
+            hasLinks: true
+          };
+        });
+      }
     }
   };
   return /*#__PURE__*/React.createElement(Layout, {
     currentTab: currentTab,
     setCurrentTab: setCurrentTab,
-    alertSummary: alertSummary
+    alertSummary: alertSummary,
+    mizanSyncStatus: mizanSyncStatus,
+    onRetryMizanSync: function onRetryMizanSync() {
+      executeSilentMizanSync(false);
+    }
   }, isLoading && React.createElement(MedicalLoadingOverlay, {
     message: "جاري معالجة البيانات..."
   }), currentTab === 'vaccinations' && /*#__PURE__*/React.createElement(Vaccinations, {
@@ -2755,7 +3266,11 @@ var App = function App() {
       return setCurrentTab('sync_settings');
     }
   }), currentTab === 'sync_settings' && /*#__PURE__*/React.createElement(SyncSettings, {
-    api: api
+    api: api,
+    mizanSyncStatus: mizanSyncStatus,
+    onRetryMizanSync: function onRetryMizanSync() {
+      executeSilentMizanSync(false);
+    }
   }));
 };
 
@@ -2771,17 +3286,18 @@ var MizanExportAllModal = function MizanExportAllModal(_refMz) {
   const [phase, setPhase] = useState('idle'); // 'loading_data' | 'empty' | 'exporting' | 'done'
   const [results, setResults] = useState([]);
 
-  const runExportAll = function () {
+  const runExportAll = async function () {
     if (!api) return;
     setPhase('loading_data');
     setResults([]);
-    Promise.all([
-      api.loadMizanConfig(false),
-      api.loadEmployees(false),
-      api.loadNeedlesticks(false),
-      api.loadExposedCategories(false)
-    ]).then(function (loaded) {
-      var cfg = loaded[0] || { links: {} };
+    try {
+      var loaded = await Promise.all([
+        api.loadMizanConfig(false),
+        api.loadEmployees(false),
+        api.loadNeedlesticks(false),
+        api.loadExposedCategories(false)
+      ]);
+      var cfg = loaded[0] || { links: {}, autoExportEnabled: true };
       var emps = Array.isArray(loaded[1]) ? loaded[1] : [];
       var incs = Array.isArray(loaded[2]) ? loaded[2] : [];
       var expRes = loaded[3] || { categories: [] };
@@ -2797,62 +3313,19 @@ var MizanExportAllModal = function MizanExportAllModal(_refMz) {
         return;
       }
 
-      var seriesByKey = computeAllMizanIndicatorSeries(emps, incs, expCats);
-
-      var initialRows = linkedIndicators.map(function (ind) {
-        var entry = links[ind.key];
-        var items = Array.isArray(seriesByKey[ind.key]) ? seriesByKey[ind.key] : [];
-        return {
-          key: ind.key,
-          label: ind.label,
-          kpiName: entry.kpiName || '',
-          url: entry.url,
-          sentCount: items.length,
-          status: 'exporting', // 'exporting' | 'success' | 'error'
-          appliedCount: 0,
-          error: ''
-        };
-      });
-
-      setResults(initialRows);
       setPhase('exporting');
-
-      // Send an independent POST request to each indicator's dedicated URL
-      var promises = linkedIndicators.map(function (ind) {
-        var entry = links[ind.key];
-        var items = Array.isArray(seriesByKey[ind.key]) ? seriesByKey[ind.key] : [];
-        return api.exportIndicatorToMizan({
-          url: entry.url,
-          replaceExisting: true,
-          sourceApp: MIZAN_SOURCE_APP,
-          items: items
-        }).then(function (resp) {
-          setResults(function (prev) {
-            return prev.map(function (row) {
-              if (row.key !== ind.key) return row;
-              if (resp && resp.ok) {
-                return Object.assign({}, row, {
-                  status: 'success',
-                  appliedCount: resp.appliedCount,
-                  kpiName: resp.kpiName || row.kpiName,
-                  error: ''
-                });
-              }
-              return Object.assign({}, row, {
-                status: 'error',
-                error: (resp && resp.error) || 'فشل التصدير'
-              });
-            });
-          });
-        });
+      // Sequential (for ... of) export across all linked indicators to prevent race conditions
+      var summary = await runSequentialMizanExport(api, cfg, emps, incs, expCats, function (progressRows) {
+        setResults(progressRows);
       });
-
-      Promise.all(promises).then(function () {
-        setPhase('done');
-      });
-    }).catch(function () {
+      if (api.reportMizanSyncResult) {
+        api.reportMizanSyncResult(summary);
+      }
       setPhase('done');
-    });
+    } catch (err) {
+      console.error('Manual Mizan Export Error:', err);
+      setPhase('done');
+    }
   };
 
   useEffect(function () {
@@ -2886,7 +3359,7 @@ var MizanExportAllModal = function MizanExportAllModal(_refMz) {
             React.createElement("h3", { className: "font-bold text-base text-slate-800" }, "تصدير جميع البيانات إلى ميزان الأداء"),
             React.createElement("p", { className: "text-xs font-semibold text-slate-500" },
               isBusy
-                ? "جاري إرسال بيانات كل مؤشر إلى رابطه الخاص..."
+                ? "جاري إرسال بيانات كل مؤشر بالتتابع إلى رابطه الخاص..."
                 : (phase === 'done'
                     ? ("اكتمل التصدير: نجح " + successCount + " من " + results.length + (errorCount > 0 ? (" · فشل " + errorCount) : ""))
                     : "إرسال جميع الأشهر المتاحة لكل مؤشر مربوط")
@@ -2932,6 +3405,7 @@ var MizanExportAllModal = function MizanExportAllModal(_refMz) {
           results.map(function (row) {
             var isOk = row.status === 'success';
             var isErr = row.status === 'error';
+            var isPending = row.status === 'pending';
             var isRowBusy = row.status === 'exporting';
             return React.createElement("div", {
               key: row.key,
@@ -2941,7 +3415,7 @@ var MizanExportAllModal = function MizanExportAllModal(_refMz) {
                 React.createElement("div", { className: "min-w-0 flex-1 space-y-1" },
                   React.createElement("div", { className: "flex items-center gap-2" },
                     React.createElement("i", {
-                      className: "fas text-sm flex-shrink-0 " + (isRowBusy ? "fa-spinner fa-spin text-[#0284C7]" : isOk ? "fa-check-circle text-[#10B981]" : "fa-times-circle text-[#EF4444]")
+                      className: "fas text-sm flex-shrink-0 " + (isRowBusy ? "fa-spinner fa-spin text-[#0284C7]" : isPending ? "fa-clock text-slate-400" : isOk ? "fa-check-circle text-[#10B981]" : "fa-times-circle text-[#EF4444]")
                     }),
                     React.createElement("span", { className: "font-bold text-xs md:text-sm text-slate-800" }, row.kpiName || row.label)
                   ),
@@ -2951,6 +3425,9 @@ var MizanExportAllModal = function MizanExportAllModal(_refMz) {
                   React.createElement("div", { className: "text-[11px] font-mono text-slate-400 truncate pr-6", dir: "ltr" }, row.url)
                 ),
                 React.createElement("div", { className: "flex-shrink-0 text-left" },
+                  isPending && React.createElement("span", {
+                    className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-200/70 text-slate-600 text-[11px] font-bold"
+                  }, "في الانتظار..."),
                   isRowBusy && React.createElement("span", {
                     className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#0284C7]/10 text-[#0284C7] text-[11px] font-bold"
                   }, "جاري إرسال " + row.sentCount + " شهراً..."),
@@ -3009,6 +3486,8 @@ var MizanExportAllModal = function MizanExportAllModal(_refMz) {
 // ==========================================
 var SyncSettings = function SyncSettings(_refSync) {
   var api = _refSync && _refSync.api;
+  var mizanSyncStatus = (_refSync && _refSync.mizanSyncStatus) || { state: 'idle', lastSyncAt: null, lastError: '', hasLinks: false };
+  var onRetryMizanSync = _refSync && _refSync.onRetryMizanSync;
   const [employeesText, setEmployeesText] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [savedCategories, setSavedCategories] = useState([]);
@@ -3019,6 +3498,8 @@ var SyncSettings = function SyncSettings(_refSync) {
 
   // --- إعدادات روابط ميزان الأداء المستقلة لكل مؤشر ---
   const [mizanLinks, setMizanLinks] = useState({}); // { [indicatorKey]: { url, kpiName } }
+  const [mizanAutoExport, setMizanAutoExport] = useState(true);
+  const [togglingAutoExport, setTogglingAutoExport] = useState(false);
   const [mizanTestStatus, setMizanTestStatus] = useState({}); // { [indicatorKey]: { testing, ok, kpiName, error } }
   const [loadingMizan, setLoadingMizan] = useState(true);
   const [savingMizan, setSavingMizan] = useState(false);
@@ -3061,6 +3542,7 @@ var SyncSettings = function SyncSettings(_refSync) {
       api.loadMizanConfig(false).then(function (cfg) {
         var savedLinks = (cfg && cfg.links && typeof cfg.links === 'object') ? cfg.links : {};
         setMizanLinks(savedLinks);
+        setMizanAutoExport(cfg ? cfg.autoExportEnabled !== false : true);
         setLoadingMizan(false);
       }).catch(function () {
         setLoadingMizan(false);
@@ -3137,6 +3619,24 @@ var SyncSettings = function SyncSettings(_refSync) {
     });
   };
 
+  const handleToggleMizanAutoExport = function (nextChecked) {
+    setMizanAutoExport(nextChecked);
+    if (!api || !api.saveMizanConfig) return;
+    setTogglingAutoExport(true);
+    // Persist autoExportEnabled only so previously saved links are never touched or erased
+    api.saveMizanConfig({ autoExportEnabled: nextChecked }).then(function (res) {
+      setTogglingAutoExport(false);
+      if (res && res.ok && res.config) {
+        setMizanAutoExport(res.config.autoExportEnabled !== false);
+      } else {
+        setMizanAutoExport(!nextChecked);
+      }
+    }).catch(function () {
+      setTogglingAutoExport(false);
+      setMizanAutoExport(!nextChecked);
+    });
+  };
+
   const handleSaveMizanLinks = function () {
     if (!api || !api.saveMizanConfig) return;
     setSavingMizan(true);
@@ -3151,14 +3651,15 @@ var SyncSettings = function SyncSettings(_refSync) {
         };
       }
     });
-    api.saveMizanConfig({ links: cleanedPayload }).then(function (res) {
+    api.saveMizanConfig({ links: cleanedPayload, autoExportEnabled: mizanAutoExport }).then(function (res) {
       setSavingMizan(false);
       if (res && res.ok) {
         setMizanLinks((res.config && res.config.links) || {});
+        setMizanAutoExport(res.config ? res.config.autoExportEnabled !== false : true);
         Swal.fire({
           icon: 'success',
           title: 'تم الحفظ',
-          text: 'تم حفظ روابط استقبال ميزان الأداء بنجاح',
+          text: 'تم حفظ روابط وإعدادات ميزان الأداء بنجاح',
           timer: 1600,
           showConfirmButton: false
         });
@@ -3460,6 +3961,9 @@ var SyncSettings = function SyncSettings(_refSync) {
             setEmployeesText('');
             clientAppCache.employees = null;
             loadExposedData(true);
+            if (api && api.scheduleMizanAutoSync) {
+              api.scheduleMizanAutoSync();
+            }
           } else {
             Swal.fire('خطأ', data.message || 'فشل الاستيراد', 'error');
           }
@@ -3574,6 +4078,55 @@ var SyncSettings = function SyncSettings(_refSync) {
 
       loadingMizan ? React.createElement("div", { className: "py-8 text-center text-slate-400 text-sm font-semibold" }, "جاري تحميل روابط ميزان الأداء...") :
       React.createElement("div", { className: "space-y-4" },
+        // --- خيار التصدير التلقائي عند الحفظ + مؤشر آخر مزامنة ---
+        React.createElement("div", { className: "p-3.5 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] flex flex-col sm:flex-row sm:items-center justify-between gap-3" },
+          React.createElement("label", { className: "flex items-center gap-3 cursor-pointer select-none flex-1" },
+            React.createElement("span", { className: "relative inline-flex items-center flex-shrink-0" },
+              React.createElement("input", {
+                type: "checkbox",
+                checked: mizanAutoExport,
+                disabled: togglingAutoExport,
+                onChange: function (e) { handleToggleMizanAutoExport(e.target.checked); },
+                className: "sr-only peer"
+              }),
+              React.createElement("span", {
+                className: "w-11 h-6 rounded-full transition-colors duration-200 flex items-center px-0.5 " + (mizanAutoExport ? "bg-[#0D9488]" : "bg-slate-300")
+              },
+                React.createElement("span", {
+                  className: "w-5 h-5 rounded-full bg-white shadow-sm transform transition-transform duration-200 " + (mizanAutoExport ? "-translate-x-5" : "translate-x-0")
+                })
+              )
+            ),
+            React.createElement("div", { className: "min-w-0" },
+              React.createElement("div", { className: "text-xs md:text-sm font-bold text-slate-800" }, "التصدير التلقائي عند الحفظ"),
+              React.createElement("div", { className: "text-[11px] font-semibold text-slate-500 mt-0.5" }, "يرسل التحديثات تلقائياً في الخلفية بعد كل إضافة أو تعديل أو حذف (بعد 1.5 ثانية) دون مقاطعة العمل")
+            )
+          ),
+          (mizanSyncStatus.state === 'syncing' || mizanSyncStatus.state === 'error' || mizanSyncStatus.lastSyncAt) && React.createElement("div", { className: "flex items-center gap-2 flex-shrink-0 self-start sm:self-center" },
+            mizanSyncStatus.state === 'syncing' && React.createElement("span", {
+              className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-sky-50 border border-sky-200 text-[#0284C7] text-[11px] font-bold"
+            },
+              React.createElement("i", { className: "fas fa-sync-alt fa-spin text-[10px]" }),
+              "جاري المزامنة..."
+            ),
+            mizanSyncStatus.state === 'error' && React.createElement("button", {
+              type: "button",
+              onClick: function () { if (onRetryMizanSync) onRetryMizanSync(); },
+              title: mizanSyncStatus.lastError || "فشلت آخر مزامنة",
+              className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-[11px] font-bold transition-colors"
+            },
+              React.createElement("i", { className: "fas fa-exclamation-triangle text-[10px]" }),
+              "تعذرت المزامنة · إعادة المحاولة"
+            ),
+            mizanSyncStatus.state !== 'syncing' && mizanSyncStatus.state !== 'error' && mizanSyncStatus.lastSyncAt && React.createElement("span", {
+              className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold"
+            },
+              React.createElement("i", { className: "fas fa-check-circle text-[#10B981] text-[10px]" }),
+              "آخر مزامنة: " + mizanSyncStatus.lastSyncAt
+            )
+          )
+        ),
+
         React.createElement("div", { className: "space-y-3" },
           MIZAN_APP_INDICATORS.map(function (ind) {
             var entry = mizanLinks[ind.key] || { url: '', kpiName: '' };
@@ -3634,10 +4187,11 @@ var SyncSettings = function SyncSettings(_refSync) {
           React.createElement("button", {
             type: "button",
             onClick: function () { setIsMizanExportOpen(true); },
+            title: "تصدير جميع البيانات إلى ميزان الأداء الآن",
             className: "action-icon-btn bg-[#0284C7] hover:bg-[#0369A1] text-white px-5 py-2.5 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm whitespace-nowrap"
           },
             React.createElement("i", { className: "fas fa-paper-plane action-icon" }),
-            "تصدير جميع البيانات إلى ميزان الأداء"
+            "تصدير الآن"
           ),
           React.createElement("button", {
             type: "button",
@@ -3772,94 +4326,12 @@ var Stats = function Stats(_refX) {
     loadStatsData();
   }, []);
 
-  // Helper functions to check vaccination status
-  var hasDose1 = function hasDose1(emp) {
-    if (emp.dose1 && emp.dose1.trim() !== '') return true;
-    var notes = (emp.notes || '').toLowerCase();
-    return notes.includes('تلقى جميع الجرعات') || notes.includes('تلقى الجرعة الأولى') || notes.includes('تلقى الجرعه الاولى') || notes.includes('تم التطعيم خارج') || notes.includes('تلقى الجرعات خارج');
-  };
-
-  var hasDose2 = function hasDose2(emp) {
-    if (emp.dose2 && emp.dose2.trim() !== '') return true;
-    var notes = (emp.notes || '').toLowerCase();
-    return notes.includes('تلقى جميع الجرعات') || notes.includes('تلقى الجرعة الثانية') || notes.includes('تلقى الجرعه الثانيه') || notes.includes('تلقى الجرعات خارج');
-  };
-
-  var hasDose3 = function hasDose3(emp) {
-    if (emp.dose3 && emp.dose3.trim() !== '') return true;
-    var notes = (emp.notes || '').toLowerCase();
-    return notes.includes('تلقى جميع الجرعات') || notes.includes('تلقى الجرعة الثالثة') || notes.includes('تلقى الجرعه الثالثه') || notes.includes('تلقى الجرعات خارج');
-  };
-
-  var isRefused = function isRefused(emp) {
-    var notes = (emp.notes || '').toLowerCase();
-    return notes.includes('رافض') || notes.includes('رفض');
-  };
-
-  // Classify each employee category
-  var classifyEmployee = function classifyEmployee(emp) {
-    var rawCat = (emp.category || '').trim();
-    if (!rawCat) return 'others';
-
-    // دالة لتبسيط الحروف العربية وتوحيدها لتجنب مشاكل الهمزات والياء والتاء المربوطة
-    var normalize = function normalize(str) {
-      if (!str) return '';
-      return str.toLowerCase()
-        .replace(/[أإآ]/g, 'ا')
-        .replace(/ة/g, 'ه')
-        .replace(/ى/g, 'ي');
-    };
-
-    var cat = normalize(rawCat);
-    
-    // الطاقم الطبي
-    if (
-      cat.includes('طبيب') || cat.includes('اطباء') || cat.includes('دكتور') || 
-      cat.includes('تمريض') || cat.includes('ممرض') || cat.includes('ممرضه') || 
-      cat.includes('صيدل') || cat.includes('اسنان') || cat.includes('علاج طبيعي') || 
-      cat.includes('فني') || cat.includes('مختبر') || cat.includes('اشعه') || 
-      cat.includes('مساعد طب') || cat.includes('بشري') || cat.includes('طاقم طبي') || 
-      cat.includes('طبي') || cat.includes('فريق طبي') || cat.includes('الفريق الطبي') || 
-      cat.includes('صحي') || cat.includes('اخصائي') || cat.includes('استشاري') || 
-      cat.includes('ممارس') || cat.includes('امتياز') || cat.includes('زماله') || 
-      cat.includes('مسعف') || cat.includes('اسعاف') || cat.includes('عدوي') || 
-      cat.includes('تحاليل') || cat.includes('مختبرات') || cat.includes('كيميائي')
-    ) {
-      return 'medical';
-    }
-    
-    // الإداريين
-    if (
-      cat.includes('ادار') || cat.includes('كاتب') || cat.includes('امن') || 
-      cat.includes('حساب') || cat.includes('شئون') || cat.includes('شؤون') || 
-      cat.includes('شؤن') || cat.includes('سجلات') || cat.includes('نظم') || 
-      cat.includes('علاقات') || cat.includes('سكرت') || cat.includes('مدير') || 
-      cat.includes('رئيس') || cat.includes('رئس') || cat.includes('مشرف') || 
-      cat.includes('مشتريات') || cat.includes('مخزن') || cat.includes('مخازن') || 
-      cat.includes('مالي') || cat.includes('قانون') || cat.includes('محام') || 
-      cat.includes('مهندس') || cat.includes('موظف') || cat.includes('احصاء') || 
-      cat.includes('مراقب') || cat.includes('امين') || cat.includes('سنترال') || 
-      cat.includes('اتصالات') || cat.includes('تليغراف') || cat.includes('تليفون') || 
-      cat.includes('خزينه') || cat.includes('تخزين') || cat.includes('مطبعه')
-    ) {
-      return 'admin';
-    }
-    
-    // عمال شركة النظافة
-    if (
-      cat.includes('عامل') || cat.includes('خدمات') || cat.includes('معاون') || 
-      cat.includes('نظاف') || cat.includes('سائق') || cat.includes('سواق') || 
-      cat.includes('حرفي') || cat.includes('صيانه') || cat.includes('مطبخ') || 
-      cat.includes('غسيل') || cat.includes('مغسله') || cat.includes('بوفيه') || 
-      cat.includes('كهربائي') || cat.includes('كهربا') || cat.includes('سباك') || 
-      cat.includes('نجار') || cat.includes('جنايني') || cat.includes('حارس') || 
-      cat.includes('مشغل')
-    ) {
-      return 'workers';
-    }
-    
-    return 'others';
-  };
+  // Delegate directly to shared top-level calculation helpers so screen & Mizan export match verbatim
+  var hasDose1 = empHasDose1;
+  var hasDose2 = empHasDose2;
+  var hasDose3 = empHasDose3;
+  var isRefused = empIsRefused;
+  var classifyEmployee = classifyEmployeeCategory;
 
   // Group employees
   var grouped = {
@@ -3874,30 +4346,8 @@ var Stats = function Stats(_refX) {
     grouped[g].push(emp);
   });
 
-  // Calculate statistics for each group
-  var calculateStats = function calculateStats(groupList) {
-    var total = groupList.length;
-    var d1 = 0, d2 = 0, d3 = 0, refused = 0;
-    
-    groupList.forEach(function (emp) {
-      if (hasDose1(emp)) d1++;
-      if (hasDose2(emp)) d2++;
-      if (hasDose3(emp)) d3++;
-      if (isRefused(emp)) refused++;
-    });
-    
-    return {
-      total: total,
-      dose1: d1,
-      dose2: d2,
-      dose3: d3,
-      refused: refused,
-      p1: total > 0 ? Math.round((d1 / total) * 100) : 0,
-      p2: total > 0 ? Math.round((d2 / total) * 100) : 0,
-      p3: total > 0 ? Math.round((d3 / total) * 100) : 0,
-      prefused: total > 0 ? Math.round((refused / total) * 100) : 0
-    };
-  };
+  // Calculate statistics for each group via shared helper
+  var calculateStats = calculateVaccinationGroupStats;
 
   var statsMedical = calculateStats(grouped.medical);
   var statsAdmin = calculateStats(grouped.admin);
@@ -5523,13 +5973,13 @@ var NeedlestickStats = function NeedlestickStats(_refNS) {
 
     var monthlyCount = activeMonthList.length;
     var yearlyCount = yearlyList.length;
-    var monthlyPct = exposedCount > 0 ? Number(((monthlyCount / exposedCount) * 100).toFixed(2)) : 0;
-    var yearlyPct = exposedCount > 0 ? Number(((yearlyCount / exposedCount) * 100).toFixed(2)) : 0;
+    var monthlyPct = calculateNeedlestickMonthlyPct(monthlyCount, exposedCount);
+    var yearlyPct = calculateNeedlestickMonthlyPct(yearlyCount, exposedCount);
 
     var completeAttachmentsCount = filteredList.filter(function (item) {
       return item.hasReport && item.hasVirus1 && item.hasVirus2 && item.hasVirus3;
     }).length;
-    var attachmentsPct = filteredList.length > 0 ? Math.round((completeAttachmentsCount / filteredList.length) * 100) : 100;
+    var attachmentsPct = calculateNeedlestickAttachmentsPct(filteredList);
 
     return {
       yearlyList: yearlyList,

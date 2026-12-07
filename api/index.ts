@@ -294,6 +294,7 @@ interface MizanIndicatorLink {
 
 interface MizanConfig {
   links: Record<string, MizanIndicatorLink>;
+  autoExportEnabled: boolean;
 }
 
 function isPrivateOrReservedIpv4(ip: string): boolean {
@@ -382,6 +383,7 @@ function normalizeMizanIndicatorUrlSyntax(rawInput: string): { url: string; host
     throw new Error("يجب أن يحتوي الرابط على مسار المؤشر الكامل بصيغة /api/ingest/<معرّف-المؤشر>");
   }
 
+  // Use the exact indicator URL verbatim without ever appending /api/ingest again
   return {
     url: `${parsed.origin}${cleanPath}`,
     hostname: host
@@ -421,19 +423,21 @@ function sanitizeMizanConfig(raw: any): MizanConfig {
       links[cleanKey] = { url: normalizedUrl, kpiName };
     }
   }
-  return { links };
+  // Enabled by default (true) for existing and new configs unless explicitly turned off
+  const autoExportEnabled = raw?.autoExportEnabled !== false;
+  return { links, autoExportEnabled };
 }
 
 async function readMizanConfig(): Promise<MizanConfig> {
   const cached = memoryCache.getSetting(MIZAN_SETTING_KEY);
   if (cached !== null) {
     if (cached === "__UNSET__") {
-      return { links: {} };
+      return { links: {}, autoExportEnabled: true };
     }
     try {
       return sanitizeMizanConfig(JSON.parse(cached));
     } catch {
-      return { links: {} };
+      return { links: {}, autoExportEnabled: true };
     }
   }
 
@@ -448,12 +452,12 @@ async function readMizanConfig(): Promise<MizanConfig> {
     try {
       return sanitizeMizanConfig(JSON.parse(raw));
     } catch {
-      return { links: {} };
+      return { links: {}, autoExportEnabled: true };
     }
   }
 
   memoryCache.setSetting(MIZAN_SETTING_KEY, "__UNSET__");
-  return { links: {} };
+  return { links: {}, autoExportEnabled: true };
 }
 
 app.get("/api/mizan/config", async (_req, res) => {
@@ -470,7 +474,14 @@ app.get("/api/mizan/config", async (_req, res) => {
 app.post("/api/mizan/config", async (req, res) => {
   try {
     await ensureDbInitialized();
-    const config = sanitizeMizanConfig(req.body || {});
+    const body = req.body && typeof req.body === "object" ? req.body : {};
+    const existing = await readMizanConfig();
+    // Preserve existing saved links when toggling autoExportEnabled alone, and preserve autoExportEnabled when omitted
+    const mergedRaw = {
+      links: body.links !== undefined ? body.links : existing.links,
+      autoExportEnabled: typeof body.autoExportEnabled === "boolean" ? body.autoExportEnabled : existing.autoExportEnabled
+    };
+    const config = sanitizeMizanConfig(mergedRaw);
     const serialized = JSON.stringify(config);
 
     await db.execute({
@@ -481,7 +492,7 @@ app.post("/api/mizan/config", async (req, res) => {
 
     res.json({
       status: "success",
-      message: "تم حفظ روابط ميزان الأداء بنجاح",
+      message: "تم حفظ إعدادات ميزان الأداء بنجاح",
       config
     });
   } catch (err: any) {
