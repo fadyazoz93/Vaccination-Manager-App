@@ -1646,7 +1646,249 @@ var clientAppCache = {
   exposedCategories: null,
   exposedCategoriesConfigured: false,
   exposedCategoriesTimestamp: 0,
+  mizanConfig: null,
+  mizanConfigTimestamp: 0,
   ttl: 5 * 60 * 1000 // 5 minutes client cache
+};
+
+var MIZAN_SOURCE_APP = 'برنامج التطعيمات';
+
+var MIZAN_APP_INDICATORS = [
+  {
+    key: 'vaccine_dose3',
+    group: 'vaccines',
+    groupLabel: 'مؤشرات تطعيمات العاملين',
+    label: 'نسبة استكمال التطعيم (الجرعة الثالثة - إجمالي العاملين)'
+  },
+  {
+    key: 'vaccine_dose1',
+    group: 'vaccines',
+    groupLabel: 'مؤشرات تطعيمات العاملين',
+    label: 'نسبة تغطية الجرعة الأولى (إجمالي العاملين)'
+  },
+  {
+    key: 'vaccine_dose2',
+    group: 'vaccines',
+    groupLabel: 'مؤشرات تطعيمات العاملين',
+    label: 'نسبة تغطية الجرعة الثانية (إجمالي العاملين)'
+  },
+  {
+    key: 'vaccine_medical_dose3',
+    group: 'vaccines',
+    groupLabel: 'مؤشرات تطعيمات العاملين',
+    label: 'نسبة استكمال التطعيم للفريق الطبي (الجرعة الثالثة)'
+  },
+  {
+    key: 'needlestick_monthly',
+    group: 'needlestick',
+    groupLabel: 'مؤشرات إحصائية الوخز',
+    label: 'نسبة حالات الوخز الشهرية (المصابون / المعرضون)'
+  },
+  {
+    key: 'needlestick_attachments',
+    group: 'needlestick',
+    groupLabel: 'مؤشرات إحصائية الوخز',
+    label: 'نسبة اكتمال ملفات متابعة الوخز (محضر + 3 تحاليل)'
+  }
+];
+
+var parseDoseYearMonth = function parseDoseYearMonth(rawStr, maxYear) {
+  var s = String(rawStr || '').trim().replace(/[٠-٩]/g, function (d) {
+    return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  });
+  if (!s) return null;
+  var isoMatch = s.match(/^(\d{4})[-/](\d{1,2})(?:[-/]\d{1,2})?/);
+  if (isoMatch) {
+    var y1 = parseInt(isoMatch[1], 10);
+    var m1 = parseInt(isoMatch[2], 10);
+    if (y1 >= 2020 && y1 <= maxYear && m1 >= 1 && m1 <= 12) {
+      return String(y1) + '-' + String(m1).padStart(2, '0');
+    }
+  }
+  var dmyMatch = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+  if (dmyMatch) {
+    var p1 = parseInt(dmyMatch[1], 10);
+    var p2 = parseInt(dmyMatch[2], 10);
+    var y2 = parseInt(dmyMatch[3], 10);
+    var m2 = (p2 >= 1 && p2 <= 12) ? p2 : ((p1 >= 1 && p1 <= 12) ? p1 : 0);
+    if (y2 >= 2020 && y2 <= maxYear && m2 >= 1 && m2 <= 12) {
+      return String(y2) + '-' + String(m2).padStart(2, '0');
+    }
+  }
+  return null;
+};
+
+var buildContinuousMonthRange = function buildContinuousMonthRange(startYM, endYM) {
+  var sParts = String(startYM || '').split('-').map(Number);
+  var eParts = String(endYM || '').split('-').map(Number);
+  if (sParts.length !== 2 || eParts.length !== 2) return endYM ? [endYM] : [];
+  var sy = sParts[0], sm = sParts[1], ey = eParts[0], em = eParts[1];
+  if (!sy || !sm || !ey || !em) return endYM ? [endYM] : [];
+  // Clamp to max 36 months to prevent accidental typo dates from creating huge spans
+  var totalMonths = (ey - sy) * 12 + (em - sm) + 1;
+  if (totalMonths > 36) {
+    var clampStartIdx = ey * 12 + (em - 1) - 35;
+    sy = Math.floor(clampStartIdx / 12);
+    sm = (clampStartIdx % 12) + 1;
+  }
+  var out = [];
+  var cy = sy, cm = sm;
+  while (cy < ey || (cy === ey && cm <= em)) {
+    out.push(String(cy) + '-' + String(cm).padStart(2, '0'));
+    cm++;
+    if (cm > 12) {
+      cm = 1;
+      cy++;
+    }
+  }
+  return out;
+};
+
+var isMizanMedicalEmployee = function isMizanMedicalEmployee(emp) {
+  var rawCat = String((emp && emp.category) || '').trim();
+  if (!rawCat) return false;
+  var cat = rawCat.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+  return (
+    cat.includes('طبيب') || cat.includes('اطباء') || cat.includes('دكتور') ||
+    cat.includes('تمريض') || cat.includes('ممرض') || cat.includes('ممرضه') ||
+    cat.includes('صيدل') || cat.includes('اسنان') || cat.includes('علاج طبيعي') ||
+    cat.includes('فني') || cat.includes('مختبر') || cat.includes('اشعه') ||
+    cat.includes('مساعد طب') || cat.includes('بشري') || cat.includes('طاقم طبي') ||
+    cat.includes('طبي') || cat.includes('فريق طبي') || cat.includes('الفريق الطبي') ||
+    cat.includes('صحي') || cat.includes('اخصائي') || cat.includes('استشاري') ||
+    cat.includes('ممارس') || cat.includes('امتياز') || cat.includes('زماله') ||
+    cat.includes('مسعف') || cat.includes('اسعاف') || cat.includes('عدوي') ||
+    cat.includes('تحاليل') || cat.includes('مختبرات') || cat.includes('كيميائي')
+  );
+};
+
+var computeAllMizanIndicatorSeries = function computeAllMizanIndicatorSeries(employeesList, incidentsList, exposedCategoriesList) {
+  var emps = Array.isArray(employeesList) ? employeesList : [];
+  var incs = Array.isArray(incidentsList) ? incidentsList : [];
+  var expCats = Array.isArray(exposedCategoriesList) ? exposedCategoriesList : [];
+
+  var now = new Date();
+  var currentYear = now.getFullYear();
+  var currentMonth = now.getMonth() + 1;
+  var currentPeriod = String(currentYear) + '-' + String(currentMonth).padStart(2, '0');
+  var maxValidYear = currentYear + 1;
+
+  var checkHasDose = function (emp, doseNum) {
+    var val = String(emp['dose' + doseNum] || '').trim();
+    if (val !== '') return true;
+    var notes = String(emp.notes || '').toLowerCase();
+    if (notes.includes('تلقى جميع الجرعات') || notes.includes('تلقى الجرعات خارج')) return true;
+    if (doseNum === 1) return notes.includes('تلقى الجرعة الأولى') || notes.includes('تلقى الجرعه الاولى') || notes.includes('تم التطعيم خارج');
+    if (doseNum === 2) return notes.includes('تلقى الجرعة الثانية') || notes.includes('تلقى الجرعه الثانيه');
+    return notes.includes('تلقى الجرعة الثالثة') || notes.includes('تلقى الجرعه الثالثه');
+  };
+
+  // Pre-parse employee vaccination data
+  var parsedEmps = emps.map(function (emp) {
+    return {
+      isMedical: isMizanMedicalEmployee(emp),
+      hasD1: checkHasDose(emp, 1),
+      hasD2: checkHasDose(emp, 2),
+      hasD3: checkHasDose(emp, 3),
+      ymD1: parseDoseYearMonth(emp.dose1, maxValidYear),
+      ymD2: parseDoseYearMonth(emp.dose2, maxValidYear),
+      ymD3: parseDoseYearMonth(emp.dose3, maxValidYear)
+    };
+  });
+
+  var allDoseYms = [];
+  parsedEmps.forEach(function (pe) {
+    if (pe.ymD1 && pe.ymD1 <= currentPeriod) allDoseYms.push(pe.ymD1);
+    if (pe.ymD2 && pe.ymD2 <= currentPeriod) allDoseYms.push(pe.ymD2);
+    if (pe.ymD3 && pe.ymD3 <= currentPeriod) allDoseYms.push(pe.ymD3);
+  });
+  allDoseYms.sort();
+
+  var vacPeriods = allDoseYms.length > 0
+    ? buildContinuousMonthRange(allDoseYms[0], currentPeriod)
+    : [currentPeriod];
+
+  var buildVaccineSeries = function (list, doseField, ymField) {
+    var total = list.length;
+    return vacPeriods.map(function (period) {
+      if (total === 0) return { period: period, value: 0 };
+      var count = 0;
+      for (var i = 0; i < list.length; i++) {
+        var pe = list[i];
+        if (pe[doseField] && (!pe[ymField] || pe[ymField] <= period)) {
+          count++;
+        }
+      }
+      return {
+        period: period,
+        value: Number(((count / total) * 100).toFixed(1))
+      };
+    });
+  };
+
+  var medicalEmps = parsedEmps.filter(function (pe) { return pe.isMedical; });
+
+  // Needlestick monthly calculations
+  var expSet = new Set(expCats.map(function (c) { return String(c || '').trim(); }).filter(Boolean));
+  var exposedCount = expSet.size > 0
+    ? emps.filter(function (emp) { return expSet.has(String(emp.category || '').trim()); }).length
+    : 0;
+
+  var incidentsByPeriod = {};
+  var incidentYearsSet = new Set();
+  incs.forEach(function (inc) {
+    var rawDate = String((inc && inc.incidentDate) || '').trim();
+    if (/^\d{4}-(0[1-9]|1[0-2])/.test(rawDate)) {
+      var yr = parseInt(rawDate.slice(0, 4), 10);
+      if (yr >= 2020 && yr <= maxValidYear) {
+        var period = rawDate.slice(0, 7);
+        if (!incidentsByPeriod[period]) incidentsByPeriod[period] = [];
+        incidentsByPeriod[period].push(inc);
+        incidentYearsSet.add(yr);
+      }
+    }
+  });
+  if (incidentYearsSet.size === 0) {
+    incidentYearsSet.add(currentYear);
+  }
+
+  var sortedYears = Array.from(incidentYearsSet).sort(function (a, b) { return a - b; });
+  var nsMonthlyItems = [];
+  sortedYears.forEach(function (yr) {
+    var maxM = yr === currentYear ? currentMonth : 12;
+    for (var m = 1; m <= 12; m++) {
+      var p = String(yr) + '-' + String(m).padStart(2, '0');
+      var hasEntries = Boolean(incidentsByPeriod[p] && incidentsByPeriod[p].length > 0);
+      if (m <= maxM || hasEntries) {
+        var cnt = hasEntries ? incidentsByPeriod[p].length : 0;
+        var pct = exposedCount > 0 ? Number(((cnt / exposedCount) * 100).toFixed(2)) : 0;
+        nsMonthlyItems.push({ period: p, value: pct });
+      }
+    }
+  });
+
+  var incidentPeriodsSorted = Object.keys(incidentsByPeriod).sort();
+  var nsAttachItems = incidentPeriodsSorted.length > 0
+    ? incidentPeriodsSorted.map(function (p) {
+        var list = incidentsByPeriod[p];
+        var complete = list.filter(function (it) {
+          return it.hasReport && it.hasVirus1 && it.hasVirus2 && it.hasVirus3;
+        }).length;
+        return {
+          period: p,
+          value: Number(((complete / list.length) * 100).toFixed(1))
+        };
+      })
+    : [{ period: currentPeriod, value: 100 }];
+
+  return {
+    vaccine_dose3: buildVaccineSeries(parsedEmps, 'hasD3', 'ymD3'),
+    vaccine_dose1: buildVaccineSeries(parsedEmps, 'hasD1', 'ymD1'),
+    vaccine_dose2: buildVaccineSeries(parsedEmps, 'hasD2', 'ymD2'),
+    vaccine_medical_dose3: buildVaccineSeries(medicalEmps, 'hasD3', 'ymD3'),
+    needlestick_monthly: nsMonthlyItems,
+    needlestick_attachments: nsAttachItems
+  };
 };
 
 var computeScheduleAlertSummary = function computeScheduleAlertSummary(employeesList) {
@@ -2385,6 +2627,111 @@ var App = function App() {
           Swal.fire('خطأ', 'فشل الاتصال بالخادم أثناء حفظ الإعدادات', 'error');
           return false;
         });
+    },
+    loadMizanConfig: function loadMizanConfig(forceRefresh) {
+      if (!forceRefresh && clientAppCache.mizanConfig !== null && (Date.now() - clientAppCache.mizanConfigTimestamp < clientAppCache.ttl)) {
+        return Promise.resolve(clientAppCache.mizanConfig);
+      }
+      return fetch('/api/mizan/config')
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          if (data && data.status === 'success' && data.config) {
+            clientAppCache.mizanConfig = data.config;
+            clientAppCache.mizanConfigTimestamp = Date.now();
+            return data.config;
+          }
+          return { links: {} };
+        })
+        .catch(function (err) {
+          console.error('Load Mizan Config Error:', err);
+          return { links: {} };
+        });
+    },
+    saveMizanConfig: function saveMizanConfig(config) {
+      return fetch('/api/mizan/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(config || { links: {} })
+      })
+        .then(function (res) {
+          return res.json().then(function (data) {
+            return { ok: res.ok, data: data };
+          });
+        })
+        .then(function (resp) {
+          if (resp.ok && resp.data && resp.data.status === 'success' && resp.data.config) {
+            clientAppCache.mizanConfig = resp.data.config;
+            clientAppCache.mizanConfigTimestamp = Date.now();
+            return { ok: true, config: resp.data.config, message: resp.data.message };
+          }
+          return {
+            ok: false,
+            error: (resp.data && (resp.data.error || resp.data.message)) || 'فشل حفظ روابط ميزان الأداء'
+          };
+        })
+        .catch(function (err) {
+          console.error('Save Mizan Config Error:', err);
+          return { ok: false, error: 'تعذر الاتصال بالخادم أثناء حفظ الإعدادات' };
+        });
+    },
+    testMizanLink: function testMizanLink(url) {
+      return fetch('/api/mizan/test-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: url })
+      })
+        .then(function (res) {
+          return res.json().then(function (data) {
+            return { ok: res.ok, data: data };
+          });
+        })
+        .then(function (resp) {
+          if (resp.ok && resp.data && resp.data.status === 'success' && resp.data.kpi) {
+            return {
+              ok: true,
+              url: resp.data.url || url,
+              kpi: resp.data.kpi
+            };
+          }
+          return {
+            ok: false,
+            error: (resp.data && (resp.data.error || resp.data.message)) || 'تعذر التحقق من الرابط'
+          };
+        })
+        .catch(function (err) {
+          console.error('Test Mizan Link Error:', err);
+          return { ok: false, error: 'تعذر الاتصال بالخادم لاختبار الرابط' };
+        });
+    },
+    exportIndicatorToMizan: function exportIndicatorToMizan(payload) {
+      return fetch('/api/mizan/export', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload || {})
+      })
+        .then(function (res) {
+          return res.json().then(function (data) {
+            return { ok: res.ok, data: data };
+          });
+        })
+        .then(function (resp) {
+          if (resp.ok && resp.data && resp.data.status === 'success') {
+            return {
+              ok: true,
+              appliedCount: typeof resp.data.appliedCount === 'number' ? resp.data.appliedCount : resp.data.sentCount,
+              sentCount: resp.data.sentCount,
+              kpiName: resp.data.kpiName || ''
+            };
+          }
+          return {
+            ok: false,
+            error: (resp.data && (resp.data.error || resp.data.message)) || 'فشل إرسال بيانات المؤشر إلى ميزان الأداء'
+          };
+        })
+        .catch(function (err) {
+          console.error('Export Indicator to Mizan Error:', err);
+          return { ok: false, error: 'تعذر الاتصال بالخادم أثناء التصدير' };
+        });
     }
   };
   return /*#__PURE__*/React.createElement(Layout, {
@@ -2396,7 +2743,10 @@ var App = function App() {
   }), currentTab === 'vaccinations' && /*#__PURE__*/React.createElement(Vaccinations, {
     api: api
   }), currentTab === 'stats' && /*#__PURE__*/React.createElement(Stats, {
-    api: api
+    api: api,
+    onOpenSettings: function onOpenSettings() {
+      return setCurrentTab('sync_settings');
+    }
   }), currentTab === 'schedule' && /*#__PURE__*/React.createElement(Schedule, {
     api: api
   }), currentTab === 'needlestick' && /*#__PURE__*/React.createElement(NeedlestickStats, {
@@ -2407,6 +2757,251 @@ var App = function App() {
   }), currentTab === 'sync_settings' && /*#__PURE__*/React.createElement(SyncSettings, {
     api: api
   }));
+};
+
+// ==========================================
+// نافذة تصدير جميع البيانات إلى ميزان الأداء (MizanExportAllModal Component)
+// ==========================================
+var MizanExportAllModal = function MizanExportAllModal(_refMz) {
+  var isOpen = _refMz.isOpen;
+  var onClose = _refMz.onClose;
+  var onOpenSettings = _refMz.onOpenSettings;
+  var api = _refMz.api;
+
+  const [phase, setPhase] = useState('idle'); // 'loading_data' | 'empty' | 'exporting' | 'done'
+  const [results, setResults] = useState([]);
+
+  const runExportAll = function () {
+    if (!api) return;
+    setPhase('loading_data');
+    setResults([]);
+    Promise.all([
+      api.loadMizanConfig(false),
+      api.loadEmployees(false),
+      api.loadNeedlesticks(false),
+      api.loadExposedCategories(false)
+    ]).then(function (loaded) {
+      var cfg = loaded[0] || { links: {} };
+      var emps = Array.isArray(loaded[1]) ? loaded[1] : [];
+      var incs = Array.isArray(loaded[2]) ? loaded[2] : [];
+      var expRes = loaded[3] || { categories: [] };
+      var expCats = Array.isArray(expRes.categories) ? expRes.categories : [];
+      var links = (cfg && cfg.links && typeof cfg.links === 'object') ? cfg.links : {};
+
+      var linkedIndicators = MIZAN_APP_INDICATORS.filter(function (ind) {
+        return links[ind.key] && String(links[ind.key].url || '').trim() !== '';
+      });
+
+      if (linkedIndicators.length === 0) {
+        setPhase('empty');
+        return;
+      }
+
+      var seriesByKey = computeAllMizanIndicatorSeries(emps, incs, expCats);
+
+      var initialRows = linkedIndicators.map(function (ind) {
+        var entry = links[ind.key];
+        var items = Array.isArray(seriesByKey[ind.key]) ? seriesByKey[ind.key] : [];
+        return {
+          key: ind.key,
+          label: ind.label,
+          kpiName: entry.kpiName || '',
+          url: entry.url,
+          sentCount: items.length,
+          status: 'exporting', // 'exporting' | 'success' | 'error'
+          appliedCount: 0,
+          error: ''
+        };
+      });
+
+      setResults(initialRows);
+      setPhase('exporting');
+
+      // Send an independent POST request to each indicator's dedicated URL
+      var promises = linkedIndicators.map(function (ind) {
+        var entry = links[ind.key];
+        var items = Array.isArray(seriesByKey[ind.key]) ? seriesByKey[ind.key] : [];
+        return api.exportIndicatorToMizan({
+          url: entry.url,
+          replaceExisting: true,
+          sourceApp: MIZAN_SOURCE_APP,
+          items: items
+        }).then(function (resp) {
+          setResults(function (prev) {
+            return prev.map(function (row) {
+              if (row.key !== ind.key) return row;
+              if (resp && resp.ok) {
+                return Object.assign({}, row, {
+                  status: 'success',
+                  appliedCount: resp.appliedCount,
+                  kpiName: resp.kpiName || row.kpiName,
+                  error: ''
+                });
+              }
+              return Object.assign({}, row, {
+                status: 'error',
+                error: (resp && resp.error) || 'فشل التصدير'
+              });
+            });
+          });
+        });
+      });
+
+      Promise.all(promises).then(function () {
+        setPhase('done');
+      });
+    }).catch(function () {
+      setPhase('done');
+    });
+  };
+
+  useEffect(function () {
+    if (isOpen) {
+      runExportAll();
+    }
+  }, [isOpen]);
+
+  if (!isOpen) return null;
+
+  var isBusy = phase === 'loading_data' || phase === 'exporting';
+  var successCount = results.filter(function (r) { return r.status === 'success'; }).length;
+  var errorCount = results.filter(function (r) { return r.status === 'error'; }).length;
+
+  return React.createElement("div", {
+    className: "fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4 no-print",
+    dir: "rtl",
+    onClick: function (e) {
+      if (e.target === e.currentTarget && !isBusy) onClose();
+    }
+  },
+    React.createElement("div", {
+      className: "bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl w-full max-w-2xl overflow-hidden animate-fadeIn"
+    },
+      React.createElement("div", { className: "px-5 py-4 border-b border-[#E2E8F0] flex items-center justify-between gap-3 bg-[#F8FAFC]" },
+        React.createElement("div", { className: "flex items-center gap-3" },
+          React.createElement("div", { className: "w-10 h-10 rounded-xl bg-[#0284C7]/10 text-[#0284C7] flex items-center justify-center flex-shrink-0" },
+            React.createElement("i", { className: "fas " + (isBusy ? "fa-spinner fa-spin" : "fa-paper-plane") + " text-base" })
+          ),
+          React.createElement("div", null,
+            React.createElement("h3", { className: "font-bold text-base text-slate-800" }, "تصدير جميع البيانات إلى ميزان الأداء"),
+            React.createElement("p", { className: "text-xs font-semibold text-slate-500" },
+              isBusy
+                ? "جاري إرسال بيانات كل مؤشر إلى رابطه الخاص..."
+                : (phase === 'done'
+                    ? ("اكتمل التصدير: نجح " + successCount + " من " + results.length + (errorCount > 0 ? (" · فشل " + errorCount) : ""))
+                    : "إرسال جميع الأشهر المتاحة لكل مؤشر مربوط")
+            )
+          )
+        ),
+        React.createElement("button", {
+          type: "button",
+          disabled: isBusy,
+          onClick: onClose,
+          className: "w-8 h-8 rounded-xl bg-slate-200/70 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors disabled:opacity-50"
+        },
+          React.createElement("i", { className: "fas fa-times text-xs" })
+        )
+      ),
+
+      React.createElement("div", { className: "p-5 space-y-3 max-h-[70vh] overflow-y-auto" },
+        phase === 'loading_data' ? React.createElement("div", { className: "py-10 text-center text-sm font-semibold text-slate-500 flex items-center justify-center gap-2" },
+          React.createElement("i", { className: "fas fa-spinner fa-spin text-[#0284C7]" }),
+          "جاري تجهيز جميع البيانات الشهرية للمؤشرات..."
+        ) : phase === 'empty' ? React.createElement("div", {
+          className: "bg-amber-50/70 border border-[#F59E0B]/35 rounded-2xl p-5 text-center space-y-3"
+        },
+          React.createElement("div", { className: "w-12 h-12 rounded-2xl bg-[#F59E0B]/15 text-[#D97706] flex items-center justify-center mx-auto" },
+            React.createElement("i", { className: "fas fa-link text-xl" })
+          ),
+          React.createElement("h4", { className: "font-bold text-sm text-slate-800" }, "لا توجد روابط استقبال محفوظة لأي مؤشر بعد"),
+          React.createElement("p", { className: "text-xs font-semibold text-slate-600 leading-relaxed" },
+            "انتقل إلى صفحة الإعدادات لإدخال رابط استقبال ميزان الأداء الخاص بكل مؤشر وحفظه قبل التصدير."
+          ),
+          onOpenSettings && React.createElement("button", {
+            type: "button",
+            onClick: function () {
+              onClose();
+              onOpenSettings();
+            },
+            className: "inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white font-bold text-xs transition-colors shadow-sm"
+          },
+            React.createElement("i", { className: "fas fa-cog" }),
+            "فتح إعدادات ميزان الأداء"
+          )
+        ) : React.createElement("div", { className: "space-y-2.5" },
+          results.map(function (row) {
+            var isOk = row.status === 'success';
+            var isErr = row.status === 'error';
+            var isRowBusy = row.status === 'exporting';
+            return React.createElement("div", {
+              key: row.key,
+              className: "p-3.5 rounded-2xl border transition-colors " + (isOk ? "bg-[#DCFCE7]/35 border-[#10B981]/35" : isErr ? "bg-[#FEE2E2]/40 border-[#EF4444]/35" : "bg-[#F8FAFC] border-[#E2E8F0]")
+            },
+              React.createElement("div", { className: "flex items-start justify-between gap-3" },
+                React.createElement("div", { className: "min-w-0 flex-1 space-y-1" },
+                  React.createElement("div", { className: "flex items-center gap-2" },
+                    React.createElement("i", {
+                      className: "fas text-sm flex-shrink-0 " + (isRowBusy ? "fa-spinner fa-spin text-[#0284C7]" : isOk ? "fa-check-circle text-[#10B981]" : "fa-times-circle text-[#EF4444]")
+                    }),
+                    React.createElement("span", { className: "font-bold text-xs md:text-sm text-slate-800" }, row.kpiName || row.label)
+                  ),
+                  row.kpiName && row.kpiName !== row.label && React.createElement("div", { className: "text-[11px] font-semibold text-slate-500 pr-6" },
+                    "مؤشر التطبيق: " + row.label
+                  ),
+                  React.createElement("div", { className: "text-[11px] font-mono text-slate-400 truncate pr-6", dir: "ltr" }, row.url)
+                ),
+                React.createElement("div", { className: "flex-shrink-0 text-left" },
+                  isRowBusy && React.createElement("span", {
+                    className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#0284C7]/10 text-[#0284C7] text-[11px] font-bold"
+                  }, "جاري إرسال " + row.sentCount + " شهراً..."),
+                  isOk && React.createElement("span", {
+                    className: "inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#10B981]/15 text-emerald-800 text-xs font-extrabold tabular-nums-metric"
+                  }, "تم تسكين " + row.appliedCount + " شهر"),
+                  isErr && React.createElement("span", {
+                    className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#EF4444]/15 text-red-700 text-xs font-bold"
+                  }, "فشل التصدير")
+                )
+              ),
+              isErr && row.error && React.createElement("div", {
+                className: "mt-2 mr-6 px-3 py-2 rounded-xl bg-white/80 border border-[#EF4444]/25 text-xs font-semibold text-red-700"
+              }, row.error)
+            );
+          })
+        )
+      ),
+
+      React.createElement("div", { className: "px-5 py-3.5 border-t border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between gap-2.5" },
+        onOpenSettings ? React.createElement("button", {
+          type: "button",
+          disabled: isBusy,
+          onClick: function () {
+            onClose();
+            onOpenSettings();
+          },
+          className: "text-xs font-bold text-slate-500 hover:text-[#0D9488] flex items-center gap-1.5 transition-colors disabled:opacity-50"
+        },
+          React.createElement("i", { className: "fas fa-sliders-h text-[11px]" }),
+          "إعدادات الروابط"
+        ) : React.createElement("span", null),
+        React.createElement("div", { className: "flex items-center gap-2" },
+          phase === 'done' && results.length > 0 && React.createElement("button", {
+            type: "button",
+            onClick: runExportAll,
+            className: "px-4 py-2 rounded-xl bg-[#0284C7]/10 hover:bg-[#0284C7] text-[#0284C7] hover:text-white font-bold text-xs transition-colors flex items-center gap-1.5"
+          },
+            React.createElement("i", { className: "fas fa-redo text-[11px]" }),
+            "إعادة التصدير"
+          ),
+          React.createElement("button", {
+            type: "button",
+            disabled: isBusy,
+            onClick: onClose,
+            className: "px-5 py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] disabled:opacity-50 text-white font-bold text-xs transition-colors"
+          }, "إغلاق")
+        )
+      )
+    )
+  );
 };
 
 // ==========================================
@@ -2421,6 +3016,13 @@ var SyncSettings = function SyncSettings(_refSync) {
   const [selectedExposed, setSelectedExposed] = useState([]);
   const [loadingExposed, setLoadingExposed] = useState(true);
   const [savingExposed, setSavingExposed] = useState(false);
+
+  // --- إعدادات روابط ميزان الأداء المستقلة لكل مؤشر ---
+  const [mizanLinks, setMizanLinks] = useState({}); // { [indicatorKey]: { url, kpiName } }
+  const [mizanTestStatus, setMizanTestStatus] = useState({}); // { [indicatorKey]: { testing, ok, kpiName, error } }
+  const [loadingMizan, setLoadingMizan] = useState(true);
+  const [savingMizan, setSavingMizan] = useState(false);
+  const [isMizanExportOpen, setIsMizanExportOpen] = useState(false);
 
   const loadExposedData = function (forceEmpRefresh) {
     if (!api) {
@@ -2454,7 +3056,124 @@ var SyncSettings = function SyncSettings(_refSync) {
 
   useEffect(function () {
     loadExposedData(false);
+    if (api && api.loadMizanConfig) {
+      setLoadingMizan(true);
+      api.loadMizanConfig(false).then(function (cfg) {
+        var savedLinks = (cfg && cfg.links && typeof cfg.links === 'object') ? cfg.links : {};
+        setMizanLinks(savedLinks);
+        setLoadingMizan(false);
+      }).catch(function () {
+        setLoadingMizan(false);
+      });
+    } else {
+      setLoadingMizan(false);
+    }
   }, []);
+
+  const handleMizanUrlChange = function (indicatorKey, nextUrl) {
+    setMizanLinks(function (prev) {
+      var next = Object.assign({}, prev);
+      var current = prev[indicatorKey] || { url: '', kpiName: '' };
+      next[indicatorKey] = {
+        url: nextUrl,
+        kpiName: nextUrl.trim() === String(current.url || '').trim() ? current.kpiName : ''
+      };
+      return next;
+    });
+    setMizanTestStatus(function (prev) {
+      if (!prev[indicatorKey]) return prev;
+      var next = Object.assign({}, prev);
+      delete next[indicatorKey];
+      return next;
+    });
+  };
+
+  const handleTestMizanIndicatorLink = function (indicatorKey) {
+    if (!api || !api.testMizanLink) return;
+    var entry = mizanLinks[indicatorKey];
+    var rawUrl = entry ? String(entry.url || '').trim() : '';
+    if (!rawUrl) {
+      Swal.fire('تنبيه', 'يرجى إدخال رابط الاستقبال الخاص بهذا المؤشر أولاً', 'warning');
+      return;
+    }
+    setMizanTestStatus(function (prev) {
+      var next = Object.assign({}, prev);
+      next[indicatorKey] = { testing: true, ok: false, kpiName: '', error: '' };
+      return next;
+    });
+    api.testMizanLink(rawUrl).then(function (res) {
+      if (res && res.ok && res.kpi) {
+        setMizanLinks(function (prev) {
+          var next = Object.assign({}, prev);
+          next[indicatorKey] = {
+            url: res.url || rawUrl,
+            kpiName: res.kpi.name || ''
+          };
+          return next;
+        });
+        setMizanTestStatus(function (prev) {
+          var next = Object.assign({}, prev);
+          next[indicatorKey] = { testing: false, ok: true, kpiName: res.kpi.name || '', error: '' };
+          return next;
+        });
+      } else {
+        setMizanTestStatus(function (prev) {
+          var next = Object.assign({}, prev);
+          next[indicatorKey] = {
+            testing: false,
+            ok: false,
+            kpiName: '',
+            error: (res && res.error) || 'فشل التحقق من الرابط'
+          };
+          return next;
+        });
+      }
+    }).catch(function () {
+      setMizanTestStatus(function (prev) {
+        var next = Object.assign({}, prev);
+        next[indicatorKey] = { testing: false, ok: false, kpiName: '', error: 'تعذر الاتصال بالخادم لاختبار الرابط' };
+        return next;
+      });
+    });
+  };
+
+  const handleSaveMizanLinks = function () {
+    if (!api || !api.saveMizanConfig) return;
+    setSavingMizan(true);
+    var cleanedPayload = {};
+    MIZAN_APP_INDICATORS.forEach(function (ind) {
+      var entry = mizanLinks[ind.key];
+      var trimmed = entry ? String(entry.url || '').trim() : '';
+      if (trimmed) {
+        cleanedPayload[ind.key] = {
+          url: trimmed,
+          kpiName: String(entry.kpiName || '').trim()
+        };
+      }
+    });
+    api.saveMizanConfig({ links: cleanedPayload }).then(function (res) {
+      setSavingMizan(false);
+      if (res && res.ok) {
+        setMizanLinks((res.config && res.config.links) || {});
+        Swal.fire({
+          icon: 'success',
+          title: 'تم الحفظ',
+          text: 'تم حفظ روابط استقبال ميزان الأداء بنجاح',
+          timer: 1600,
+          showConfirmButton: false
+        });
+      } else {
+        Swal.fire('خطأ', (res && res.error) || 'فشل حفظ روابط ميزان الأداء', 'error');
+      }
+    }).catch(function () {
+      setSavingMizan(false);
+      Swal.fire('خطأ', 'تعذر الاتصال بالخادم أثناء حفظ الروابط', 'error');
+    });
+  };
+
+  var configuredMizanCount = MIZAN_APP_INDICATORS.filter(function (ind) {
+    return mizanLinks[ind.key] && String(mizanLinks[ind.key].url || '').trim() !== '';
+  }).length;
 
   const toggleExposedCategory = function (cat) {
     setSelectedExposed(function (prev) {
@@ -2836,6 +3555,112 @@ var SyncSettings = function SyncSettings(_refSync) {
       )
     ),
 
+    // --- بطاقة إعدادات الربط مع ميزان الأداء (رابط مستقل لكل مؤشر) ---
+    React.createElement("div", { className: "bento-card overflow-hidden p-5 md:p-6" },
+      React.createElement("div", { className: "flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5" },
+        React.createElement("div", { className: "flex items-center gap-3.5" },
+          React.createElement("div", { className: "w-11 h-11 rounded-xl bg-[#0284C7]/10 text-[#0284C7] flex items-center justify-center flex-shrink-0" },
+            React.createElement("i", { className: "fas fa-balance-scale text-xl" })
+          ),
+          React.createElement("div", null,
+            React.createElement("h2", { className: "font-bold text-lg md:text-xl text-slate-800" }, "الربط مع ميزان الأداء"),
+            React.createElement("p", { className: "text-slate-400 text-xs font-semibold mt-0.5" }, "أدخل رابط استقبال ميزان الأداء الخاص بكل مؤشر (مثال: https://mueh-ipc-kpis.vercel.app/api/ingest/<معرّف-المؤشر>) واختبره ثم احفظ الروابط")
+          )
+        ),
+        configuredMizanCount > 0 && React.createElement("span", {
+          className: "badge-compliant px-3 py-1 rounded-full text-xs font-bold tabular-nums-metric self-start md:self-center"
+        }, configuredMizanCount + " مؤشر مربوط")
+      ),
+
+      loadingMizan ? React.createElement("div", { className: "py-8 text-center text-slate-400 text-sm font-semibold" }, "جاري تحميل روابط ميزان الأداء...") :
+      React.createElement("div", { className: "space-y-4" },
+        React.createElement("div", { className: "space-y-3" },
+          MIZAN_APP_INDICATORS.map(function (ind) {
+            var entry = mizanLinks[ind.key] || { url: '', kpiName: '' };
+            var testState = mizanTestStatus[ind.key];
+            var isTesting = Boolean(testState && testState.testing);
+            var matchedName = (testState && testState.ok && testState.kpiName) || entry.kpiName || '';
+            var testErr = (testState && !testState.testing && !testState.ok && testState.error) || '';
+            var hasUrl = String(entry.url || '').trim() !== '';
+
+            return React.createElement("div", {
+              key: ind.key,
+              className: "p-4 rounded-2xl border space-y-2.5 transition-colors " + (hasUrl ? "bg-[#0D9488]/[0.03] border-[#0D9488]/30" : "bg-[#F8FAFC] border-[#E2E8F0]")
+            },
+              React.createElement("div", { className: "flex items-center justify-between gap-2 flex-wrap" },
+                React.createElement("div", { className: "min-w-0" },
+                  React.createElement("div", { className: "text-xs md:text-sm font-bold text-slate-800" }, ind.label),
+                  React.createElement("div", { className: "text-[11px] font-semibold text-slate-400 mt-0.5" }, ind.groupLabel)
+                ),
+                matchedName && React.createElement("span", {
+                  className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#DCFCE7] text-emerald-800 text-[11px] font-bold"
+                },
+                  React.createElement("i", { className: "fas fa-check-circle text-[#10B981]" }),
+                  "المؤشر المطابق: " + matchedName
+                )
+              ),
+
+              React.createElement("div", { className: "flex flex-col sm:flex-row gap-2" },
+                React.createElement("input", {
+                  type: "url",
+                  dir: "ltr",
+                  value: entry.url || '',
+                  onChange: function (e) { handleMizanUrlChange(ind.key, e.target.value); },
+                  placeholder: "https://mueh-ipc-kpis.vercel.app/api/ingest/<معرّف-المؤشر>",
+                  className: "flex-1 px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-white focus:border-[#0284C7] focus:ring-2 focus:ring-[#0284C7]/20 outline-none text-xs font-mono text-slate-800 text-left"
+                }),
+                React.createElement("button", {
+                  type: "button",
+                  disabled: isTesting || !hasUrl,
+                  onClick: function () { handleTestMizanIndicatorLink(ind.key); },
+                  className: "action-icon-btn px-4 py-2.5 rounded-xl bg-[#0284C7]/10 hover:bg-[#0284C7] text-[#0284C7] hover:text-white border border-[#0284C7]/25 disabled:opacity-50 font-bold text-xs transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
+                },
+                  React.createElement("i", { className: "fas " + (isTesting ? "fa-spinner fa-spin" : "fa-plug") }),
+                  isTesting ? "جاري الاختبار..." : "اختبار الرابط"
+                )
+              ),
+
+              testErr && React.createElement("div", {
+                className: "px-3 py-2 rounded-xl bg-[#FEE2E2]/70 border border-[#EF4444]/30 text-xs font-bold text-red-700 flex items-center gap-2"
+              },
+                React.createElement("i", { className: "fas fa-exclamation-circle text-[#EF4444] flex-shrink-0" }),
+                React.createElement("span", null, testErr)
+              )
+            );
+          })
+        ),
+
+        React.createElement("div", { className: "flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[#E2E8F0]" },
+          React.createElement("button", {
+            type: "button",
+            onClick: function () { setIsMizanExportOpen(true); },
+            className: "action-icon-btn bg-[#0284C7] hover:bg-[#0369A1] text-white px-5 py-2.5 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm whitespace-nowrap"
+          },
+            React.createElement("i", { className: "fas fa-paper-plane action-icon" }),
+            "تصدير جميع البيانات إلى ميزان الأداء"
+          ),
+          React.createElement("button", {
+            type: "button",
+            onClick: handleSaveMizanLinks,
+            disabled: savingMizan,
+            className: "action-icon-btn bg-[#0D9488] hover:bg-[#0F766E] disabled:opacity-50 text-white px-6 py-2.5 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm whitespace-nowrap"
+          },
+            React.createElement("i", { className: "fas " + (savingMizan ? "fa-spinner fa-spin" : "fa-save") + " action-icon" }),
+            savingMizan ? "جاري الحفظ..." : "حفظ روابط ميزان الأداء"
+          )
+        )
+      )
+    ),
+
+    isMizanExportOpen && ReactDOM.createPortal(
+      React.createElement(MizanExportAllModal, {
+        isOpen: isMizanExportOpen,
+        onClose: function () { setIsMizanExportOpen(false); },
+        api: api
+      }),
+      document.body
+    ),
+
     React.createElement("div", { className: "bento-card overflow-hidden p-5 md:p-6" },
       React.createElement("div", { className: "flex items-center gap-3.5 mb-5" },
         React.createElement("div", { className: "w-11 h-11 rounded-xl bg-[#0D9488]/10 text-[#0D9488] flex items-center justify-center flex-shrink-0" },
@@ -2917,6 +3742,7 @@ var SyncSettings = function SyncSettings(_refSync) {
 // ==========================================
 var Stats = function Stats(_refX) {
   var api = _refX.api;
+  var onOpenSettings = _refX.onOpenSettings;
   var _useStateX1 = useState([]),
     _useStateX2 = _slicedToArray(_useStateX1, 2),
     employees = _useStateX2[0],
@@ -2929,6 +3755,10 @@ var Stats = function Stats(_refX) {
     _useStateX6 = _slicedToArray(_useStateX5, 2),
     drilldownFilter = _useStateX6[0],
     setDrilldownFilter = _useStateX6[1]; // 'all', 'missing_dose1', 'missing_dose2', 'missing_dose3', 'refused'
+  var _useStateXMizan = useState(false),
+    _useStateXMizanArr = _slicedToArray(_useStateXMizan, 2),
+    isMizanModalOpen = _useStateXMizanArr[0],
+    setIsMizanModalOpen = _useStateXMizanArr[1];
 
   var loadStatsData = function loadStatsData() {
     api.loadEmployees().then(function (data) {
@@ -3221,6 +4051,14 @@ var Stats = function Stats(_refX) {
         )
       ),
       React.createElement("div", { className: "flex flex-wrap gap-2.5 w-full sm:w-auto" },
+        React.createElement("button", {
+          type: "button",
+          onClick: function () { setIsMizanModalOpen(true); },
+          className: "action-icon-btn bg-[#0284C7]/10 hover:bg-[#0284C7] text-[#0284C7] hover:text-white border border-[#0284C7]/25 px-4 py-2.5 rounded-xl font-bold text-sm transition-colors flex items-center gap-2 cursor-pointer flex-1 sm:flex-none justify-center whitespace-nowrap"
+        },
+          React.createElement("i", { className: "fas fa-paper-plane action-icon text-sm" }),
+          "تصدير جميع البيانات إلى ميزان الأداء"
+        ),
         React.createElement("button", {
           onClick: handleExportStatsToExcel,
           className: "action-icon-btn bg-[#0D9488]/10 hover:bg-[#0D9488]/15 text-[#0D9488] border border-[#0D9488]/20 px-4 py-2.5 rounded-xl font-bold text-sm transition-colors flex items-center gap-2 cursor-pointer flex-1 sm:flex-none justify-center"
@@ -3618,6 +4456,16 @@ var Stats = function Stats(_refX) {
       React.createElement("div", { className: "font-bold text-base text-right w-1/3" }, "أعده الإحصائي"),
       React.createElement("div", { className: "font-bold text-base text-center w-1/3" }, "مسؤول مكافحة العدوى"),
       React.createElement("div", { className: "font-bold text-base text-left w-1/3" }, "يعتمد مدير المستشفى")
+    ),
+
+    isMizanModalOpen && ReactDOM.createPortal(
+      React.createElement(MizanExportAllModal, {
+        isOpen: isMizanModalOpen,
+        onClose: function () { setIsMizanModalOpen(false); },
+        onOpenSettings: onOpenSettings,
+        api: api
+      }),
+      document.body
     )
   );
 };
@@ -4328,6 +5176,10 @@ var NeedlestickStats = function NeedlestickStats(_refNS) {
     _useStateNS4b = _slicedToArray(_useStateNS4, 2),
     loading = _useStateNS4b[0],
     setLoading = _useStateNS4b[1];
+  var _useStateNSMizan = useState(false),
+    _useStateNSMizanArr = _slicedToArray(_useStateNSMizan, 2),
+    isMizanModalOpen = _useStateNSMizanArr[0],
+    setIsMizanModalOpen = _useStateNSMizanArr[1];
   var _useStateNS5 = useState(currentMonthStr),
     _useStateNS5b = _slicedToArray(_useStateNS5, 2),
     selectedMonth = _useStateNS5b[0],
@@ -5043,6 +5895,14 @@ var NeedlestickStats = function NeedlestickStats(_refNS) {
         },
           React.createElement("i", { className: "fas fa-plus action-icon" }),
           "إضافة مصاب جديد"
+        ),
+        React.createElement("button", {
+          type: "button",
+          onClick: function () { setIsMizanModalOpen(true); },
+          className: "action-icon-btn bg-[#0284C7]/10 hover:bg-[#0284C7] text-[#0284C7] hover:text-white border border-[#0284C7]/25 px-4 py-2.5 rounded-xl font-bold text-sm transition-colors flex items-center gap-2 whitespace-nowrap"
+        },
+          React.createElement("i", { className: "fas fa-paper-plane action-icon" }),
+          "تصدير جميع البيانات إلى ميزان الأداء"
         ),
         React.createElement("button", {
           type: "button",
@@ -5797,6 +6657,16 @@ var NeedlestickStats = function NeedlestickStats(_refNS) {
           )
         )
       ),
+      document.body
+    ),
+
+    isMizanModalOpen && ReactDOM.createPortal(
+      React.createElement(MizanExportAllModal, {
+        isOpen: isMizanModalOpen,
+        onClose: function () { setIsMizanModalOpen(false); },
+        onOpenSettings: onOpenSettings,
+        api: api
+      }),
       document.body
     )
   );

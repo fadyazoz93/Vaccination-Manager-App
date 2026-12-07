@@ -1,6 +1,8 @@
 import "dotenv/config";
 import express from "express";
 import path from "path";
+import dns from "node:dns/promises";
+import net from "node:net";
 import { db, createTables, createInfectionTable } from "../src/lib/db.js";
 import { parse } from "csv-parse/sync";
 import { syncGoogleSheets, extractSheetId } from "../sync.js";
@@ -274,6 +276,364 @@ app.post("/api/needlestick/pdf/delete", async (req, res) => {
   } catch (err: any) {
     console.error("Turso PDF Delete Error:", err);
     res.status(500).json({ status: "error", message: "حدث خطأ أثناء حذف ملف PDF" });
+  }
+});
+
+// ==========================================
+// Mizan Al-Adaa (ميزان الأداء) Per-Indicator Ingest Integration
+// Stores dedicated per-indicator URLs in Turso (vaccine_settings) with Cache-Aside
+// and proxies GET (test-link) & POST (export) with strict HTTPS + DNS SSRF protection.
+// ==========================================
+const MIZAN_SETTING_KEY = "mizan_config";
+const DEFAULT_SOURCE_APP_NAME = "برنامج التطعيمات";
+
+interface MizanIndicatorLink {
+  url: string;
+  kpiName: string;
+}
+
+interface MizanConfig {
+  links: Record<string, MizanIndicatorLink>;
+}
+
+function isPrivateOrReservedIpv4(ip: string): boolean {
+  const parts = ip.split(".").map(Number);
+  if (parts.length !== 4 || parts.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return true;
+  const [a, b] = parts;
+  if (a === 0) return true;
+  if (a === 10) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true;
+  if (a === 127) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 192 && b === 0 && parts[2] === 0) return true;
+  if (a === 198 && (b === 18 || b === 19)) return true;
+  if (a >= 224) return true;
+  return false;
+}
+
+function isPrivateOrReservedIp(ip: string): boolean {
+  const clean = String(ip || "").trim().toLowerCase();
+  if (!clean) return true;
+  if (net.isIPv4(clean)) return isPrivateOrReservedIpv4(clean);
+  if (net.isIPv6(clean)) {
+    if (clean === "::" || clean === "::1") return true;
+    if (clean.startsWith("fc") || clean.startsWith("fd")) return true;
+    if (clean.startsWith("fe8") || clean.startsWith("fe9") || clean.startsWith("fea") || clean.startsWith("feb")) return true;
+    if (clean.startsWith("ff")) return true;
+    if (clean.startsWith("::ffff:")) {
+      const mapped = clean.slice(7);
+      if (net.isIPv4(mapped)) return isPrivateOrReservedIpv4(mapped);
+      const hexMatch = mapped.match(/^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+      if (hexMatch) {
+        const hi = parseInt(hexMatch[1], 16);
+        const lo = parseInt(hexMatch[2], 16);
+        const v4 = `${(hi >> 8) & 255}.${hi & 255}.${(lo >> 8) & 255}.${lo & 255}`;
+        return isPrivateOrReservedIpv4(v4);
+      }
+      return true;
+    }
+    return false;
+  }
+  return true;
+}
+
+function normalizeMizanIndicatorUrlSyntax(rawInput: string): { url: string; hostname: string } {
+  const trimmed = String(rawInput || "").trim();
+  if (!trimmed) {
+    throw new Error("يرجى إدخال رابط استقبال ميزان الأداء الخاص بالمؤشر");
+  }
+
+  const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  let parsed: URL;
+  try {
+    parsed = new URL(withScheme);
+  } catch {
+    throw new Error("صيغة الرابط غير صالحة، يرجى إدخال رابط كامل مثل https://mueh-ipc-kpis.vercel.app/api/ingest/<معرّف-المؤشر>");
+  }
+
+  if (parsed.protocol !== "https:") {
+    throw new Error("يجب أن يبدأ رابط الاستقبال بـ https://");
+  }
+  if (parsed.username || parsed.password) {
+    throw new Error("الرابط غير مسموح باحتوائه على بيانات مصادقة");
+  }
+  if (parsed.port && parsed.port !== "443") {
+    throw new Error("منفذ الرابط غير مدعوم");
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  if (
+    !host ||
+    !host.includes(".") ||
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal") ||
+    host.endsWith(".home.arpa") ||
+    net.isIP(host) !== 0
+  ) {
+    throw new Error("يرجى إدخال نطاق عام صالح لتطبيق ميزان الأداء");
+  }
+
+  const cleanPath = parsed.pathname.replace(/\/+$/, "");
+  if (cleanPath.includes("..") || !/\/api\/ingest\/[^/?#]+$/i.test(cleanPath)) {
+    throw new Error("يجب أن يحتوي الرابط على مسار المؤشر الكامل بصيغة /api/ingest/<معرّف-المؤشر>");
+  }
+
+  return {
+    url: `${parsed.origin}${cleanPath}`,
+    hostname: host
+  };
+}
+
+async function resolveAndValidateMizanIndicatorUrl(rawInput: string): Promise<string> {
+  const { url, hostname } = normalizeMizanIndicatorUrlSyntax(rawInput);
+
+  let records: Array<{ address: string; family: number }>;
+  try {
+    records = await dns.lookup(hostname, { all: true });
+  } catch {
+    throw new Error("تعذر الوصول إلى نطاق تطبيق ميزان الأداء، يرجى التحقق من الرابط");
+  }
+  if (!records.length || records.some(r => isPrivateOrReservedIp(r.address))) {
+    throw new Error("العنوان المستهدف غير مسموح به لأسباب أمنية");
+  }
+
+  return url;
+}
+
+function sanitizeMizanConfig(raw: any): MizanConfig {
+  const links: Record<string, MizanIndicatorLink> = {};
+  if (raw?.links && typeof raw.links === "object" && !Array.isArray(raw.links)) {
+    const entries = Object.entries(raw.links).slice(0, 50);
+    for (const [k, v] of entries) {
+      const cleanKey = String(k || "").trim().slice(0, 80);
+      if (!cleanKey) continue;
+      const rawUrl = typeof v === "string" ? v : String((v as any)?.url || "");
+      const trimmedUrl = rawUrl.trim();
+      if (!trimmedUrl) continue;
+      const normalizedUrl = normalizeMizanIndicatorUrlSyntax(trimmedUrl).url;
+      const kpiName = typeof v === "object" && v !== null
+        ? String((v as any).kpiName || "").trim().slice(0, 240)
+        : "";
+      links[cleanKey] = { url: normalizedUrl, kpiName };
+    }
+  }
+  return { links };
+}
+
+async function readMizanConfig(): Promise<MizanConfig> {
+  const cached = memoryCache.getSetting(MIZAN_SETTING_KEY);
+  if (cached !== null) {
+    if (cached === "__UNSET__") {
+      return { links: {} };
+    }
+    try {
+      return sanitizeMizanConfig(JSON.parse(cached));
+    } catch {
+      return { links: {} };
+    }
+  }
+
+  const result = await db.execute({
+    sql: "SELECT value FROM vaccine_settings WHERE key = ? LIMIT 1",
+    args: [MIZAN_SETTING_KEY]
+  });
+
+  if (result.rows.length > 0 && typeof result.rows[0].value === "string") {
+    const raw = result.rows[0].value;
+    memoryCache.setSetting(MIZAN_SETTING_KEY, raw);
+    try {
+      return sanitizeMizanConfig(JSON.parse(raw));
+    } catch {
+      return { links: {} };
+    }
+  }
+
+  memoryCache.setSetting(MIZAN_SETTING_KEY, "__UNSET__");
+  return { links: {} };
+}
+
+app.get("/api/mizan/config", async (_req, res) => {
+  try {
+    await ensureDbInitialized();
+    const config = await readMizanConfig();
+    res.json({ status: "success", config });
+  } catch (err: any) {
+    console.error("Load Mizan Config Error:", err);
+    res.status(500).json({ status: "error", error: "تعذر تحميل إعدادات ميزان الأداء" });
+  }
+});
+
+app.post("/api/mizan/config", async (req, res) => {
+  try {
+    await ensureDbInitialized();
+    const config = sanitizeMizanConfig(req.body || {});
+    const serialized = JSON.stringify(config);
+
+    await db.execute({
+      sql: "INSERT INTO vaccine_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+      args: [MIZAN_SETTING_KEY, serialized]
+    });
+    memoryCache.setSetting(MIZAN_SETTING_KEY, serialized);
+
+    res.json({
+      status: "success",
+      message: "تم حفظ روابط ميزان الأداء بنجاح",
+      config
+    });
+  } catch (err: any) {
+    const msg = err && err.message ? String(err.message) : "تعذر حفظ روابط ميزان الأداء";
+    res.status(400).json({ status: "error", error: msg });
+  }
+});
+
+app.post("/api/mizan/test-link", async (req, res) => {
+  try {
+    const targetUrl = await resolveAndValidateMizanIndicatorUrl(String(req.body?.url || ""));
+
+    const upstreamRes = await fetch(targetUrl, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      redirect: "error",
+      signal: AbortSignal.timeout(12000)
+    });
+
+    const rawText = await upstreamRes.text();
+    if (rawText.length > 2 * 1024 * 1024) {
+      res.status(502).json({ status: "error", error: "حجم استجابة ميزان الأداء أكبر من المسموح" });
+      return;
+    }
+
+    let data: any = null;
+    try {
+      data = rawText ? JSON.parse(rawText) : null;
+    } catch {
+      res.status(502).json({ status: "error", error: "الرابط لا يُرجع استجابة JSON صالحة" });
+      return;
+    }
+
+    if (!upstreamRes.ok || (data && data.error)) {
+      res.status(upstreamRes.ok ? 400 : upstreamRes.status).json({
+        status: "error",
+        error: String(data?.error || data?.message || `فشل اختبار الرابط (رمز ${upstreamRes.status})`)
+      });
+      return;
+    }
+
+    const kpiObj = data && data.kpi && typeof data.kpi === "object" ? data.kpi : null;
+    const kpiName = kpiObj && kpiObj.name ? String(kpiObj.name).trim().slice(0, 240) : "";
+    if (!kpiName) {
+      res.status(502).json({
+        status: "error",
+        error: "لم يتم العثور على اسم المؤشر (kpi.name) في استجابة ميزان الأداء"
+      });
+      return;
+    }
+
+    res.json({
+      status: "success",
+      url: targetUrl,
+      kpi: {
+        id: String(kpiObj?.id ?? "").trim().slice(0, 120),
+        policyCode: String(kpiObj?.policyCode ?? "").trim().slice(0, 120),
+        name: kpiName
+      }
+    });
+  } catch (err: any) {
+    const isTimeout = err?.name === "TimeoutError" || err?.name === "AbortError";
+    const msg = isTimeout
+      ? "انتهت مهلة الاتصال برابط ميزان الأداء، يرجى المحاولة مرة أخرى"
+      : (err && err.message ? String(err.message) : "تعذر اختبار رابط ميزان الأداء");
+    res.status(400).json({ status: "error", error: msg });
+  }
+});
+
+app.post("/api/mizan/export", async (req, res) => {
+  try {
+    const targetUrl = await resolveAndValidateMizanIndicatorUrl(String(req.body?.url || ""));
+    const sourceApp = String(req.body?.sourceApp || DEFAULT_SOURCE_APP_NAME).trim().slice(0, 120) || DEFAULT_SOURCE_APP_NAME;
+    const rawItems = Array.isArray(req.body?.items) ? req.body.items : [];
+
+    // Deduplicate and sort monthly items ascending (YYYY-MM)
+    const periodMap = new Map<string, number>();
+    for (const item of rawItems.slice(0, 240)) {
+      const period = String(item?.period || "").trim();
+      const value = Number(item?.value);
+      if (/^\d{4}-(0[1-9]|1[0-2])$/.test(period) && Number.isFinite(value)) {
+        periodMap.set(period, value);
+      }
+    }
+
+    const cleanedItems = Array.from(periodMap.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([period, value]) => ({ period, value }));
+
+    if (cleanedItems.length === 0) {
+      res.status(400).json({
+        status: "error",
+        error: "لا توجد بيانات شهرية صالحة للتصدير لهذا المؤشر"
+      });
+      return;
+    }
+
+    // Exact per-indicator JSON payload (no policyCode, no auth headers)
+    const payload = {
+      replaceExisting: req.body?.replaceExisting !== false,
+      sourceApp,
+      items: cleanedItems
+    };
+
+    const upstreamRes = await fetch(targetUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(payload),
+      redirect: "error",
+      signal: AbortSignal.timeout(15000)
+    });
+
+    const rawText = await upstreamRes.text();
+    let data: any = null;
+    try {
+      data = rawText ? JSON.parse(rawText) : null;
+    } catch {
+      data = null;
+    }
+
+    if (!upstreamRes.ok || (data && data.error)) {
+      const errMsg =
+        (data && (data.error || data.message))
+          ? String(data.error || data.message)
+          : `فشل إرسال البيانات إلى ميزان الأداء (رمز ${upstreamRes.status})`;
+      res.status(upstreamRes.ok ? 400 : upstreamRes.status).json({
+        status: "error",
+        error: errMsg
+      });
+      return;
+    }
+
+    const appliedCount =
+      data && typeof data.appliedCount === "number"
+        ? data.appliedCount
+        : cleanedItems.length;
+
+    res.json({
+      status: "success",
+      appliedCount,
+      sentCount: cleanedItems.length,
+      kpiName: data?.kpi?.name ? String(data.kpi.name).trim().slice(0, 240) : "",
+      data
+    });
+  } catch (err: any) {
+    const isTimeout = err?.name === "TimeoutError" || err?.name === "AbortError";
+    const msg = isTimeout
+      ? "انتهت مهلة الإرسال إلى رابط ميزان الأداء، يرجى المحاولة مرة أخرى"
+      : (err && err.message ? String(err.message) : "تعذر الاتصال برابط ميزان الأداء أثناء التصدير");
+    res.status(400).json({ status: "error", error: msg });
   }
 });
 
