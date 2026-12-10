@@ -648,6 +648,267 @@ app.post("/api/mizan/export", async (req, res) => {
   }
 });
 
+// ==========================================
+// Print Header Logos (Google Drive Right & Left Logos)
+// Stores validated Google Drive logo URLs/IDs in Turso (vaccine_settings)
+// and serves raster images safely via fixed Google Drive endpoints by fileId only.
+// ==========================================
+const PRINT_LOGOS_SETTING_KEY = "print_header_logos";
+const GOOGLE_DRIVE_FILE_ID_REGEX = /^[a-zA-Z0-9_-]{10,80}$/;
+const ALLOWED_GOOGLE_DRIVE_HOSTS = new Set([
+  "drive.google.com",
+  "drive.usercontent.google.com",
+  "lh3.googleusercontent.com"
+]);
+const ALLOWED_LOGO_IMAGE_MIME_TYPES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/jpg",
+  "image/webp",
+  "image/gif"
+]);
+const MAX_LOGO_IMAGE_BYTES = 5 * 1024 * 1024;
+const DRIVE_IMAGE_CACHE_TTL_MS = 15 * 60 * 1000;
+const driveImageCache = new Map<string, { buffer: Buffer; contentType: string; expiresAt: number }>();
+
+interface PrintHeaderLogosConfig {
+  rightLogoUrl: string;
+  rightLogoFileId: string;
+  leftLogoUrl: string;
+  leftLogoFileId: string;
+}
+
+function emptyPrintHeaderLogos(): PrintHeaderLogosConfig {
+  return {
+    rightLogoUrl: "",
+    rightLogoFileId: "",
+    leftLogoUrl: "",
+    leftLogoFileId: ""
+  };
+}
+
+function parseGoogleDriveLogoLink(rawInput: string, sideLabel: string): { url: string; fileId: string } {
+  const trimmed = String(rawInput || "").trim();
+  if (!trimmed) {
+    return { url: "", fileId: "" };
+  }
+
+  const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  let parsed: URL;
+  try {
+    parsed = new URL(withScheme);
+  } catch {
+    throw new Error(`صيغة رابط Google Drive (${sideLabel}) غير صالحة`);
+  }
+
+  if (parsed.protocol !== "https:") {
+    throw new Error(`يجب أن يبدأ رابط Google Drive (${sideLabel}) بـ https://`);
+  }
+  if (parsed.username || parsed.password || (parsed.port && parsed.port !== "443")) {
+    throw new Error(`رابط Google Drive (${sideLabel}) غير صالح`);
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  if (!ALLOWED_GOOGLE_DRIVE_HOSTS.has(host)) {
+    throw new Error(`يرجى إدخال رابط مشاركة من Google Drive فقط (${sideLabel})`);
+  }
+
+  let candidateId = "";
+  const pathMatch = parsed.pathname.match(/\/(?:file\/)?d\/([a-zA-Z0-9_-]{10,80})(?:\/|$|=)/);
+  if (pathMatch && pathMatch[1]) {
+    candidateId = pathMatch[1];
+  } else {
+    const queryId = parsed.searchParams.get("id") || "";
+    if (queryId) {
+      candidateId = queryId.trim();
+    }
+  }
+
+  if (!GOOGLE_DRIVE_FILE_ID_REGEX.test(candidateId)) {
+    throw new Error(`تعذر استخراج معرّف الصورة من رابط Google Drive (${sideLabel})، تأكد من نسخ رابط المشاركة الكامل`);
+  }
+
+  return {
+    url: trimmed.slice(0, 500),
+    fileId: candidateId
+  };
+}
+
+function sanitizePrintHeaderLogosConfig(raw: any): PrintHeaderLogosConfig {
+  const right = parseGoogleDriveLogoLink(String(raw?.rightLogoUrl || ""), "الشعار الأيمن");
+  const left = parseGoogleDriveLogoLink(String(raw?.leftLogoUrl || ""), "الشعار الأيسر");
+  return {
+    rightLogoUrl: right.url,
+    rightLogoFileId: right.fileId,
+    leftLogoUrl: left.url,
+    leftLogoFileId: left.fileId
+  };
+}
+
+async function readPrintHeaderLogosConfig(): Promise<PrintHeaderLogosConfig> {
+  const cached = memoryCache.getSetting(PRINT_LOGOS_SETTING_KEY);
+  if (cached !== null) {
+    if (cached === "__UNSET__") return emptyPrintHeaderLogos();
+    try {
+      return sanitizePrintHeaderLogosConfig(JSON.parse(cached));
+    } catch {
+      return emptyPrintHeaderLogos();
+    }
+  }
+
+  const result = await db.execute({
+    sql: "SELECT value FROM vaccine_settings WHERE key = ? LIMIT 1",
+    args: [PRINT_LOGOS_SETTING_KEY]
+  });
+
+  if (result.rows.length > 0 && typeof result.rows[0].value === "string") {
+    const raw = result.rows[0].value;
+    memoryCache.setSetting(PRINT_LOGOS_SETTING_KEY, raw);
+    try {
+      return sanitizePrintHeaderLogosConfig(JSON.parse(raw));
+    } catch {
+      return emptyPrintHeaderLogos();
+    }
+  }
+
+  memoryCache.setSetting(PRINT_LOGOS_SETTING_KEY, "__UNSET__");
+  return emptyPrintHeaderLogos();
+}
+
+app.get("/api/print-logos", async (_req, res) => {
+  try {
+    await ensureDbInitialized();
+    const config = await readPrintHeaderLogosConfig();
+    res.json({ status: "success", config });
+  } catch (err: any) {
+    console.error("Load Print Logos Error:", err);
+    res.status(500).json({ status: "error", error: "تعذر تحميل إعدادات شعارات الترويسة" });
+  }
+});
+
+app.post("/api/print-logos", async (req, res) => {
+  try {
+    await ensureDbInitialized();
+    const config = sanitizePrintHeaderLogosConfig(req.body || {});
+    const serialized = JSON.stringify(config);
+
+    await db.execute({
+      sql: "INSERT INTO vaccine_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+      args: [PRINT_LOGOS_SETTING_KEY, serialized]
+    });
+    memoryCache.setSetting(PRINT_LOGOS_SETTING_KEY, serialized);
+
+    res.json({
+      status: "success",
+      message: "تم حفظ شعارات الترويسة بنجاح",
+      config
+    });
+  } catch (err: any) {
+    const msg = err && err.message ? String(err.message) : "تعذر حفظ شعارات الترويسة";
+    res.status(400).json({ status: "error", error: msg });
+  }
+});
+
+app.get("/api/print-logos/image/:fileId", async (req, res) => {
+  try {
+    const fileId = String(req.params.fileId || "").trim();
+    if (!GOOGLE_DRIVE_FILE_ID_REGEX.test(fileId)) {
+      res.status(400).json({ status: "error", error: "معرّف صورة Google Drive غير صالح" });
+      return;
+    }
+
+    const now = Date.now();
+    const cached = driveImageCache.get(fileId);
+    if (cached && cached.expiresAt > now) {
+      res.setHeader("Content-Type", cached.contentType);
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Cache-Control", "public, max-age=900");
+      res.send(cached.buffer);
+      return;
+    }
+
+    const safeId = encodeURIComponent(fileId);
+    const candidateUrls = [
+      `https://drive.google.com/thumbnail?id=${safeId}&sz=w600`,
+      `https://lh3.googleusercontent.com/d/${safeId}=w600`,
+      `https://drive.google.com/uc?export=download&id=${safeId}`
+    ];
+
+    let fetchedBuffer: Buffer | null = null;
+    let fetchedContentType = "";
+
+    for (const upstreamUrl of candidateUrls) {
+      try {
+        const upstreamRes = await fetch(upstreamUrl, {
+          method: "GET",
+          redirect: "follow",
+          signal: AbortSignal.timeout(10000),
+          headers: {
+            Accept: "image/png,image/jpeg,image/webp,image/gif,*/*;q=0.5"
+          }
+        });
+
+        if (!upstreamRes.ok) continue;
+
+        try {
+          const finalUrl = new URL(upstreamRes.url || upstreamUrl);
+          const finalHost = finalUrl.hostname.toLowerCase();
+          const isTrustedGoogleHost =
+            finalUrl.protocol === "https:" &&
+            (finalHost === "google.com" ||
+              finalHost.endsWith(".google.com") ||
+              finalHost.endsWith(".googleusercontent.com"));
+          if (!isTrustedGoogleHost) continue;
+        } catch {
+          continue;
+        }
+
+        const rawCt = String(upstreamRes.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+        if (!ALLOWED_LOGO_IMAGE_MIME_TYPES.has(rawCt)) continue;
+
+        const contentLen = Number(upstreamRes.headers.get("content-length") || 0);
+        if (contentLen > MAX_LOGO_IMAGE_BYTES) continue;
+
+        const arrBuf = await upstreamRes.arrayBuffer();
+        const buf = Buffer.from(arrBuf);
+        if (buf.length === 0 || buf.length > MAX_LOGO_IMAGE_BYTES) continue;
+
+        fetchedBuffer = buf;
+        fetchedContentType = rawCt === "image/jpg" ? "image/jpeg" : rawCt;
+        break;
+      } catch {
+        continue;
+      }
+    }
+
+    if (!fetchedBuffer || !fetchedContentType) {
+      res.status(404).json({
+        status: "error",
+        error: "تعذر تحميل الصورة من Google Drive، تأكد من أن مشاركة الملف مضبوطة على (أي شخص لديه الرابط)"
+      });
+      return;
+    }
+
+    if (driveImageCache.size >= 20) {
+      const oldestKey = driveImageCache.keys().next().value;
+      if (oldestKey) driveImageCache.delete(oldestKey);
+    }
+    driveImageCache.set(fileId, {
+      buffer: fetchedBuffer,
+      contentType: fetchedContentType,
+      expiresAt: now + DRIVE_IMAGE_CACHE_TTL_MS
+    });
+
+    res.setHeader("Content-Type", fetchedContentType);
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cache-Control", "public, max-age=900");
+    res.send(fetchedBuffer);
+  } catch (err) {
+    console.error("Drive Logo Proxy Error:", err);
+    res.status(502).json({ status: "error", error: "تعذر جلب الصورة من Google Drive" });
+  }
+});
+
 // Main API Endpoint with In-Memory Cache-Aside Pattern & Query Optimization
 app.all("/api", async (req, res) => {
   // Both GET query params and POST body could contain action

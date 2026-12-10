@@ -226,6 +226,7 @@
             th:nth-child(3), td:nth-child(3) { width: 10% !important; }
             th:nth-child(4), td:nth-child(4), th:nth-child(5), td:nth-child(5), th:nth-child(6), td:nth-child(6) { width: 10% !important; font-size: 7.5pt !important; white-space: nowrap !important; }
             th:nth-child(7), td:nth-child(7) { width: 30% !important; white-space: pre-wrap !important; word-break: break-word !important; text-align: right !important; }
+            .print-header-logo { max-height: 54px !important; max-width: 86px !important; width: auto !important; height: auto !important; object-fit: contain !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
         }
     </style>
 </head>
@@ -642,10 +643,109 @@ var Layout = function Layout(_ref) {
 };
 
 // ==========================================
+// استخراج معرف ملف Google Drive ومكون ترويسة الطباعة الرسمية
+// ==========================================
+var extractGoogleDriveFileId = function extractGoogleDriveFileId(rawUrl) {
+  var trimmed = typeof rawUrl === 'string' ? rawUrl.trim() : '';
+  if (!trimmed) {
+    return { ok: true, fileId: '' };
+  }
+  if (!/^https:\/\//i.test(trimmed)) {
+    return { ok: false, fileId: '', error: 'يجب أن يبدأ رابط Google Drive بـ https://' };
+  }
+  var parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch (e) {
+    return { ok: false, fileId: '', error: 'صيغة الرابط غير صحيحة' };
+  }
+  var host = parsed.hostname.toLowerCase();
+  var allowedHosts = ['drive.google.com', 'drive.usercontent.google.com', 'lh3.googleusercontent.com'];
+  if (allowedHosts.indexOf(host) === -1) {
+    return { ok: false, fileId: '', error: 'يرجى إدخال رابط من Google Drive فقط (drive.google.com)' };
+  }
+  var fileId = '';
+  var pathMatch = parsed.pathname.match(/\/(?:file\/)?d\/([a-zA-Z0-9_-]{10,80})/);
+  if (pathMatch && pathMatch[1]) {
+    fileId = pathMatch[1];
+  } else {
+    var idParam = parsed.searchParams.get('id');
+    if (idParam && /^[a-zA-Z0-9_-]{10,80}$/.test(idParam.trim())) {
+      fileId = idParam.trim();
+    }
+  }
+  if (!fileId || !/^[a-zA-Z0-9_-]{10,80}$/.test(fileId)) {
+    return { ok: false, fileId: '', error: 'تعذر استخراج معرّف الصورة من رابط Google Drive. انسخ رابط المشاركة المباشر للملف.' };
+  }
+  return { ok: true, fileId: fileId };
+};
+
+var OfficialPrintHeader = function OfficialPrintHeader(_refHdr) {
+  var printLogos = _refHdr && _refHdr.printLogos ? _refHdr.printLogos : {};
+  var title = _refHdr && _refHdr.title ? _refHdr.title : '';
+  var subtitle = _refHdr && _refHdr.subtitle ? _refHdr.subtitle : '';
+  var metaLine = _refHdr && _refHdr.metaLine ? _refHdr.metaLine : '';
+  var previewMode = !!(_refHdr && _refHdr.previewMode);
+
+  var rightId = String(printLogos.rightLogoFileId || '').trim();
+  var leftId = String(printLogos.leftLogoFileId || '').trim();
+  var hasAnyLogo = !!(rightId || leftId);
+
+  var rightSrc = rightId ? '/api/print-logos/image/' + encodeURIComponent(rightId) : '';
+  var leftSrc = leftId ? '/api/print-logos/image/' + encodeURIComponent(leftId) : '';
+
+  var centerLines = React.createElement("div", {
+    className: "flex flex-col items-center justify-center text-center"
+  },
+    React.createElement("span", { className: "mb-0.5" }, "مستشفى المنيا الجامعى للعيون"),
+    React.createElement("span", { className: "mb-0.5" }, "وحدة مكافحة العدوى"),
+    title && React.createElement("span", { className: subtitle || metaLine ? "mb-0.5" : "" }, title),
+    subtitle && React.createElement("span", { className: "text-[10px] font-bold" }, subtitle),
+    metaLine && React.createElement("span", { className: "text-[10px] font-semibold mt-0.5" }, metaLine)
+  );
+
+  if (!hasAnyLogo) {
+    var simpleClass = previewMode
+      ? "flex flex-col items-center justify-center w-full text-center font-bold text-xs leading-snug pb-2.5 border-b border-slate-800 text-slate-900"
+      : "hidden print:flex flex-col items-center justify-center w-full text-center mb-2 font-bold text-[11px] leading-tight pb-2 border-b border-black text-black";
+    return React.createElement("div", { className: simpleClass, dir: "rtl" }, centerLines);
+  }
+
+  var gridClass = previewMode
+    ? "grid grid-cols-[88px_1fr_88px] items-center gap-3 w-full text-center font-bold text-xs leading-snug pb-2.5 border-b border-slate-800 text-slate-900"
+    : "hidden print:grid grid-cols-[92px_1fr_92px] items-center gap-2 w-full text-center mb-2 font-bold text-[11px] leading-tight pb-2 border-b border-black text-black";
+
+  return React.createElement("div", { className: gridClass, dir: "rtl" },
+    React.createElement("div", { className: "flex items-center justify-center min-h-[48px]" },
+      rightSrc
+        ? React.createElement("img", {
+            src: rightSrc,
+            alt: "الشعار الأيمن",
+            className: "print-header-logo max-h-14 max-w-[84px] object-contain mx-auto",
+            onError: function (e) { e.currentTarget.style.display = 'none'; }
+          })
+        : React.createElement("div", { className: "w-full h-1" })
+    ),
+    centerLines,
+    React.createElement("div", { className: "flex items-center justify-center min-h-[48px]" },
+      leftSrc
+        ? React.createElement("img", {
+            src: leftSrc,
+            alt: "الشعار الأيسر",
+            className: "print-header-logo max-h-14 max-w-[84px] object-contain mx-auto",
+            onError: function (e) { e.currentTarget.style.display = 'none'; }
+          })
+        : React.createElement("div", { className: "w-full h-1" })
+    )
+  );
+};
+
+// ==========================================
 // مكون التطعيمات (Vaccinations Component) - التصميم الجديد
 // ==========================================
 var Vaccinations = function Vaccinations(_ref2) {
   var api = _ref2.api;
+  var printLogos = _ref2.printLogos;
   var _useState = useState([]),
     _useState2 = _slicedToArray(_useState, 2),
     employees = _useState2[0],
@@ -1219,13 +1319,10 @@ var Vaccinations = function Vaccinations(_ref2) {
     className: "bento-card overflow-hidden print:border-none print:shadow-none print:rounded-none print:bg-transparent"
   }, /*#__PURE__*/React.createElement("div", {
     className: "p-4 md:p-6 border-b border-slate-100 bg-white print:p-0 print:border-none print:bg-transparent"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "hidden print:flex flex-col items-center justify-center w-full text-center mb-2 font-bold text-[11px] leading-tight pb-2 border-b border-black"
-  }, /*#__PURE__*/React.createElement("span", {
-    className: "mb-0.5"
-  }, "\u0645\u0633\u062A\u0634\u0641\u0649 \u0627\u0644\u0645\u0646\u064A\u0627 \u0627\u0644\u062C\u0627\u0645\u0639\u0649 \u0644\u0644\u0639\u064A\u0648\u0646"), /*#__PURE__*/React.createElement("span", {
-    className: "mb-0.5"
-  }, "\u0648\u062D\u062F\u0629 \u0645\u0643\u0627\u0641\u062D\u0629 \u0627\u0644\u0639\u062F\u0648\u0649"), /*#__PURE__*/React.createElement("span", null, "\u0643\u0634\u0641 \u062A\u0637\u0639\u064A\u0645\u0627\u062A \u0641\u064A\u0631\u0648\u0633 \u0628\u0649")), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(OfficialPrintHeader, {
+    printLogos: printLogos,
+    title: "كشف تطعيمات فيروس بى"
+  }), /*#__PURE__*/React.createElement("div", {
     className: "flex flex-col md:flex-row justify-between items-start md:items-center gap-3 md:gap-4 mb-5 no-print"
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-3"
@@ -1678,6 +1775,8 @@ var clientAppCache = {
   exposedCategoriesTimestamp: 0,
   mizanConfig: null,
   mizanConfigTimestamp: 0,
+  printLogos: null,
+  printLogosTimestamp: 0,
   ttl: 5 * 60 * 1000 // 5 minutes client cache
 };
 
@@ -2209,6 +2308,17 @@ var App = function App() {
     }
   };
 
+  // --- شعارات ترويسة الطباعة الرسمية (يمين ويسار) ---
+  var _useStatePrintLogos = useState({
+    rightLogoUrl: '',
+    rightLogoFileId: '',
+    leftLogoUrl: '',
+    leftLogoFileId: ''
+  }),
+    _useStatePrintLogos2 = _slicedToArray(_useStatePrintLogos, 2),
+    printLogos = _useStatePrintLogos2[0],
+    setPrintLogos = _useStatePrintLogos2[1];
+
   // --- حالة المزامنة التلقائية الصامتة مع ميزان الأداء ---
   var _useStateMizanSync = useState({
     state: 'idle', // 'idle' | 'syncing' | 'success' | 'error'
@@ -2418,6 +2528,18 @@ var App = function App() {
         });
       }
     });
+    fetch('/api/print-logos')
+      .then(function (res) { return res.json(); })
+      .then(function (data) {
+        if (data && data.status === 'success' && data.config) {
+          clientAppCache.printLogos = data.config;
+          clientAppCache.printLogosTimestamp = Date.now();
+          setPrintLogos(data.config);
+        }
+      })
+      .catch(function (err) {
+        console.error('Load Print Logos Error:', err);
+      });
     return function () {
       if (mizanDebounceTimerRef.current) {
         clearTimeout(mizanDebounceTimerRef.current);
@@ -3239,6 +3361,54 @@ var App = function App() {
           };
         });
       }
+    },
+    loadPrintLogos: function loadPrintLogos(forceRefresh) {
+      if (!forceRefresh && clientAppCache.printLogos !== null && (Date.now() - clientAppCache.printLogosTimestamp < clientAppCache.ttl)) {
+        return Promise.resolve(clientAppCache.printLogos);
+      }
+      return fetch('/api/print-logos')
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          if (data && data.status === 'success' && data.config) {
+            clientAppCache.printLogos = data.config;
+            clientAppCache.printLogosTimestamp = Date.now();
+            setPrintLogos(data.config);
+            return data.config;
+          }
+          return { rightLogoUrl: '', rightLogoFileId: '', leftLogoUrl: '', leftLogoFileId: '' };
+        })
+        .catch(function (err) {
+          console.error('Load Print Logos Error:', err);
+          return clientAppCache.printLogos || { rightLogoUrl: '', rightLogoFileId: '', leftLogoUrl: '', leftLogoFileId: '' };
+        });
+    },
+    savePrintLogos: function savePrintLogos(payload) {
+      return fetch('/api/print-logos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload || {})
+      })
+        .then(function (res) {
+          return res.json().then(function (data) {
+            return { ok: res.ok, data: data };
+          });
+        })
+        .then(function (resp) {
+          if (resp.ok && resp.data && resp.data.status === 'success' && resp.data.config) {
+            clientAppCache.printLogos = resp.data.config;
+            clientAppCache.printLogosTimestamp = Date.now();
+            setPrintLogos(resp.data.config);
+            return { ok: true, config: resp.data.config, message: resp.data.message };
+          }
+          return {
+            ok: false,
+            error: (resp.data && (resp.data.error || resp.data.message)) || 'فشل حفظ شعارات الترويسة'
+          };
+        })
+        .catch(function (err) {
+          console.error('Save Print Logos Error:', err);
+          return { ok: false, error: 'تعذر الاتصال بالخادم لحفظ الشعارات' };
+        });
     }
   };
   return /*#__PURE__*/React.createElement(Layout, {
@@ -3252,21 +3422,26 @@ var App = function App() {
   }, isLoading && React.createElement(MedicalLoadingOverlay, {
     message: "جاري معالجة البيانات..."
   }), currentTab === 'vaccinations' && /*#__PURE__*/React.createElement(Vaccinations, {
-    api: api
+    api: api,
+    printLogos: printLogos
   }), currentTab === 'stats' && /*#__PURE__*/React.createElement(Stats, {
     api: api,
+    printLogos: printLogos,
     onOpenSettings: function onOpenSettings() {
       return setCurrentTab('sync_settings');
     }
   }), currentTab === 'schedule' && /*#__PURE__*/React.createElement(Schedule, {
-    api: api
+    api: api,
+    printLogos: printLogos
   }), currentTab === 'needlestick' && /*#__PURE__*/React.createElement(NeedlestickStats, {
     api: api,
+    printLogos: printLogos,
     onOpenSettings: function onOpenSettings() {
       return setCurrentTab('sync_settings');
     }
   }), currentTab === 'sync_settings' && /*#__PURE__*/React.createElement(SyncSettings, {
     api: api,
+    printLogos: printLogos,
     mizanSyncStatus: mizanSyncStatus,
     onRetryMizanSync: function onRetryMizanSync() {
       executeSilentMizanSync(false);
@@ -3486,6 +3661,7 @@ var MizanExportAllModal = function MizanExportAllModal(_refMz) {
 // ==========================================
 var SyncSettings = function SyncSettings(_refSync) {
   var api = _refSync && _refSync.api;
+  var printLogosProp = (_refSync && _refSync.printLogos) || { rightLogoUrl: '', rightLogoFileId: '', leftLogoUrl: '', leftLogoFileId: '' };
   var mizanSyncStatus = (_refSync && _refSync.mizanSyncStatus) || { state: 'idle', lastSyncAt: null, lastError: '', hasLinks: false };
   var onRetryMizanSync = _refSync && _refSync.onRetryMizanSync;
   const [employeesText, setEmployeesText] = useState('');
@@ -3504,6 +3680,14 @@ var SyncSettings = function SyncSettings(_refSync) {
   const [loadingMizan, setLoadingMizan] = useState(true);
   const [savingMizan, setSavingMizan] = useState(false);
   const [isMizanExportOpen, setIsMizanExportOpen] = useState(false);
+
+  // --- إعدادات شعارات ترويسة الطباعة (Google Drive يمين ويسار) ---
+  const [rightLogoUrl, setRightLogoUrl] = useState(printLogosProp.rightLogoUrl || '');
+  const [leftLogoUrl, setLeftLogoUrl] = useState(printLogosProp.leftLogoUrl || '');
+  const [loadingLogos, setLoadingLogos] = useState(true);
+  const [savingLogos, setSavingLogos] = useState(false);
+  const [rightLogoPreviewState, setRightLogoPreviewState] = useState('idle'); // 'idle' | 'ok' | 'error'
+  const [leftLogoPreviewState, setLeftLogoPreviewState] = useState('idle');
 
   const loadExposedData = function (forceEmpRefresh) {
     if (!api) {
@@ -3550,7 +3734,60 @@ var SyncSettings = function SyncSettings(_refSync) {
     } else {
       setLoadingMizan(false);
     }
+    if (api && api.loadPrintLogos) {
+      setLoadingLogos(true);
+      api.loadPrintLogos(false).then(function (cfg) {
+        if (cfg) {
+          setRightLogoUrl(cfg.rightLogoUrl || '');
+          setLeftLogoUrl(cfg.leftLogoUrl || '');
+        }
+        setLoadingLogos(false);
+      }).catch(function () {
+        setLoadingLogos(false);
+      });
+    } else {
+      setLoadingLogos(false);
+    }
   }, []);
+
+  const parsedRightLogo = extractGoogleDriveFileId(rightLogoUrl);
+  const parsedLeftLogo = extractGoogleDriveFileId(leftLogoUrl);
+
+  const handleSavePrintLogos = async function () {
+    if (!api || !api.savePrintLogos) return;
+    if (!parsedRightLogo.ok) {
+      Swal.fire('تنبيه - الشعار الأيمن', parsedRightLogo.error || 'رابط Google Drive غير صالح', 'warning');
+      return;
+    }
+    if (!parsedLeftLogo.ok) {
+      Swal.fire('تنبيه - الشعار الأيسر', parsedLeftLogo.error || 'رابط Google Drive غير صالح', 'warning');
+      return;
+    }
+    setSavingLogos(true);
+    try {
+      var res = await api.savePrintLogos({
+        rightLogoUrl: rightLogoUrl.trim(),
+        leftLogoUrl: leftLogoUrl.trim()
+      });
+      if (res && res.ok) {
+        setRightLogoUrl(res.config.rightLogoUrl || '');
+        setLeftLogoUrl(res.config.leftLogoUrl || '');
+        Swal.fire({
+          icon: 'success',
+          title: 'تم الحفظ',
+          text: res.message || 'تم حفظ شعارات ترويسة الطباعة بنجاح وستظهر تلقائياً في جميع الكشوف.',
+          timer: 2000,
+          showConfirmButton: false
+        });
+      } else {
+        Swal.fire('خطأ', (res && res.error) || 'فشل حفظ شعارات الترويسة', 'error');
+      }
+    } catch (e) {
+      Swal.fire('خطأ', 'تعذر الاتصال بالخادم أثناء حفظ الشعارات', 'error');
+    } finally {
+      setSavingLogos(false);
+    }
+  };
 
   const handleMizanUrlChange = function (indicatorKey, nextUrl) {
     setMizanLinks(function (prev) {
@@ -4215,6 +4452,210 @@ var SyncSettings = function SyncSettings(_refSync) {
       document.body
     ),
 
+    // --- بطاقة إعداد شعارات ترويسة الطباعة (يمين ويسار عبر Google Drive) ---
+    React.createElement("div", { className: "bento-card overflow-hidden p-5 md:p-6" },
+      React.createElement("div", { className: "flex items-center gap-3.5 mb-5" },
+        React.createElement("div", { className: "w-11 h-11 rounded-xl bg-[#0D9488]/10 text-[#0D9488] flex items-center justify-center flex-shrink-0" },
+          React.createElement("i", { className: "fas fa-images text-xl" })
+        ),
+        React.createElement("div", null,
+          React.createElement("h2", { className: "font-bold text-lg md:text-xl text-slate-800" }, "شعارات ترويسة الطباعة الرسمية (Google Drive)"),
+          React.createElement("p", { className: "text-slate-400 text-xs font-semibold mt-0.5" }, "أضف شعاراً جهة اليمين وشعاراً جهة اليسار ليظهرا تلقائياً في ترويسة جميع كشوف وتقارير الطباعة")
+        )
+      ),
+
+      React.createElement("div", { className: "bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-3.5 mb-5 text-xs font-semibold text-slate-600 flex items-start gap-2.5 leading-relaxed" },
+        React.createElement("i", { className: "fab fa-google-drive text-[#0D9488] text-base mt-0.5 flex-shrink-0" }),
+        React.createElement("div", null,
+          "الصق رابط مشاركة الصورة من Google Drive (مثل: ",
+          React.createElement("span", { dir: "ltr", className: "font-mono text-[11px] bg-white px-1.5 py-0.5 rounded border border-[#E2E8F0] text-slate-700" }, "https://drive.google.com/file/d/.../view"),
+          ") مع التأكد من ضبط إعدادات المشاركة على ",
+          React.createElement("strong", { className: "text-slate-800" }, "«أي شخص لديه الرابط - عارض (Anyone with the link - Viewer)»"),
+          "."
+        )
+      ),
+
+      loadingLogos
+        ? React.createElement("div", { className: "py-6 text-center text-sm text-slate-400 font-semibold" },
+            React.createElement("i", { className: "fas fa-spinner fa-spin ml-2" }),
+            "جاري تحميل إعدادات الشعارات..."
+          )
+        : React.createElement("div", { className: "space-y-5" },
+            React.createElement("div", { className: "grid grid-cols-1 md:grid-cols-2 gap-4" },
+              // الشعار الأيمن (جهة اليمين)
+              React.createElement("div", { className: "p-4 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC]/70 space-y-3" },
+                React.createElement("div", { className: "flex items-center justify-between gap-2" },
+                  React.createElement("label", { className: "text-sm font-bold text-slate-800 flex items-center gap-2" },
+                    React.createElement("span", { className: "w-7 h-7 rounded-lg bg-[#0D9488]/10 text-[#0D9488] flex items-center justify-center text-xs" },
+                      React.createElement("i", { className: "fas fa-align-right" })
+                    ),
+                    "الشعار الأيمن (جهة اليمين)"
+                  ),
+                  rightLogoUrl.trim() && React.createElement("button", {
+                    type: "button",
+                    onClick: function () {
+                      setRightLogoUrl('');
+                      setRightLogoPreviewState('idle');
+                    },
+                    className: "text-xs font-bold text-red-500 hover:text-red-600 cursor-pointer flex items-center gap-1"
+                  },
+                    React.createElement("i", { className: "fas fa-times-circle" }),
+                    "إزالة"
+                  )
+                ),
+                React.createElement("input", {
+                  type: "url",
+                  dir: "ltr",
+                  value: rightLogoUrl,
+                  onChange: function (e) {
+                    setRightLogoUrl(e.target.value);
+                    setRightLogoPreviewState('idle');
+                  },
+                  placeholder: "https://drive.google.com/file/d/FILE_ID/view?usp=sharing",
+                  className: "w-full px-3.5 py-2.5 border border-[#E2E8F0] rounded-xl text-xs font-semibold text-slate-700 bg-white focus:ring-2 focus:ring-[#0D9488]/20 focus:border-[#0D9488] outline-none"
+                }),
+                !parsedRightLogo.ok
+                  ? React.createElement("div", { className: "text-xs font-bold text-red-600 flex items-center gap-1.5" },
+                      React.createElement("i", { className: "fas fa-exclamation-circle flex-shrink-0" }),
+                      React.createElement("span", null, parsedRightLogo.error)
+                    )
+                  : parsedRightLogo.fileId
+                    ? React.createElement("div", { className: "flex items-center gap-3 p-2.5 rounded-xl bg-white border border-[#E2E8F0]" },
+                        React.createElement("div", { className: "w-14 h-14 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-center overflow-hidden flex-shrink-0" },
+                          React.createElement("img", {
+                            key: "right-" + parsedRightLogo.fileId,
+                            src: "/api/print-logos/image/" + encodeURIComponent(parsedRightLogo.fileId),
+                            alt: "معاينة الشعار الأيمن",
+                            className: "max-h-12 max-w-12 object-contain",
+                            onLoad: function () { setRightLogoPreviewState('ok'); },
+                            onError: function () { setRightLogoPreviewState('error'); }
+                          })
+                        ),
+                        React.createElement("div", { className: "min-w-0 flex-1 text-xs" },
+                          rightLogoPreviewState === 'error'
+                            ? React.createElement("div", { className: "text-red-600 font-bold leading-snug" },
+                                React.createElement("i", { className: "fas fa-exclamation-triangle ml-1" }),
+                                "تعذر تحميل الصورة. تأكد من أن الملف صورة وأن مشاركة Google Drive متاحة للجميع."
+                              )
+                            : rightLogoPreviewState === 'ok'
+                              ? React.createElement("div", { className: "text-[#0F766E] font-bold" },
+                                  React.createElement("i", { className: "fas fa-check-circle ml-1 text-[#10B981]" }),
+                                  "تم تحميل الشعار الأيمن بنجاح"
+                                )
+                              : React.createElement("div", { className: "text-slate-500 font-semibold" },
+                                  React.createElement("i", { className: "fas fa-spinner fa-spin ml-1" }),
+                                  "جاري معاينة الصورة..."
+                                )
+                        )
+                      )
+                    : React.createElement("div", { className: "text-[11px] font-semibold text-slate-400" }, "اختياري — اتركه فارغاً لعدم عرض شعار في الجهة اليمنى")
+              ),
+
+              // الشعار الأيسر (جهة اليسار)
+              React.createElement("div", { className: "p-4 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC]/70 space-y-3" },
+                React.createElement("div", { className: "flex items-center justify-between gap-2" },
+                  React.createElement("label", { className: "text-sm font-bold text-slate-800 flex items-center gap-2" },
+                    React.createElement("span", { className: "w-7 h-7 rounded-lg bg-[#0284C7]/10 text-[#0284C7] flex items-center justify-center text-xs" },
+                      React.createElement("i", { className: "fas fa-align-left" })
+                    ),
+                    "الشعار الأيسر (جهة اليسار)"
+                  ),
+                  leftLogoUrl.trim() && React.createElement("button", {
+                    type: "button",
+                    onClick: function () {
+                      setLeftLogoUrl('');
+                      setLeftLogoPreviewState('idle');
+                    },
+                    className: "text-xs font-bold text-red-500 hover:text-red-600 cursor-pointer flex items-center gap-1"
+                  },
+                    React.createElement("i", { className: "fas fa-times-circle" }),
+                    "إزالة"
+                  )
+                ),
+                React.createElement("input", {
+                  type: "url",
+                  dir: "ltr",
+                  value: leftLogoUrl,
+                  onChange: function (e) {
+                    setLeftLogoUrl(e.target.value);
+                    setLeftLogoPreviewState('idle');
+                  },
+                  placeholder: "https://drive.google.com/file/d/FILE_ID/view?usp=sharing",
+                  className: "w-full px-3.5 py-2.5 border border-[#E2E8F0] rounded-xl text-xs font-semibold text-slate-700 bg-white focus:ring-2 focus:ring-[#0D9488]/20 focus:border-[#0D9488] outline-none"
+                }),
+                !parsedLeftLogo.ok
+                  ? React.createElement("div", { className: "text-xs font-bold text-red-600 flex items-center gap-1.5" },
+                      React.createElement("i", { className: "fas fa-exclamation-circle flex-shrink-0" }),
+                      React.createElement("span", null, parsedLeftLogo.error)
+                    )
+                  : parsedLeftLogo.fileId
+                    ? React.createElement("div", { className: "flex items-center gap-3 p-2.5 rounded-xl bg-white border border-[#E2E8F0]" },
+                        React.createElement("div", { className: "w-14 h-14 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-center overflow-hidden flex-shrink-0" },
+                          React.createElement("img", {
+                            key: "left-" + parsedLeftLogo.fileId,
+                            src: "/api/print-logos/image/" + encodeURIComponent(parsedLeftLogo.fileId),
+                            alt: "معاينة الشعار الأيسر",
+                            className: "max-h-12 max-w-12 object-contain",
+                            onLoad: function () { setLeftLogoPreviewState('ok'); },
+                            onError: function () { setLeftLogoPreviewState('error'); }
+                          })
+                        ),
+                        React.createElement("div", { className: "min-w-0 flex-1 text-xs" },
+                          leftLogoPreviewState === 'error'
+                            ? React.createElement("div", { className: "text-red-600 font-bold leading-snug" },
+                                React.createElement("i", { className: "fas fa-exclamation-triangle ml-1" }),
+                                "تعذر تحميل الصورة. تأكد من أن الملف صورة وأن مشاركة Google Drive متاحة للجميع."
+                              )
+                            : leftLogoPreviewState === 'ok'
+                              ? React.createElement("div", { className: "text-[#0F766E] font-bold" },
+                                  React.createElement("i", { className: "fas fa-check-circle ml-1 text-[#10B981]" }),
+                                  "تم تحميل الشعار الأيسر بنجاح"
+                                )
+                              : React.createElement("div", { className: "text-slate-500 font-semibold" },
+                                  React.createElement("i", { className: "fas fa-spinner fa-spin ml-1" }),
+                                  "جاري معاينة الصورة..."
+                                )
+                        )
+                      )
+                    : React.createElement("div", { className: "text-[11px] font-semibold text-slate-400" }, "اختياري — اتركه فارغاً لعدم عرض شعار في الجهة اليسرى")
+              )
+            ),
+
+            // معاينة حية لشكل الترويسة عند الطباعة
+            React.createElement("div", { className: "rounded-2xl border border-dashed border-slate-300 bg-white p-4 space-y-2.5" },
+              React.createElement("div", { className: "flex items-center justify-between text-[11px] font-bold text-slate-400" },
+                React.createElement("span", { className: "flex items-center gap-1.5" },
+                  React.createElement("i", { className: "fas fa-print text-[#0D9488]" }),
+                  "معاينة حية لشكل الترويسة عند الطباعة"
+                ),
+                React.createElement("span", null, "تنطبق على كشف التطعيمات، الوخز، المواعيد، والإحصائيات")
+              ),
+              React.createElement("div", { className: "p-3 rounded-xl bg-slate-50/70 border border-slate-200" },
+                React.createElement(OfficialPrintHeader, {
+                  previewMode: true,
+                  printLogos: {
+                    rightLogoFileId: parsedRightLogo.ok ? parsedRightLogo.fileId : '',
+                    leftLogoFileId: parsedLeftLogo.ok ? parsedLeftLogo.fileId : ''
+                  },
+                  title: "كشف تطعيمات فيروس بى / كشف حالات الوخز"
+                })
+              )
+            ),
+
+            React.createElement("div", { className: "flex flex-col sm:flex-row sm:items-center justify-end gap-3 pt-3 border-t border-[#E2E8F0]" },
+              React.createElement("button", {
+                type: "button",
+                onClick: handleSavePrintLogos,
+                disabled: savingLogos,
+                className: "action-icon-btn bg-[#0D9488] hover:bg-[#0F766E] disabled:opacity-50 text-white px-6 py-2.5 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm whitespace-nowrap"
+              },
+                React.createElement("i", { className: "fas " + (savingLogos ? "fa-spinner fa-spin" : "fa-save") + " action-icon" }),
+                savingLogos ? "جاري الحفظ..." : "حفظ شعارات الترويسة"
+              )
+            )
+          )
+    ),
+
     React.createElement("div", { className: "bento-card overflow-hidden p-5 md:p-6" },
       React.createElement("div", { className: "flex items-center gap-3.5 mb-5" },
         React.createElement("div", { className: "w-11 h-11 rounded-xl bg-[#0D9488]/10 text-[#0D9488] flex items-center justify-center flex-shrink-0" },
@@ -4296,6 +4737,7 @@ var SyncSettings = function SyncSettings(_refSync) {
 // ==========================================
 var Stats = function Stats(_refX) {
   var api = _refX.api;
+  var printLogos = _refX.printLogos;
   var onOpenSettings = _refX.onOpenSettings;
   var _useStateX1 = useState([]),
     _useStateX2 = _slicedToArray(_useStateX1, 2),
@@ -4527,15 +4969,11 @@ var Stats = function Stats(_refX) {
     ),
 
     // Print Header
-    React.createElement("div", { className: "hidden text-black text-center mb-8" },
-      React.createElement("h2", { className: "font-extrabold text-xl mb-1" }, "جمهورية مصر العربية"),
-      React.createElement("h3", { className: "font-bold text-lg mb-1" }, "مديرية الشؤون الصحية"),
-      React.createElement("h3", { className: "font-bold text-base mb-4" }, "إحصائية ونسب تغطية تطعيمات العاملين بالمستشفى"),
-      React.createElement("div", { className: "text-right font-semibold text-xs space-y-1 mb-4 border-b pb-2" },
-        React.createElement("div", null, "إجمالي قوة المستشفى: " + employees.length + " موظف"),
-        React.createElement("div", null, "تاريخ الاستخراج: " + new Date().toLocaleDateString('ar-EG'))
-      )
-    ),
+    React.createElement(OfficialPrintHeader, {
+      printLogos: printLogos,
+      title: "إحصائية ونسب تغطية تطعيمات العاملين بالمستشفى",
+      metaLine: "إجمالي قوة المستشفى: " + employees.length + " موظف  |  تاريخ الاستخراج: " + new Date().toLocaleDateString('ar-EG')
+    }),
 
     // KPI Summary Cards (no-print)
     React.createElement("div", { className: "grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 no-print" },
@@ -4925,6 +5363,7 @@ var Stats = function Stats(_refX) {
 // ==========================================
 var Schedule = function Schedule(_refS) {
   var api = _refS.api;
+  var printLogos = _refS.printLogos;
   var _useStateS1 = useState([]),
     _useStateS2 = _slicedToArray(_useStateS1, 2),
     employees = _useStateS2[0],
@@ -5486,20 +5925,11 @@ var Schedule = function Schedule(_refS) {
       )
     ),
 
-    React.createElement("div", { className: "hidden print:block text-center space-y-2 mb-6" },
-      React.createElement("div", { className: "flex justify-between items-start text-black text-xs font-bold px-4" },
-        React.createElement("div", { className: "text-right space-y-1" },
-          React.createElement("span", { className: "block" }, "\u0645\u0633\u062A\u0634\u0641\u0649 \u0627\u0644\u0645\u0646\u064A\u0627 \u0627\u0644\u062C\u0627\u0645\u0639\u064A \u0644\u0644\u0639\u064A\u0648\u0646"),
-          React.createElement("span", { className: "block" }, "\u0648\u062D\u062F\u0629 \u0645\u0643\u0627\u0641\u062D\u0629 \u0627\u0644\u0639\u062F\u0648\u0649")
-        ),
-        React.createElement("div", { className: "text-left" },
-          React.createElement("span", { className: "block" }, "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0637\u0628\u0627\u0639\u0629: " + formatDate(new Date().toISOString().split('T')[0]))
-        )
-      ),
-      React.createElement("h2", { className: "text-lg font-bold text-black border-b-2 border-black pb-2 mx-auto max-w-lg" },
-        "\u0643\u0634\u0641 \u0645\u0648\u0629\u0639\u064A\u062F \u0627\u0644\u062A\u0637\u0639\u064A\u0645\u0627\u062A \u0627\u0644\u0645\u0633\u062A\u062D\u0642\u0629 \u0644\u0634\u0647\u0631: " + getSelectedMonthNameArabic()
-      )
-    ),
+    React.createElement(OfficialPrintHeader, {
+      printLogos: printLogos,
+      title: "كشف مواعيد التطعيمات المستحقة لشهر: " + getSelectedMonthNameArabic(),
+      metaLine: "تاريخ الطباعة: " + formatDate(new Date().toISOString().split('T')[0])
+    }),
 
     React.createElement("div", { className: "bento-card overflow-hidden" },
       React.createElement("div", { className: "overflow-x-auto" },
@@ -5604,6 +6034,7 @@ var NEEDLESTICK_ATTACHMENTS = [
 
 var NeedlestickStats = function NeedlestickStats(_refNS) {
   var api = _refNS.api;
+  var printLogos = _refNS.printLogos;
   var onOpenSettings = _refNS.onOpenSettings;
   var now = new Date();
   var currentYear = now.getFullYear();
@@ -6306,21 +6737,21 @@ var NeedlestickStats = function NeedlestickStats(_refNS) {
   },
     loading && React.createElement(MedicalLoadingOverlay, { message: "جاري تحميل إحصائية الوخز..." }),
 
-    // --- ترويسة الطباعة الرسمية ---
+    // --- ترويسة الطباعة الرسمية (مطابقة لترويسة كشف التطعيمات مع الشعارات) ---
+    React.createElement(OfficialPrintHeader, {
+      printLogos: printLogos,
+      title: "كشف حالات الوخز بالإبر والأدوات الحادة"
+    }),
     React.createElement("div", {
-      className: "hidden print:flex justify-between items-center border-b-2 border-black pb-3 mb-4 text-black"
+      className: "hidden print:block bg-white border-b border-slate-800 mb-2 p-1 pb-1.5 text-center text-black"
     },
-      React.createElement("div", { className: "text-right text-sm font-bold leading-relaxed" },
-        React.createElement("div", null, "مديرية الشئون الصحية"),
-        React.createElement("div", null, "فريق مكافحة العدوى")
+      React.createElement("h3", { className: "text-base font-bold text-black" },
+        "الفترة: " + periodTitle + " (" + statsData.filteredList.length + ")"
       ),
-      React.createElement("div", { className: "text-center" },
-        React.createElement("h1", { className: "text-lg font-extrabold" }, "إحصائية حالات الوخز بالإبر والأدوات الحادة"),
-        React.createElement("div", { className: "text-xs font-bold mt-1" }, "الفترة: " + periodTitle)
-      ),
-      React.createElement("div", { className: "text-left text-xs font-bold leading-relaxed" },
-        React.createElement("div", null, "الإحصائية الشهرية: " + statsData.monthlyCount + " / " + exposedCount + " (" + statsData.monthlyPct + "%)"),
-        React.createElement("div", null, "الإحصائية السنوية: " + statsData.yearlyCount + " / " + exposedCount + " (" + statsData.yearlyPct + "%)")
+      React.createElement("div", { className: "text-[10px] font-bold text-black mt-0.5" },
+        "الإحصائية الشهرية: " + statsData.monthlyCount + " / " + exposedCount + " (" + statsData.monthlyPct + "%)" +
+        "  |  " +
+        "الإحصائية السنوية: " + statsData.yearlyCount + " / " + exposedCount + " (" + statsData.yearlyPct + "%)"
       )
     ),
 
