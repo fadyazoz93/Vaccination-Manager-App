@@ -215,18 +215,55 @@
             .overflow-x-auto { overflow: visible !important; width: 100% !important; }
             .space-y-8 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem !important; }
             .pb-8 { padding-bottom: 0 !important; }
-            table { width: 96% !important; max-width: 96% !important; border-collapse: collapse !important; margin: 0 auto !important; table-layout: fixed !important; page-break-inside: auto; }
+            table { width: 98% !important; max-width: 98% !important; border-collapse: collapse !important; margin: 0 auto !important; table-layout: fixed !important; page-break-inside: auto; }
             tr { page-break-inside: avoid; page-break-after: auto; }
             thead { display: table-header-group; }
             tfoot { display: table-footer-group; }
-            th, td { border: 1pt solid #000 !important; padding: 4px 2px !important; text-align: center !important; white-space: normal !important; word-wrap: break-word !important; font-size: 8pt !important; line-height: 1.2 !important; }
-            th { background-color: #f8fafc !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 9pt !important; }
-            th:nth-child(1), td:nth-child(1) { width: 18% !important; font-size: 8.5pt !important; }
-            th:nth-child(2), td:nth-child(2) { width: 12% !important; }
-            th:nth-child(3), td:nth-child(3) { width: 10% !important; }
-            th:nth-child(4), td:nth-child(4), th:nth-child(5), td:nth-child(5), th:nth-child(6), td:nth-child(6) { width: 10% !important; font-size: 7.5pt !important; white-space: nowrap !important; }
-            th:nth-child(7), td:nth-child(7) { width: 30% !important; white-space: pre-wrap !important; word-break: break-word !important; text-align: right !important; }
-            .print-header-logo { max-height: 54px !important; max-width: 86px !important; width: auto !important; height: auto !important; object-fit: contain !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            th, td { border: 1pt solid #000 !important; padding: 5px 4px !important; text-align: center !important; white-space: normal !important; word-wrap: break-word !important; vertical-align: middle !important; font-size: 8.5pt !important; line-height: 1.3 !important; color: #000 !important; }
+            th { background-color: #f1f5f9 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; font-size: 9pt !important; font-weight: 700 !important; }
+
+            /* جدول كشف التطعيمات (العمود 1 و 8 مخفيان عند الطباعة) */
+            table.print-table-vaccinations th:nth-child(2), table.print-table-vaccinations td:nth-child(2) { width: 22% !important; font-size: 8.5pt !important; text-align: right !important; padding-right: 6px !important; }
+            table.print-table-vaccinations th:nth-child(3), table.print-table-vaccinations td:nth-child(3) { width: 13% !important; }
+            table.print-table-vaccinations th:nth-child(4), table.print-table-vaccinations td:nth-child(4),
+            table.print-table-vaccinations th:nth-child(5), table.print-table-vaccinations td:nth-child(5),
+            table.print-table-vaccinations th:nth-child(6), table.print-table-vaccinations td:nth-child(6) { width: 11% !important; font-size: 7.5pt !important; white-space: nowrap !important; }
+            table.print-table-vaccinations th:nth-child(7), table.print-table-vaccinations td:nth-child(7) { width: 32% !important; white-space: pre-wrap !important; word-break: break-word !important; text-align: right !important; padding-right: 6px !important; }
+            table.print-table-vaccinations tr.print-empty-row td { height: 24px !important; padding: 3px 4px !important; }
+
+            /* جدول إحصائية التطعيمات الرسمية (8 أعمدة مرئية عند الطباعة) */
+            table.print-table-stats { width: 98% !important; margin-top: 10px !important; }
+            table.print-table-stats th { padding: 9px 6px !important; font-size: 9.5pt !important; line-height: 1.4 !important; background-color: #f1f5f9 !important; }
+            table.print-table-stats td { padding: 9px 6px !important; font-size: 9.5pt !important; line-height: 1.35 !important; }
+            table.print-table-stats th:nth-child(1), table.print-table-stats td:nth-child(1) { width: 22% !important; text-align: right !important; padding-right: 10px !important; }
+            table.print-table-stats th:nth-child(2), table.print-table-stats td:nth-child(2) { width: 12% !important; }
+            table.print-table-stats th:nth-child(3), table.print-table-stats td:nth-child(3),
+            table.print-table-stats th:nth-child(4), table.print-table-stats td:nth-child(4),
+            table.print-table-stats th:nth-child(5), table.print-table-stats td:nth-child(5),
+            table.print-table-stats th:nth-child(6), table.print-table-stats td:nth-child(6),
+            table.print-table-stats th:nth-child(7), table.print-table-stats td:nth-child(7),
+            table.print-table-stats th:nth-child(8), table.print-table-stats td:nth-child(8) { width: 11% !important; }
+            table.print-table-stats tr.stats-total-row td { background-color: #e2e8f0 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; font-weight: 800 !important; font-size: 10pt !important; }
+
+            /* جدول مواعيد التطعيمات (7 أعمدة مرئية عند الطباعة) */
+            table.print-table-schedule th:nth-child(1), table.print-table-schedule td:nth-child(1) { width: 22% !important; text-align: right !important; padding-right: 6px !important; }
+            table.print-table-schedule th:nth-child(2), table.print-table-schedule td:nth-child(2) { width: 14% !important; }
+            table.print-table-schedule th:nth-child(3), table.print-table-schedule td:nth-child(3) { width: 15% !important; text-align: right !important; padding-right: 6px !important; }
+            table.print-table-schedule th:nth-child(4), table.print-table-schedule td:nth-child(4) { width: 13% !important; }
+            table.print-table-schedule th:nth-child(5), table.print-table-schedule td:nth-child(5) { width: 12% !important; }
+            table.print-table-schedule th:nth-child(6), table.print-table-schedule td:nth-child(6) { width: 13% !important; }
+            table.print-table-schedule th:nth-child(7), table.print-table-schedule td:nth-child(7) { width: 11% !important; }
+
+            /* جدول كشف حالات الوخز (7 أعمدة مرئية عند الطباعة) */
+            table.print-table-needlestick th:nth-child(1), table.print-table-needlestick td:nth-child(1) { width: 5% !important; }
+            table.print-table-needlestick th:nth-child(2), table.print-table-needlestick td:nth-child(2) { width: 18% !important; text-align: right !important; padding-right: 6px !important; }
+            table.print-table-needlestick th:nth-child(3), table.print-table-needlestick td:nth-child(3) { width: 14% !important; }
+            table.print-table-needlestick th:nth-child(4), table.print-table-needlestick td:nth-child(4) { width: 11% !important; }
+            table.print-table-needlestick th:nth-child(5), table.print-table-needlestick td:nth-child(5) { width: 22% !important; }
+            table.print-table-needlestick th:nth-child(6), table.print-table-needlestick td:nth-child(6) { width: 11% !important; }
+            table.print-table-needlestick th:nth-child(7), table.print-table-needlestick td:nth-child(7) { width: 19% !important; text-align: right !important; padding-right: 6px !important; }
+
+            .print-header-logo { max-height: 56px !important; max-width: 90px !important; width: auto !important; height: auto !important; object-fit: contain !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
         }
     </style>
 </head>
@@ -697,23 +734,23 @@ var OfficialPrintHeader = function OfficialPrintHeader(_refHdr) {
   var centerLines = React.createElement("div", {
     className: "flex flex-col items-center justify-center text-center"
   },
-    React.createElement("span", { className: "mb-0.5" }, "مستشفى المنيا الجامعى للعيون"),
-    React.createElement("span", { className: "mb-0.5" }, "وحدة مكافحة العدوى"),
-    title && React.createElement("span", { className: subtitle || metaLine ? "mb-0.5" : "" }, title),
-    subtitle && React.createElement("span", { className: "text-[10px] font-bold" }, subtitle),
-    metaLine && React.createElement("span", { className: "text-[10px] font-semibold mt-0.5" }, metaLine)
+    React.createElement("span", { className: "mb-0.5 text-[14px] font-extrabold" }, "مستشفى المنيا الجامعى للعيون"),
+    React.createElement("span", { className: "mb-0.5 text-[13px] font-bold" }, "وحدة مكافحة العدوى"),
+    title && React.createElement("span", { className: (subtitle || metaLine ? "mb-1 " : "") + "text-[13px] font-extrabold" }, title),
+    subtitle && React.createElement("span", { className: "text-[11px] font-bold" }, subtitle),
+    metaLine && React.createElement("span", { className: "text-[11px] font-semibold mt-0.5" }, metaLine)
   );
 
   if (!hasAnyLogo) {
     var simpleClass = previewMode
       ? "flex flex-col items-center justify-center w-full text-center font-bold text-xs leading-snug pb-2.5 border-b border-slate-800 text-slate-900"
-      : "hidden print:flex flex-col items-center justify-center w-full text-center mb-2 font-bold text-[11px] leading-tight pb-2 border-b border-black text-black";
+      : "hidden print:flex flex-col items-center justify-center w-full text-center mb-3 font-bold text-[13px] leading-snug pb-2.5 border-b-2 border-black text-black";
     return React.createElement("div", { className: simpleClass, dir: "rtl" }, centerLines);
   }
 
   var gridClass = previewMode
     ? "grid grid-cols-[88px_1fr_88px] items-center gap-3 w-full text-center font-bold text-xs leading-snug pb-2.5 border-b border-slate-800 text-slate-900"
-    : "hidden print:grid grid-cols-[92px_1fr_92px] items-center gap-2 w-full text-center mb-2 font-bold text-[11px] leading-tight pb-2 border-b border-black text-black";
+    : "hidden print:grid grid-cols-[96px_1fr_96px] items-center gap-3 w-full text-center mb-3 font-bold text-[13px] leading-snug pb-2.5 border-b-2 border-black text-black";
 
   return React.createElement("div", { className: gridClass, dir: "rtl" },
     React.createElement("div", { className: "flex items-center justify-center min-h-[48px]" },
@@ -1536,7 +1573,7 @@ var Vaccinations = function Vaccinations(_ref2) {
     }, /*#__PURE__*/React.createElement("h3", {
       className: "text-xl font-bold text-slate-800 print:text-black print:text-base"
     }, cat, " ", selectedCategory ? '' : "(".concat(emps.length, ")"))), /*#__PURE__*/React.createElement("table", {
-      className: "w-full mx-auto text-right border-collapse whitespace-nowrap"
+      className: "print-table-vaccinations w-full mx-auto text-right border-collapse whitespace-nowrap"
     }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", {
       className: "bg-white border-b border-slate-200"
     }, /*#__PURE__*/React.createElement("th", {
@@ -1617,6 +1654,27 @@ var Vaccinations = function Vaccinations(_ref2) {
       }, /*#__PURE__*/React.createElement("i", {
         className: "fas fa-trash-alt"
       }), " \u062D\u0630\u0641"))));
+    }), Array.from({ length: 40 }, function (_, emptyIdx) {
+      return /*#__PURE__*/React.createElement("tr", {
+        key: cat + "-empty-row-" + emptyIdx,
+        className: "print-empty-row"
+      }, /*#__PURE__*/React.createElement("td", {
+        className: "no-print"
+      }), /*#__PURE__*/React.createElement("td", {
+        className: "print:p-1"
+      }, "\u00A0"), /*#__PURE__*/React.createElement("td", {
+        className: "print:p-1"
+      }, "\u00A0"), /*#__PURE__*/React.createElement("td", {
+        className: "print:p-1"
+      }, "\u00A0"), /*#__PURE__*/React.createElement("td", {
+        className: "print:p-1"
+      }, "\u00A0"), /*#__PURE__*/React.createElement("td", {
+        className: "print:p-1"
+      }, "\u00A0"), /*#__PURE__*/React.createElement("td", {
+        className: "print:p-1"
+      }, "\u00A0"), /*#__PURE__*/React.createElement("td", {
+        className: "no-print"
+      }));
     })))), /*#__PURE__*/React.createElement("div", {
       key: cat + "-cards-view",
       className: "no-print block mb-6"
@@ -5058,7 +5116,7 @@ var Stats = function Stats(_refX) {
         React.createElement("span", { className: "text-xs font-semibold text-slate-400" }, "اضغط على أي فئة لعرض التفاصيل")
       ),
       React.createElement("div", { className: "overflow-x-auto" },
-        React.createElement("table", { className: "min-w-full divide-y divide-[#E2E8F0] text-right" },
+        React.createElement("table", { className: "print-table-stats min-w-full divide-y divide-[#E2E8F0] text-right" },
           React.createElement("thead", { className: "bg-[#F8FAFC] text-slate-700 font-bold" },
             React.createElement("tr", null,
               React.createElement("th", { className: "px-4 py-3.5 text-sm text-right" }, "الفئة الرئيسية"),
@@ -5078,10 +5136,12 @@ var Stats = function Stats(_refX) {
               onClick: function() { setActiveTabGroup(activeTabGroup === 'medical' ? null : 'medical'); setDrilldownFilter('all'); },
               className: "hover:bg-[#F8FAFC] cursor-pointer transition-colors " + (activeTabGroup === 'medical' ? 'bg-[#0D9488]/[0.04] border-r-4 border-r-[#0D9488]' : '')
             },
-              React.createElement("td", { className: "px-4 py-3.5 flex items-center gap-2 font-bold text-slate-900 text-right" },
-                React.createElement("i", { className: "fas fa-user-md text-[#0D9488] w-5" }),
-                "الطاقم الطبي",
-                React.createElement("span", { className: "text-xs text-slate-400 font-normal no-print" }, " (انقر للتفاصيل)")
+              React.createElement("td", { className: "px-4 py-3.5 font-bold text-slate-900 text-right" },
+                React.createElement("div", { className: "flex items-center gap-2 print:block" },
+                  React.createElement("i", { className: "fas fa-user-md text-[#0D9488] w-5 no-print" }),
+                  React.createElement("span", null, "الطاقم الطبي"),
+                  React.createElement("span", { className: "text-xs text-slate-400 font-normal no-print" }, " (انقر للتفاصيل)")
+                )
               ),
               React.createElement("td", { className: "px-4 py-3.5 text-center font-bold text-slate-900 tabular-nums-metric" }, statsMedical.total),
               React.createElement("td", { className: "px-4 py-3.5 text-center text-[#0D9488] bg-[#0D9488]/[0.03] font-bold tabular-nums-metric" }, statsMedical.dose1),
@@ -5097,10 +5157,12 @@ var Stats = function Stats(_refX) {
               onClick: function() { setActiveTabGroup(activeTabGroup === 'admin' ? null : 'admin'); setDrilldownFilter('all'); },
               className: "hover:bg-[#F8FAFC] cursor-pointer transition-colors " + (activeTabGroup === 'admin' ? 'bg-[#0284C7]/[0.04] border-r-4 border-r-[#0284C7]' : '')
             },
-              React.createElement("td", { className: "px-4 py-3.5 flex items-center gap-2 font-bold text-slate-900 text-right" },
-                React.createElement("i", { className: "fas fa-briefcase text-[#0284C7] w-5" }),
-                "الإداريين",
-                React.createElement("span", { className: "text-xs text-slate-400 font-normal no-print" }, " (انقر للتفاصيل)")
+              React.createElement("td", { className: "px-4 py-3.5 font-bold text-slate-900 text-right" },
+                React.createElement("div", { className: "flex items-center gap-2 print:block" },
+                  React.createElement("i", { className: "fas fa-briefcase text-[#0284C7] w-5 no-print" }),
+                  React.createElement("span", null, "الإداريين"),
+                  React.createElement("span", { className: "text-xs text-slate-400 font-normal no-print" }, " (انقر للتفاصيل)")
+                )
               ),
               React.createElement("td", { className: "px-4 py-3.5 text-center font-bold text-slate-900 tabular-nums-metric" }, statsAdmin.total),
               React.createElement("td", { className: "px-4 py-3.5 text-center text-[#0D9488] bg-[#0D9488]/[0.03] font-bold tabular-nums-metric" }, statsAdmin.dose1),
@@ -5116,10 +5178,12 @@ var Stats = function Stats(_refX) {
               onClick: function() { setActiveTabGroup(activeTabGroup === 'workers' ? null : 'workers'); setDrilldownFilter('all'); },
               className: "hover:bg-[#F8FAFC] cursor-pointer transition-colors " + (activeTabGroup === 'workers' ? 'bg-[#F59E0B]/[0.05] border-r-4 border-r-[#F59E0B]' : '')
             },
-              React.createElement("td", { className: "px-4 py-3.5 flex items-center gap-2 font-bold text-slate-900 text-right" },
-                React.createElement("i", { className: "fas fa-hands-helping text-[#F59E0B] w-5" }),
-                "عمال شركة النظافة",
-                React.createElement("span", { className: "text-xs text-slate-400 font-normal no-print" }, " (انقر للتفاصيل)")
+              React.createElement("td", { className: "px-4 py-3.5 font-bold text-slate-900 text-right" },
+                React.createElement("div", { className: "flex items-center gap-2 print:block" },
+                  React.createElement("i", { className: "fas fa-hands-helping text-[#F59E0B] w-5 no-print" }),
+                  React.createElement("span", null, "عمال شركة النظافة"),
+                  React.createElement("span", { className: "text-xs text-slate-400 font-normal no-print" }, " (انقر للتفاصيل)")
+                )
               ),
               React.createElement("td", { className: "px-4 py-3.5 text-center font-bold text-slate-900 tabular-nums-metric" }, statsWorkers.total),
               React.createElement("td", { className: "px-4 py-3.5 text-center text-[#0D9488] bg-[#0D9488]/[0.03] font-bold tabular-nums-metric" }, statsWorkers.dose1),
@@ -5135,10 +5199,12 @@ var Stats = function Stats(_refX) {
               onClick: function() { setActiveTabGroup(activeTabGroup === 'others' ? null : 'others'); setDrilldownFilter('all'); },
               className: "hover:bg-[#F8FAFC] cursor-pointer transition-colors " + (activeTabGroup === 'others' ? 'bg-slate-100/70 border-r-4 border-r-slate-400' : '')
             },
-              React.createElement("td", { className: "px-4 py-3.5 flex items-center gap-2 font-bold text-slate-900 text-right" },
-                React.createElement("i", { className: "fas fa-question-circle text-slate-400 w-5" }),
-                "فئات أخرى غير مصنفة",
-                React.createElement("span", { className: "text-xs text-slate-400 font-normal no-print" }, " (انقر للتفاصيل)")
+              React.createElement("td", { className: "px-4 py-3.5 font-bold text-slate-900 text-right" },
+                React.createElement("div", { className: "flex items-center gap-2 print:block" },
+                  React.createElement("i", { className: "fas fa-question-circle text-slate-400 w-5 no-print" }),
+                  React.createElement("span", null, "فئات أخرى غير مصنفة"),
+                  React.createElement("span", { className: "text-xs text-slate-400 font-normal no-print" }, " (انقر للتفاصيل)")
+                )
               ),
               React.createElement("td", { className: "px-4 py-3.5 text-center font-bold text-slate-900 tabular-nums-metric" }, statsOthers.total),
               React.createElement("td", { className: "px-4 py-3.5 text-center text-[#0D9488] bg-[#0D9488]/[0.03] font-bold tabular-nums-metric" }, statsOthers.dose1),
@@ -5150,10 +5216,12 @@ var Stats = function Stats(_refX) {
               React.createElement("td", { className: "px-4 py-3.5 text-center text-[#EF4444] bg-[#FEE2E2]/30 font-bold tabular-nums-metric no-print" }, statsOthers.refused + " (" + statsOthers.prefused + "%)")
             ),
             // Row 5: Total
-            React.createElement("tr", { className: "bg-[#F8FAFC] border-t-2 border-slate-300 text-slate-950 font-bold" },
-              React.createElement("td", { className: "px-4 py-4 flex items-center gap-2 text-base font-extrabold text-right" },
-                React.createElement("i", { className: "fas fa-calculator text-[#0D9488] w-5" }),
-                "الإجمالي العام للمستشفى"
+            React.createElement("tr", { className: "stats-total-row bg-[#F8FAFC] border-t-2 border-slate-300 text-slate-950 font-bold" },
+              React.createElement("td", { className: "px-4 py-4 text-base font-extrabold text-right" },
+                React.createElement("div", { className: "flex items-center gap-2 print:block" },
+                  React.createElement("i", { className: "fas fa-calculator text-[#0D9488] w-5 no-print" }),
+                  React.createElement("span", null, "الإجمالي العام للمستشفى")
+                )
               ),
               React.createElement("td", { className: "px-4 py-4 text-center text-base font-extrabold text-slate-950 tabular-nums-metric" }, statsTotal.total),
               React.createElement("td", { className: "px-4 py-4 text-center text-base font-extrabold text-[#0D9488] bg-[#0D9488]/[0.06] tabular-nums-metric" }, statsTotal.dose1),
@@ -5338,12 +5406,12 @@ var Stats = function Stats(_refX) {
 
     // Signature Area for print
     React.createElement("div", {
-      className: "hidden w-full justify-between items-center mt-16 pt-8 px-12 text-black",
+      className: "hidden print:flex w-full justify-between items-center mt-12 pt-6 px-10 text-black",
       style: { pageBreakInside: 'avoid' }
     },
-      React.createElement("div", { className: "font-bold text-base text-right w-1/3" }, "أعده الإحصائي"),
-      React.createElement("div", { className: "font-bold text-base text-center w-1/3" }, "مسؤول مكافحة العدوى"),
-      React.createElement("div", { className: "font-bold text-base text-left w-1/3" }, "يعتمد مدير المستشفى")
+      React.createElement("div", { className: "font-bold text-sm text-right w-1/3" }, "أعده الإحصائي"),
+      React.createElement("div", { className: "font-bold text-sm text-center w-1/3" }, "مسؤول مكافحة العدوى"),
+      React.createElement("div", { className: "font-bold text-sm text-left w-1/3" }, "يعتمد مدير المستشفى")
     ),
 
     isMizanModalOpen && ReactDOM.createPortal(
@@ -5933,7 +6001,7 @@ var Schedule = function Schedule(_refS) {
 
     React.createElement("div", { className: "bento-card overflow-hidden" },
       React.createElement("div", { className: "overflow-x-auto" },
-        React.createElement("table", { className: "w-full text-right border-collapse" },
+        React.createElement("table", { className: "print-table-schedule w-full text-right border-collapse" },
           React.createElement("thead", { className: "bg-[#F8FAFC] border-b border-[#E2E8F0]" },
             React.createElement("tr", null,
               React.createElement("th", { className: "p-4 text-sm font-bold text-slate-700 text-right w-[20%]" }, "\u0627\u0644\u0627\u0633\u0645"),
@@ -7030,7 +7098,7 @@ var NeedlestickStats = function NeedlestickStats(_refNS) {
           "إضافة مصاب جديد"
         )
       ) : React.createElement("div", { className: "overflow-x-auto" },
-        React.createElement("table", { className: "w-full text-right border-collapse" },
+        React.createElement("table", { className: "print-table-needlestick w-full text-right border-collapse" },
           React.createElement("thead", { className: "bg-[#F8FAFC] border-b border-[#E2E8F0] text-slate-600 text-xs font-bold print:bg-slate-100 print:text-black" },
             React.createElement("tr", null,
               React.createElement("th", { className: "py-3.5 px-4 text-center w-12" }, "م"),
@@ -7164,16 +7232,6 @@ var NeedlestickStats = function NeedlestickStats(_refNS) {
           )
         )
       )
-    ),
-
-    // --- التوقيعات عند الطباعة ---
-    React.createElement("div", {
-      className: "hidden print:flex w-full justify-between items-center mt-16 pt-8 px-12 text-black",
-      style: { pageBreakInside: 'avoid' }
-    },
-      React.createElement("div", { className: "font-bold text-base text-right w-1/3" }, "أعده الإحصائي"),
-      React.createElement("div", { className: "font-bold text-base text-center w-1/3" }, "مسؤول مكافحة العدوى"),
-      React.createElement("div", { className: "font-bold text-base text-left w-1/3" }, "يعتمد مدير المستشفى")
     ),
 
     // --- نافذة إضافة / تعديل مصاب بالوخز (React Modal عبر Portal لتظهر كاملة بدون قص) ---
