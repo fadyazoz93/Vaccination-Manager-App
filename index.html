@@ -815,6 +815,65 @@ var Vaccinations = function Vaccinations(_ref2) {
     _useState14 = _slicedToArray(_useState13, 2),
     printOnlySelected = _useState14[0],
     setPrintOnlySelected = _useState14[1];
+  var _useStateBlankOpen = useState(false),
+    _useStateBlankOpenArr = _slicedToArray(_useStateBlankOpen, 2),
+    isBlankModalOpen = _useStateBlankOpenArr[0],
+    setIsBlankModalOpen = _useStateBlankOpenArr[1];
+  var _useStateBlankCat = useState(''),
+    _useStateBlankCatArr = _slicedToArray(_useStateBlankCat, 2),
+    blankCategoryInput = _useStateBlankCatArr[0],
+    setBlankCategoryInput = _useStateBlankCatArr[1];
+  var _useStateBlankRows = useState(40),
+    _useStateBlankRowsArr = _slicedToArray(_useStateBlankRows, 2),
+    blankRowCountInput = _useStateBlankRowsArr[0],
+    setBlankRowCountInput = _useStateBlankRowsArr[1];
+  var _useStateBlankSigs = useState(true),
+    _useStateBlankSigsArr = _slicedToArray(_useStateBlankSigs, 2),
+    blankShowSignatures = _useStateBlankSigsArr[0],
+    setBlankShowSignatures = _useStateBlankSigsArr[1];
+  var _useStateBlankActive = useState(null),
+    _useStateBlankActiveArr = _slicedToArray(_useStateBlankActive, 2),
+    blankPrintSheet = _useStateBlankActiveArr[0],
+    setBlankPrintSheet = _useStateBlankActiveArr[1];
+
+  useEffect(function () {
+    var handleAfterPrint = function handleAfterPrint() {
+      setBlankPrintSheet(null);
+    };
+    window.addEventListener('afterprint', handleAfterPrint);
+    return function () {
+      window.removeEventListener('afterprint', handleAfterPrint);
+    };
+  }, []);
+
+  var handleOpenBlankModal = function handleOpenBlankModal() {
+    setBlankCategoryInput(selectedCategory || '');
+    setBlankRowCountInput(40);
+    setBlankShowSignatures(true);
+    setIsBlankModalOpen(true);
+  };
+
+  var handlePrintBlankSheet = function handlePrintBlankSheet(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    var cleanCategory = String(blankCategoryInput || '').trim();
+    if (!cleanCategory) {
+      Swal.fire('تنبيه', 'يرجى كتابة أو اختيار اسم الفئة لطباعة الكشف الفارغ', 'warning');
+      return;
+    }
+    var parsedRows = parseInt(blankRowCountInput, 10);
+    if (isNaN(parsedRows) || parsedRows < 1) parsedRows = 40;
+    if (parsedRows > 200) parsedRows = 200;
+
+    setBlankPrintSheet({
+      category: cleanCategory,
+      rows: parsedRows,
+      showSignatures: !!blankShowSignatures
+    });
+    setIsBlankModalOpen(false);
+    setTimeout(function () {
+      window.print();
+    }, 150);
+  };
   var _useStateExpanded = useState({}),
     _useStateExpanded2 = _slicedToArray(_useStateExpanded, 2),
     expandedCards = _useStateExpanded2[0],
@@ -1384,8 +1443,17 @@ var Vaccinations = function Vaccinations(_ref2) {
   }, /*#__PURE__*/React.createElement("i", {
     className: "fas fa-file-excel action-icon text-base"
   }), " \u062A\u0635\u062F\u064A\u0631 Excel"), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: handleOpenBlankModal,
+    className: "action-icon-btn flex-1 md:flex-none text-[#0284C7] bg-[#0284C7]/10 border border-[#0284C7]/25 hover:bg-[#0284C7] hover:text-white px-4 py-2.5 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fas fa-file-alt action-icon"
+  }), " طباعة كشف فارغ"), /*#__PURE__*/React.createElement("button", {
     onClick: function onClick() {
-      return window.print();
+      setBlankPrintSheet(null);
+      setTimeout(function () {
+        window.print();
+      }, 60);
     },
     className: "action-icon-btn flex-1 md:flex-none text-slate-700 bg-slate-100 border border-[#E2E8F0] hover:bg-slate-200/70 px-4 py-2.5 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
   }, /*#__PURE__*/React.createElement("i", {
@@ -1525,8 +1593,65 @@ var Vaccinations = function Vaccinations(_ref2) {
   }, "\u0639\u0631\u0636 \u0627\u0644\u0643\u0644")),
   /*#__PURE__*/React.createElement("div", {
     className: "p-4 md:p-6 space-y-6 print:p-0 print:space-y-8"
-  }, Object.keys(groupedEmployees).length === 0 ? /*#__PURE__*/React.createElement("div", {
-    className: "p-12 text-center bg-white rounded-2xl"
+  }, blankPrintSheet && /*#__PURE__*/React.createElement("div", {
+    key: "blank-print-sheet-only",
+    className: "hidden print:block overflow-visible w-full text-center"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "bg-white border-b border-slate-800 mb-2 p-1 pb-1 text-center"
+  }, /*#__PURE__*/React.createElement("h3", {
+    className: "text-base font-bold text-black"
+  }, blankPrintSheet.category)), /*#__PURE__*/React.createElement("table", {
+    className: "print-table-vaccinations w-full mx-auto text-right border-collapse whitespace-nowrap"
+  }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", {
+    className: "bg-white border-b border-slate-200"
+  }, /*#__PURE__*/React.createElement("th", {
+    className: "no-print w-12"
+  }), /*#__PURE__*/React.createElement("th", {
+    className: "p-5 font-bold text-slate-500 text-sm text-right print:text-black print:p-1"
+  }, "الاسم"), /*#__PURE__*/React.createElement("th", {
+    className: "p-5 font-bold text-slate-500 text-sm text-center print:text-black print:p-1"
+  }, "رقم التليفون"), /*#__PURE__*/React.createElement("th", {
+    className: "p-5 font-bold text-slate-500 text-sm text-center print:text-black print:p-1"
+  }, "الجرعة الأولى"), /*#__PURE__*/React.createElement("th", {
+    className: "p-5 font-bold text-slate-500 text-sm text-center print:text-black print:p-1"
+  }, "الجرعة الثانية"), /*#__PURE__*/React.createElement("th", {
+    className: "p-5 font-bold text-slate-500 text-sm text-center print:text-black print:p-1"
+  }, "الجرعة الثالثة"), /*#__PURE__*/React.createElement("th", {
+    className: "p-5 font-bold text-slate-500 text-sm text-right print:text-black print:p-1"
+  }, "ملاحظات"), /*#__PURE__*/React.createElement("th", {
+    className: "no-print w-24"
+  }))), /*#__PURE__*/React.createElement("tbody", null, Array.from({ length: blankPrintSheet.rows }, function (_, bIdx) {
+    return /*#__PURE__*/React.createElement("tr", {
+      key: "blank-sheet-row-" + bIdx,
+      className: "print-empty-row"
+    }, /*#__PURE__*/React.createElement("td", {
+      className: "no-print"
+    }), /*#__PURE__*/React.createElement("td", {
+      className: "print:p-1"
+    }, "\u00A0"), /*#__PURE__*/React.createElement("td", {
+      className: "print:p-1"
+    }, "\u00A0"), /*#__PURE__*/React.createElement("td", {
+      className: "print:p-1"
+    }, "\u00A0"), /*#__PURE__*/React.createElement("td", {
+      className: "print:p-1"
+    }, "\u00A0"), /*#__PURE__*/React.createElement("td", {
+      className: "print:p-1"
+    }, "\u00A0"), /*#__PURE__*/React.createElement("td", {
+      className: "print:p-1"
+    }, "\u00A0"), /*#__PURE__*/React.createElement("td", {
+      className: "no-print"
+    }));
+  }))), blankPrintSheet.showSignatures && /*#__PURE__*/React.createElement("div", {
+    className: "hidden print:flex w-full justify-between items-center mt-12 pt-4 px-12 text-black",
+    style: { pageBreakInside: 'avoid' }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "font-bold text-base text-right w-1/3"
+  }, "القائم بالتطعيم"), /*#__PURE__*/React.createElement("div", {
+    className: "font-bold text-base text-center w-1/3"
+  }, "مسئول مكافحة العدوى"), /*#__PURE__*/React.createElement("div", {
+    className: "font-bold text-base text-left w-1/3"
+  }, "مدير المستشفى"))), Object.keys(groupedEmployees).length === 0 ? /*#__PURE__*/React.createElement("div", {
+    className: "p-12 text-center bg-white rounded-2xl print:hidden"
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex flex-col items-center justify-center text-slate-400"
   }, /*#__PURE__*/React.createElement("i", {
@@ -1567,7 +1692,7 @@ var Vaccinations = function Vaccinations(_ref2) {
       className: "w-full"
     }, /*#__PURE__*/React.createElement("div", {
       key: cat + "-print-table",
-      className: "hidden print:block overflow-x-auto print:overflow-visible print:w-full print:text-center"
+      className: blankPrintSheet ? "hidden print:hidden" : "hidden print:block overflow-x-auto print:overflow-visible print:w-full print:text-center"
     }, /*#__PURE__*/React.createElement("div", {
       className: "bg-slate-100 p-4 border-b border-slate-200 print:bg-white print:border-b print:border-slate-800 print:mb-2 print:p-1 print:pb-1 text-center"
     }, /*#__PURE__*/React.createElement("h3", {
@@ -1807,7 +1932,7 @@ var Vaccinations = function Vaccinations(_ref2) {
         className: "fas fa-trash-alt action-icon"
       }), "\u062D\u0630\u0641 \u0627\u0644\u0645\u0648\u0638\u0641"))))
     }))))
-  }), Object.keys(groupedEmployees).length > 0 && /*#__PURE__*/React.createElement("div", {
+  }), !blankPrintSheet && Object.keys(groupedEmployees).length > 0 && /*#__PURE__*/React.createElement("div", {
     className: "hidden print:flex w-full justify-between items-center mt-12 pt-4 px-12 text-black",
     style: {
       pageBreakInside: 'avoid'
@@ -1818,7 +1943,104 @@ var Vaccinations = function Vaccinations(_ref2) {
     className: "font-bold text-base text-center w-1/3"
   }, "\u0645\u0633\u0626\u0648\u0644 \u0645\u0643\u0627\u0641\u062D\u0629 \u0627\u0644\u0639\u062F\u0648\u0649"), /*#__PURE__*/React.createElement("div", {
     className: "font-bold text-base text-left w-1/3"
-  }, "\u0645\u062F\u064A\u0631 \u0627\u0644\u0645\u0633\u062A\u0634\u0641\u0649")))));
+  }, "\u0645\u062F\u064A\u0631 \u0627\u0644\u0645\u0633\u062A\u0634\u0641\u0649")))), isBlankModalOpen && ReactDOM.createPortal(
+    React.createElement("div", {
+      className: "fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm no-print",
+      dir: "rtl",
+      onClick: function () { setIsBlankModalOpen(false); }
+    },
+      React.createElement("form", {
+        onSubmit: handlePrintBlankSheet,
+        onClick: function (e) { e.stopPropagation(); },
+        className: "bg-white rounded-3xl shadow-2xl border border-[#E2E8F0] w-full max-w-md overflow-hidden animate-fadeIn"
+      },
+        React.createElement("div", { className: "px-6 py-4 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between" },
+          React.createElement("div", { className: "flex items-center gap-3" },
+            React.createElement("div", { className: "w-10 h-10 rounded-xl bg-[#0284C7]/10 text-[#0284C7] flex items-center justify-center" },
+              React.createElement("i", { className: "fas fa-file-alt text-lg" })
+            ),
+            React.createElement("div", null,
+              React.createElement("h3", { className: "font-bold text-base text-slate-800" }, "طباعة كشف تطعيمات فارغ"),
+              React.createElement("p", { className: "text-[11px] font-semibold text-slate-400" }, "أضف اسم الفئة وعدد الصفوف للملء اليدوي")
+            )
+          ),
+          React.createElement("button", {
+            type: "button",
+            onClick: function () { setIsBlankModalOpen(false); },
+            className: "w-8 h-8 rounded-full hover:bg-slate-200/70 text-slate-400 hover:text-slate-600 flex items-center justify-center cursor-pointer"
+          },
+            React.createElement("i", { className: "fas fa-times" })
+          )
+        ),
+        React.createElement("div", { className: "p-6 space-y-4" },
+          React.createElement("div", { className: "space-y-1.5" },
+            React.createElement("label", { className: "block text-xs font-bold text-slate-700" }, "اسم الفئة (سيظهر في عنوان الجدول)"),
+            React.createElement("input", {
+              type: "text",
+              required: true,
+              autoFocus: true,
+              list: "blank-vac-categories-list",
+              value: blankCategoryInput,
+              onChange: function (e) { setBlankCategoryInput(e.target.value); },
+              placeholder: "مثال: أطباء، تمريض، عمال نظافة...",
+              className: "w-full px-4 py-2.5 border border-[#E2E8F0] rounded-xl text-sm font-semibold text-slate-800 bg-[#F8FAFC] focus:bg-white focus:ring-2 focus:ring-[#0D9488]/20 focus:border-[#0D9488] outline-none"
+            }),
+            React.createElement("datalist", { id: "blank-vac-categories-list" },
+              categories.map(function (c, i) {
+                return React.createElement("option", { key: i, value: c });
+              })
+            )
+          ),
+          categories.length > 0 && React.createElement("div", { className: "flex flex-wrap gap-1.5" },
+            categories.slice(0, 8).map(function (c, i) {
+              var active = blankCategoryInput.trim() === c;
+              return React.createElement("button", {
+                key: i,
+                type: "button",
+                onClick: function () { setBlankCategoryInput(c); },
+                className: "px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors cursor-pointer " + (active ? "bg-[#0D9488] text-white border-[#0D9488]" : "bg-slate-50 text-slate-600 border-[#E2E8F0] hover:border-[#0D9488]/40 hover:text-[#0D9488]")
+              }, c);
+            })
+          ),
+          React.createElement("div", { className: "space-y-1.5" },
+            React.createElement("label", { className: "block text-xs font-bold text-slate-700" }, "عدد الصفوف الفارغة"),
+            React.createElement("input", {
+              type: "number",
+              min: 1,
+              max: 200,
+              value: blankRowCountInput,
+              onChange: function (e) { setBlankRowCountInput(e.target.value); },
+              className: "w-full px-4 py-2.5 border border-[#E2E8F0] rounded-xl text-sm font-bold text-slate-800 bg-[#F8FAFC] focus:bg-white focus:ring-2 focus:ring-[#0D9488]/20 focus:border-[#0D9488] outline-none tabular-nums-metric"
+            })
+          ),
+          React.createElement("label", { className: "flex items-center gap-2.5 cursor-pointer select-none pt-1" },
+            React.createElement("input", {
+              type: "checkbox",
+              checked: blankShowSignatures,
+              onChange: function (e) { setBlankShowSignatures(e.target.checked); },
+              className: "w-4 h-4 accent-[#0D9488] rounded cursor-pointer"
+            }),
+            React.createElement("span", { className: "text-xs font-bold text-slate-700" }, "إظهار التوقيعات أسفل الجدول عند الطباعة")
+          )
+        ),
+        React.createElement("div", { className: "px-6 py-4 bg-[#F8FAFC] border-t border-[#E2E8F0] flex items-center justify-end gap-2.5" },
+          React.createElement("button", {
+            type: "button",
+            onClick: function () { setIsBlankModalOpen(false); },
+            className: "px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-slate-600 font-bold text-sm cursor-pointer"
+          }, "إلغاء"),
+          React.createElement("button", {
+            type: "submit",
+            className: "action-icon-btn px-5 py-2.5 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white font-bold text-sm flex items-center gap-2 shadow-sm cursor-pointer"
+          },
+            React.createElement("i", { className: "fas fa-print action-icon" }),
+            "طباعة الكشف الفارغ"
+          )
+        )
+      )
+    ),
+    document.body
+  ));
 };
 // ==========================================
 // المكون الرئيسي (Main App Component)
